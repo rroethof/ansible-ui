@@ -4,6 +4,15 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Security
+
+- Updated Go JOSE to 4.1.6 and goxmldsig to 1.6.0 for the authentication dependencies.
+- Upgraded React Router to 7.18.7, removing the separate `@remix-run/router`
+  dependency. Updated Vite to 7.3.8, PostCSS to 8.5.35, Browserslist to
+  4.29.6 and source-map-js to 1.3.0.
+- Rebuild the API and runner images before deploying. No database or
+  configuration changes are required.
+
 ## 0.1.0 - 2026-12-15
 
 ### Security
