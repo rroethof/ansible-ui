@@ -3,7 +3,7 @@
 # For production use docker-compose or the Helm chart (separate, scalable services).
 
 # 1. Build the SPA, then the api binary (with the SPA embedded).
-FROM node:20-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /web
 COPY web/package*.json ./
 RUN npm ci
