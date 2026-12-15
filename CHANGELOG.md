@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-15
+
 ### Security
 
 - Updated `github.com/Azure/go-ntlmssp` from 0.1.0 to 0.1.1 and
