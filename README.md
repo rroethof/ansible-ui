@@ -1,5 +1,7 @@
 # Ansible UI
 
+[**Try the live demo**](https://rroethof.github.io/ansible-ui/) · [Releases](https://github.com/rroethof/ansible-ui/releases)
+
 Ansible UI is a self-hosted web application for running Ansible playbooks.
 You can choose an inventory, set variables and follow each task in a live
 terminal. When a run finishes, you can reopen its output and check which
@@ -10,8 +12,8 @@ Maintained by [Ronny Roethof](https://github.com/rroethof).
 Open **Settings → System information** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.2.2** adds automatic [GitHub Releases](https://github.com/rroethof/ansible-ui/releases) from the changelog after stable merges to `master`.
-See the [release notes](CHANGELOG.md#022---2026-12-15) and
+Version **0.2.3** adds direct links to the live demo and releases above.
+See the [release notes](CHANGELOG.md#023---2026-12-15) and
 [image rebuild instructions](#build-container-images).
 
 ## Working with playbooks
