@@ -168,6 +168,15 @@ network requirements and troubleshooting.
 
 ## Repository automation
 
+To check the versions used for authentication and CSS processing, run the
+following commands from the repository root after installing the frontend
+dependencies with `npm ci` in `web/`.
+
+```bash
+go list -m github.com/Azure/go-ntlmssp
+(cd web && npm ls postcss-selector-parser)
+```
+
 Every commit must update both this README and the [changelog](CHANGELOG.md#unreleased).
 [Enable the local hook](CONTRIBUTING.md#prepare-a-commit) to check staged changes.
 
