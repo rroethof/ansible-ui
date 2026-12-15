@@ -7,8 +7,8 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
-Version **0.1.2** updates the NTLM authentication library and CSS selector parser.
-See the [release notes](CHANGELOG.md#012---2026-12-15) and
+Version **0.2.0** tightens runner and secret backend access.
+See the [release notes](CHANGELOG.md#020---2026-12-15) and
 [image rebuild instructions](#build-container-images).
 
 ## Working with playbooks

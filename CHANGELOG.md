@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-15
+
 ### Security
 
 - Confined project edits, archive extraction, inventory previews and artifact
