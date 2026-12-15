@@ -1,3 +1,4 @@
+import { version } from "../../../package.json";
 // The in-browser "server": maps fetch(path) → the demo DB. Reads are served from
 // localStorage; writes mutate it and emit live events; launching a run starts a
 // simulated PTY stream (see socket.ts). Anything unmatched returns an empty-ish
@@ -308,7 +309,7 @@ function cluster() {
 }
 
 function system() {
-  return { system: { version: "1.0.0", goVersion: "go1.25", platform: "linux/amd64" }, ansible: "ansible-core 2.20.6", database: { dialect: "postgres (demo: in-browser)" }, auth: { local: true, ldap: true, oidc: true, saml: true }, notifications: db().notifications.map((n) => ({ type: n.type, configured: true })), cluster: { highAvailability: true }, runners: { remoteRunners: true, total: db().runners.length, online: db().runners.filter((r) => r.status === "online").length }, taskSettings: { maxDurationSec: db().settings.tasks.maxDurationSec }, featureFlags: db().settings.flags as unknown as Record<string, boolean> };
+  return { system: { version: "v" + version, goVersion: "go1.25", platform: "linux/amd64" }, ansible: "ansible-core 2.20.6", database: { dialect: "postgres (demo: in-browser)" }, auth: { local: true, ldap: true, oidc: true, saml: true }, notifications: db().notifications.map((n) => ({ type: n.type, configured: true })), cluster: { highAvailability: true }, runners: { remoteRunners: true, total: db().runners.length, online: db().runners.filter((r) => r.status === "online").length }, taskSettings: { maxDurationSec: db().settings.tasks.maxDurationSec }, featureFlags: db().settings.flags as unknown as Record<string, boolean> };
 }
 
 function demoTree() {

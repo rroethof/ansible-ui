@@ -6,10 +6,11 @@ import (
 	"strings"
 
 	"github.com/rroethof/ansible-ui/internal/model"
+	"github.com/rroethof/ansible-ui/internal/version"
 )
 
 // appVersion is reported via ansibleui_build_info.
-const appVersion = "1.0"
+const appVersion = version.Release
 
 // handleMetrics exposes a Prometheus text-format snapshot of control-plane state:
 // run counts by status, active/queued/awaiting work, projects/templates, runner

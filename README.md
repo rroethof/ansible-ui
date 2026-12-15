@@ -7,8 +7,11 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
-Version **0.2.0** tightens runner and secret backend access.
-See the [release notes](CHANGELOG.md#020---2026-12-15) and
+Open **Settings → System information** to check the release version. The
+**Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
+
+Version **0.2.1** corrects the version shown in Settings and adds a repository link.
+See the [release notes](CHANGELOG.md#021---2026-12-15) and
 [image rebuild instructions](#build-container-images).
 
 ## Working with playbooks

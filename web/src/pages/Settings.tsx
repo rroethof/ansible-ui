@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleCheck, CircleX, Copy, Database, Download, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
+import { Bell, CircleCheck, CircleX, Copy, Database, Download, ExternalLink, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
 import { Page, PageHeader } from "../components/PageHeader";
 import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner, Toggle } from "../components/ui";
 import { useConfirm, useToast } from "../components/feedback";
@@ -528,6 +528,10 @@ function SystemInfoCard() {
           <ValRow label={t("set.sysRunnersOnline")} value={`${d.runners.online} / ${d.runners.total}`} />
           <div className={`${section} mt-4`}>{t("set.flags")}</div>
           {Object.entries(d.featureFlags).map(([k, v]) => <CapRow key={k} label={k === "nonadminCreateProject" ? t("set.flagNonadminCreate") : k} ok={v} />)}
+          <a href="https://github.com/rroethof/ansible-ui" target="_blank" rel="noopener noreferrer"
+            className="mt-3 inline-flex items-center gap-1.5 text-sm text-accent hover:underline">
+            Ronny Ansible UI <ExternalLink size={14} aria-hidden="true" />
+          </a>
         </div>
       </div>
       {d.ansible && (
