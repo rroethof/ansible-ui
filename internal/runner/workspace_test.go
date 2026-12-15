@@ -87,4 +87,16 @@ func TestGitStageLiteralFilename(t *testing.T) {
 	if err != nil || string(out) != name+"\x00" {
 		t.Fatal("unexpected staged path")
 	}
+
+	if _, err := commitGitChanges(dir, os.Environ(), "bad\nname", "a@example.org", "test"); err == nil {
+		t.Fatal("accepted newline in author")
+	}
+	if out, err := commitGitChanges(dir, os.Environ(), "Test Author", "a@example.org", "--amend"); err != nil {
+		t.Fatalf("commit: %v %s", err, out)
+	}
+	cmd = gitCommand("log", "-1", "--format=%an|%ae|%s")
+	cmd.Dir = dir
+	if out, err := cmd.Output(); err != nil || string(out) != "Test Author|a@example.org|--amend\n" {
+		t.Fatalf("unexpected commit: %v %s", err, out)
+	}
 }

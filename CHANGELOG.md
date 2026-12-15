@@ -12,6 +12,7 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ### Security
 
+- Pass commit messages through standard input and author details through Git environment variables.
 - Stage Git file names through standard input. Use checked IP addresses for
   secret requests and verify the original server name with TLS 1.2 or newer.
 

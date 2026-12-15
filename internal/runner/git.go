@@ -304,7 +304,7 @@ func Commit(spec model.GitCommitSpec) model.GitCommitResult {
 	if email == "" {
 		email = "ansible-ui@local"
 	}
-	if out, err := git("-c", "user.name="+name, "-c", "user.email="+email, "commit", "-m", spec.Message); err != nil {
+	if out, err := commitGitChanges(dest, env, name, email, spec.Message); err != nil {
 		_, _ = git("remote", "set-url", "origin", cleanURL)
 		return fail(out, err)
 	}
@@ -408,4 +408,17 @@ func stageGitFile(dir string, env []string, name string) ([]byte, error) {
 	stage.Dir, stage.Env = dir, env
 	stage.Stdin = strings.NewReader(name + "\x00")
 	return stage.CombinedOutput()
+}
+
+func commitGitChanges(dir string, env []string, name, email, message string) (string, error) {
+	if strings.ContainsAny(name+email, "\r\n\x00") || strings.ContainsRune(message, 0) {
+		return "", errors.New("invalid Git commit metadata")
+	}
+	cmd := gitCommand("commit", "-F", "-")
+	cmd.Dir = dir
+	cmd.Env = append(env, "GIT_AUTHOR_NAME="+name, "GIT_AUTHOR_EMAIL="+email,
+		"GIT_COMMITTER_NAME="+name, "GIT_COMMITTER_EMAIL="+email)
+	cmd.Stdin = strings.NewReader(message)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
 }

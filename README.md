@@ -110,6 +110,7 @@ and store the encryption key separately.
   use the same absolute `DATA_DIR` path for shared checkouts. Git remotes support
   HTTPS, HTTP, SSH and user@host:path syntax. Local Git hooks are disabled.
   Runners need Git 2.25 or newer to stage literal filenames via standard input.
+  Git author names and email addresses must fit on one line.
   Treat repositories and playbooks as trusted code and keep the runner
   network private.
 
