@@ -5,6 +5,12 @@ The first planned release is `0.1.0`.
 
 ## Unreleased
 
+### Security
+
+- Updated `github.com/jackc/pgx/v5` from 5.6.0 to 5.13.0 and
+  `golang.org/x/crypto` from 0.48.0 to 0.55.0 to address nine critical
+  dependency alerts. Rebuild and replace the API and runner images.
+
 ### Fixed
 
 - The Pages demo now deploys from the repository’s default branch, `master`.

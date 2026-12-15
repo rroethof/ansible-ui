@@ -90,6 +90,11 @@ and store the encryption key separately.
 
 ## Build container images
 
+For the PostgreSQL driver and Go cryptography updates, rebuild both images
+from the updated source and recreate the API and runner containers. Keep the
+existing database, data directory and `APP_SECRET`. Restarting an old image
+leaves its compiled Go dependencies unchanged.
+
 To build without starting any containers, run the following from the repository root.
 
 ```bash
