@@ -7,6 +7,10 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
+Version **0.1.0** includes security updates to the Go dependencies.
+See the [release notes](CHANGELOG.md#010---2026-12-15) and
+[image rebuild instructions](#build-container-images).
+
 ## Working with playbooks
 
 - Connect a Git repository or work with files in a project.
@@ -89,6 +93,11 @@ and keeps the `ansible_pg` and `ansible_data` volumes. Back up both volumes
 and store the encryption key separately.
 
 ## Build container images
+
+For the PostgreSQL driver and Go cryptography updates, rebuild both images
+from the updated source and recreate the API and runner containers. Keep the
+existing database, data directory and `APP_SECRET`. Restarting an old image
+leaves its compiled Go dependencies unchanged.
 
 To build without starting any containers, run the following from the repository root.
 

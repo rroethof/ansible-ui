@@ -1,9 +1,16 @@
 # Changelog
 
 This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
-The first planned release is `0.1.0`.
 
 ## Unreleased
+
+## 0.1.0 - 2026-12-15
+
+### Security
+
+- Updated `github.com/jackc/pgx/v5` from 5.6.0 to 5.13.0 and
+  `golang.org/x/crypto` from 0.48.0 to 0.55.0 to address nine critical
+  dependency alerts. Rebuild and replace the API and runner images.
 
 ### Fixed
 
@@ -45,8 +52,3 @@ The first planned release is `0.1.0`.
 ### Removed
 
 - Removed the Russian translation and language selector. The interface now uses English.
-
-## 0.1.0 (planned)
-
-The first release will focus on building from source, running the example
-playbook and retaining data across restarts. See the [release checklist](docs/ROADMAP.md).
