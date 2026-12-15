@@ -13,6 +13,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test release publication
+        run: python3 -B .github/test_publish.py
       - name: Validate release branch and changelog using the base policy
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

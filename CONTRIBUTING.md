@@ -117,13 +117,12 @@ the source and licence of imported code or assets. See [LICENSE](LICENSE).
 2. Keep the Unreleased heading. Move the release notes below a new heading
    such as `## 0.1.0 - 2026-12-15` using the actual release date. Remove
    the corresponding planned section and update the README for this version.
-3. Commit both files, push the branch and open a PR against `master`.
-   Use a higher stable version than all earlier dated releases. Prerelease
-   suffixes and leading zeroes fail the check. Review the build and test
-   results before merging.
-4. After merging, tag the merged commit with the matching version, for
-   example `v0.1.0`. Merge `master` back into `develop` before the next cycle.
-   Prefer merge commits to preserve the shared history.
-
-The release check validates the branch and version history. It does not
-create a tag, publish a GitHub Release or deploy production containers.
+3. Update `internal/version/version.go` and run `npm version X.Y.Z --no-git-tag-version`
+   in `web/`. Run `go test ./internal/version` to verify the versions agree.
+4. Commit the changes together, push the branch and open a PR against
+   `master`. Wait for the release, documentation, build and security checks.
+5. After merging, check **Publish GitHub Release** in Actions. It tags the
+   merged commit and publishes only the new dated changelog section.
+   If publication fails, check the tag target and rerun the failed job.
+   Existing tags must match the commit. Existing releases are left intact.
+6. Merge `master` back into `develop`. Production deployment remains separate.

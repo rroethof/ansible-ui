@@ -10,8 +10,8 @@ Maintained by [Ronny Roethof](https://github.com/rroethof).
 Open **Settings → System information** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.2.1** corrects the version shown in Settings and adds a repository link.
-See the [release notes](CHANGELOG.md#021---2026-12-15) and
+Version **0.2.2** adds automatic [GitHub Releases](https://github.com/rroethof/ansible-ui/releases) from the changelog after stable merges to `master`.
+See the [release notes](CHANGELOG.md#022---2026-12-15) and
 [image rebuild instructions](#build-container-images).
 
 ## Working with playbooks
