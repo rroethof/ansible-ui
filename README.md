@@ -7,8 +7,8 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
-Version **0.1.1** includes security updates to the authentication, routing and build dependencies.
-See the [release notes](CHANGELOG.md#011---2026-12-15) and
+Version **0.1.2** updates the NTLM authentication library and CSS selector parser.
+See the [release notes](CHANGELOG.md#012---2026-12-15) and
 [image rebuild instructions](#build-container-images).
 
 ## Working with playbooks
@@ -167,6 +167,15 @@ network requirements and troubleshooting.
 - [Report a security issue](SECURITY.md)
 
 ## Repository automation
+
+To check the versions used for authentication and CSS processing, run the
+following commands from the repository root after installing the frontend
+dependencies with `npm ci` in `web/`.
+
+```bash
+go list -m github.com/Azure/go-ntlmssp
+(cd web && npm ls postcss-selector-parser)
+```
 
 Every commit must update both this README and the [changelog](CHANGELOG.md#unreleased).
 [Enable the local hook](CONTRIBUTING.md#prepare-a-commit) to check staged changes.

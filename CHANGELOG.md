@@ -4,6 +4,14 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.1.2 - 2026-12-15
+
+### Security
+
+- Updated `github.com/Azure/go-ntlmssp` from 0.1.0 to 0.1.1 and
+  `postcss-selector-parser` from 6.1.2 to 6.1.6. Rebuild the application
+  images to pick up the updated dependencies. No configuration changes are required.
+
 ## 0.1.1 - 2026-12-15
 
 ### Security
