@@ -43,6 +43,9 @@ func (s *Server) awsCall(ctx context.Context, b *model.SecretBackend, action str
 	if b.Region == "" {
 		return 0, nil, fmt.Errorf("region is required")
 	}
+	if err := backendDestination(b); err != nil {
+		return 0, nil, err
+	}
 	host := awsHost(b)
 	body, _ := json.Marshal(payload)
 	now := time.Now().UTC()
@@ -74,11 +77,7 @@ func (s *Server) awsCall(ctx context.Context, b *model.SecretBackend, action str
 	authz := "AWS4-HMAC-SHA256 Credential=" + b.AccessKeyID + "/" + scope +
 		", SignedHeaders=" + signedHeaders + ", Signature=" + signature
 
-	scheme := "https://"
-	if strings.HasPrefix(b.Address, "http://") {
-		scheme = "http://"
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, scheme+host+"/", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "https://"+host+"/", bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, err
 	}
@@ -87,7 +86,7 @@ func (s *Server) awsCall(ctx context.Context, b *model.SecretBackend, action str
 	req.Header.Set("X-Amz-Target", target)
 	req.Header.Set("Authorization", authz)
 
-	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	resp, err := backendClient.Do(req)
 	if err != nil {
 		return 0, nil, err
 	}

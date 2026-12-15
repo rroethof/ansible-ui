@@ -41,7 +41,7 @@ func (s *Server) invResolveParams(ctx context.Context, inv *model.Inventory) (di
 	case model.InventoryFile:
 		return dir, inv.Content, "", "", true
 	case model.InventoryDynamic:
-		_ = os.Chmod(filepath.Join(dir, filepath.FromSlash(inv.Content)), 0o755)
+		s.enableInventoryScript(proj, inv.Content)
 		return dir, inv.Content, "", "", true
 	}
 	return dir, "", "", "", false
@@ -73,7 +73,7 @@ func (s *Server) handleInventoryHosts(w http.ResponseWriter, r *http.Request) {
 	case model.InventoryDynamic:
 		spec.InventoryArg = inv.Content
 		// A dynamic inventory is an executable script; ensure it can be invoked.
-		_ = os.Chmod(filepath.Join(dir, filepath.FromSlash(inv.Content)), 0o755)
+		s.enableInventoryScript(proj, inv.Content)
 	default: // cloud, url — need provider creds / a fetch; not previewed live yet.
 		writeJSON(w, http.StatusOK, inventoryHostsResult{
 			Unsupported: true,
@@ -157,4 +157,19 @@ func parseAnsibleInventory(raw string) (inventoryHostsResult, error) {
 	}
 	sort.Strings(hosts)
 	return inventoryHostsResult{Groups: groups, Hosts: hosts, Total: len(hosts)}, nil
+}
+
+func (s *Server) enableInventoryScript(p *model.Project, name string) {
+	path, err := projectPath(name)
+	if err != nil || path == "." {
+		return
+	}
+	root, err := s.openProjectRoot(p)
+	if err != nil {
+		return
+	}
+	defer root.Close()
+	if info, err := root.Stat(path); err == nil && info.Mode().IsRegular() {
+		_ = root.Chmod(path, 0755)
+	}
 }

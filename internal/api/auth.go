@@ -244,35 +244,6 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 3) RADIUS (RFC 2865, PAP). Also after local, so a RADIUS outage never locks
-	// out a local admin.
-	if s.cfg.RADIUS.Enabled {
-		if u, rerr := s.authenticateRADIUS(r.Context(), username, in.Password); rerr == nil {
-			s.issueSession(w, r, u)
-			s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, "radius")
-			writeJSON(w, http.StatusOK, u)
-			return
-		} else if errors.Is(rerr, errRADIUSUnavailable) {
-			s.log.Warn("radius unavailable — local accounts can still sign in (fallback)", "user", username, "err", rerr)
-		} else {
-			s.log.Debug("radius auth failed", "user", username, "err", rerr)
-		}
-	}
-
-	// 4) TACACS+ (RFC 8907, ASCII). Also after local.
-	if s.cfg.TACACS.Enabled {
-		if u, terr := s.authenticateTACACS(r.Context(), username, in.Password); terr == nil {
-			s.issueSession(w, r, u)
-			s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, "tacacs")
-			writeJSON(w, http.StatusOK, u)
-			return
-		} else if errors.Is(terr, errTACACSUnavailable) {
-			s.log.Warn("tacacs+ unavailable — local accounts can still sign in (fallback)", "user", username, "err", terr)
-		} else {
-			s.log.Debug("tacacs+ auth failed", "user", username, "err", terr)
-		}
-	}
-
 	writeErr(w, http.StatusUnauthorized, "invalid username or password")
 }
 

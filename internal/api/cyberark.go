@@ -2,13 +2,12 @@ package api
 
 import (
 	"context"
-	"crypto/tls"
+
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/rroethof/ansible-ui/internal/model"
 )
@@ -17,14 +16,6 @@ import (
 // SecretBackend: Address = Conjur URL, Namespace = Conjur account, AccessKeyID =
 // login (e.g. host/myapp), Token = the API key. A referenced secret's Path is the
 // Conjur variable id.
-
-func conjurHTTP(b *model.SecretBackend) *http.Client {
-	tr := &http.Transport{}
-	if b.Insecure {
-		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // self-signed Conjur appliance
-	}
-	return &http.Client{Timeout: 10 * time.Second, Transport: tr}
-}
 
 func conjurAccount(b *model.SecretBackend) string {
 	if a := strings.TrimSpace(b.Namespace); a != "" {
@@ -36,6 +27,9 @@ func conjurAccount(b *model.SecretBackend) string {
 // conjurAuthenticate exchanges the API key for a short-lived access token,
 // returned base64-encoded (Accept-Encoding: base64) for the Authorization header.
 func conjurAuthenticate(ctx context.Context, b *model.SecretBackend) (string, error) {
+	if err := backendDestination(b); err != nil {
+		return "", err
+	}
 	account := conjurAccount(b)
 	login := url.PathEscape(strings.TrimSpace(b.AccessKeyID))
 	u := strings.TrimRight(b.Address, "/") + "/authn/" + url.PathEscape(account) + "/" + login + "/authenticate"
@@ -45,7 +39,7 @@ func conjurAuthenticate(ctx context.Context, b *model.SecretBackend) (string, er
 	}
 	req.Header.Set("Content-Type", "text/plain")
 	req.Header.Set("Accept-Encoding", "base64") // → response body is the base64 token
-	resp, err := conjurHTTP(b).Do(req)
+	resp, err := backendClient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Conjur: %w", err)
 	}
@@ -71,7 +65,7 @@ func (s *Server) conjurSecretRead(ctx context.Context, b *model.SecretBackend, p
 		return "", err
 	}
 	req.Header.Set("Authorization", `Token token="`+token+`"`)
-	resp, err := conjurHTTP(b).Do(req)
+	resp, err := backendClient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Conjur: %w", err)
 	}

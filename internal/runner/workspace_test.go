@@ -1,0 +1,64 @@
+package runner
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestWorkspaceAndInlineInventory(t *testing.T) {
+	data := t.TempDir()
+	t.Setenv("DATA_DIR", data)
+	dir := filepath.Join(data, "repos", "repo_test", "subdir")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{data, filepath.Join(data, "repos"), os.TempDir(), filepath.Join(data, "ssh")} {
+		if r, err := workspace(bad); err == nil {
+			r.Close()
+			t.Errorf("accepted %q", bad)
+		}
+	}
+	root, err := workspace(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if root.Name() != dir {
+		t.Fatalf("got %s, expected %s", root.Name(), dir)
+	}
+	first, err := inlineInventory(root, "one")
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := inlineInventory(root, "two")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first == second {
+		t.Fatal("inventory reused")
+	}
+	info, err := root.Stat(first)
+	if err != nil || info.Mode().Perm() != 0600 {
+		t.Fatal("inventory permissions")
+	}
+}
+
+func TestGitInputs(t *testing.T) {
+	for _, s := range []string{"git@forgejo.example:admin/project.git", "https://example.org/org/repo.git", "ssh://git@forgejo.example:2222/org/repo"} {
+		if !validRemote(s) {
+			t.Errorf("valid remote rejected: %s", s)
+		}
+	}
+	for _, s := range []string{"", "-option", "file:///tmp/repo", "relative/path"} {
+		if validRemote(s) {
+			t.Errorf("unexpected remote %s", s)
+		}
+	}
+	if !validRef("release/v0.1.2") || validRef("-option") || validRef("../main") {
+		t.Fatal("unexpected ref handling")
+	}
+	if !validEditPath("playbooks/example.yml") || validEditPath(".git/config") || validEditPath("../x") {
+		t.Fatal("unexpected edit path")
+	}
+}

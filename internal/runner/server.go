@@ -174,6 +174,13 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	root, err := workspace(spec.Dir)
+	if err != nil {
+		_ = conn.send(model.Frame{Type: model.FrameError, Data: "invalid working directory"})
+		return
+	}
+	spec.Dir = root.Name()
+	root.Close()
 	// Install Galaxy requirements (roles/collections) before the play.
 	if spec.GalaxyInstall {
 		for _, rf := range GalaxyRequirements(spec.Dir) {

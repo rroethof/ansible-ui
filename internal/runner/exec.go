@@ -66,6 +66,17 @@ func Start(spec model.ExecSpec) (*Process, error) {
 // startCustom runs a user-defined application: <bin> <appArgs…> <cliArgs…>
 // [entrypoint] in a PTY, with extra-vars exported as environment variables.
 func startCustom(spec model.ExecSpec) (*Process, error) {
+	var executable string
+	for _, allowed := range strings.Split(os.Getenv("RUNNER_CUSTOM_BINARIES"), ",") {
+		allowed = strings.TrimSpace(allowed)
+		if filepath.IsAbs(allowed) && (allowed == spec.AppBin || filepath.Base(allowed) == spec.AppBin) {
+			executable = allowed
+			break
+		}
+	}
+	if executable == "" {
+		return nil, errors.New("custom application not allowed by RUNNER_CUSTOM_BINARIES")
+	}
 	args := append([]string{}, spec.AppArgs...)
 	args = append(args, spec.CliArgs...)
 	if strings.TrimSpace(spec.Playbook) != "" {
@@ -75,7 +86,7 @@ func startCustom(spec model.ExecSpec) (*Process, error) {
 	for k, v := range spec.ExtraVars {
 		env = append(env, k+"="+fmt.Sprint(v))
 	}
-	return startPTY(spec.AppBin, args, spec.Dir, env, spec.Cols, spec.Rows)
+	return startPTY(executable, args, spec.Dir, env, spec.Cols, spec.Rows)
 }
 
 // startAnsible launches ansible-playbook for the given spec inside a PTY.
@@ -223,53 +234,51 @@ func startInfra(spec model.ExecSpec) (*Process, error) {
 	bin := infraBin(spec.App)
 	dir := spec.Dir
 	if sub := strings.TrimSpace(spec.Playbook); sub != "" && sub != "." {
+		if !filepath.IsLocal(sub) {
+			return nil, errors.New("invalid working subdirectory")
+		}
 		dir = filepath.Join(spec.Dir, sub)
 	}
-	// Auto-approve only when requested; otherwise apply/destroy prompt in the live
-	// PTY (the operator can type "yes"). plan never needs approval.
-	approve := ""
-	if spec.AutoApprove {
-		approve = " -auto-approve"
+	root, err := workspace(dir)
+	if err != nil {
+		return nil, err
 	}
-	extra := ""
-	if len(spec.CliArgs) > 0 {
-		extra = " " + strings.Join(spec.CliArgs, " ")
+	defer root.Close()
+	action := "plan"
+	if spec.Action == "apply" || spec.Action == "destroy" {
+		action = spec.Action
 	}
-	action := spec.Action
-	switch action {
-	case "apply":
-		action = bin + " apply -input=false" + approve + extra
-	case "destroy":
-		action = bin + " destroy -input=false" + approve + extra
-	default:
-		action = bin + " plan -input=false" + extra
+	args := []string{"-c", infraScript, "aui", bin, strings.TrimSpace(spec.Workspace), action}
+	backend := ""
+	if spec.App == model.AppTerraform || spec.App == model.AppTofu {
+		backend = strings.TrimSpace(spec.TfBackend)
 	}
-	initCmd := bin + " init -input=false"
-	// HTTP state backend (Terraform/OpenTofu): drop a backend override file and
-	// pass the address via -backend-config so state lives at the configured URL.
-	if be := strings.TrimSpace(spec.TfBackend); be != "" && (spec.App == model.AppTerraform || spec.App == model.AppTofu) {
-		_ = os.WriteFile(filepath.Join(dir, "aui_backend_override.tf"),
-			[]byte("terraform {\n  backend \"http\" {}\n}\n"), 0o644)
-		initCmd += " -backend-config='address=" + be + "' -backend-config='lock_address=" + be +
-			"' -backend-config='unlock_address=" + be + "'"
+	if backend != "" {
+		f, err := root.OpenFile("aui_backend_override.tf", os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err != nil {
+			return nil, err
+		}
+		_, err = f.WriteString("terraform {\n  backend \"http\" {}\n}\n")
+		closeErr := f.Close()
+		if err != nil || closeErr != nil {
+			root.Remove("aui_backend_override.tf")
+			return nil, errors.New("cannot write backend configuration")
+		}
 	}
-	steps := initCmd
-	// Select (or create) the workspace before the action.
-	if ws := strings.TrimSpace(spec.Workspace); ws != "" {
-		steps += " && (" + bin + " workspace select " + ws + " || " + bin + " workspace new " + ws + ")"
+	args = append(args, backend)
+	if action != "plan" && spec.AutoApprove {
+		args = append(args, "-auto-approve")
 	}
-	script := steps + " && " + action
-	// Remove the transient backend override afterwards (preserving the exit code)
-	// so it doesn't leak into other runs sharing the working dir.
-	if strings.TrimSpace(spec.TfBackend) != "" && (spec.App == model.AppTerraform || spec.App == model.AppTofu) {
-		script = "(" + script + "); rc=$?; rm -f aui_backend_override.tf; exit $rc"
-	}
-
+	args = append(args, spec.CliArgs...)
 	env := buildEnv(spec)
 	for k, v := range spec.ExtraVars {
 		env = append(env, "TF_VAR_"+k+"="+fmt.Sprint(v))
 	}
-	return startPTY("sh", []string{"-c", script}, dir, env, spec.Cols, spec.Rows)
+	p, err := startPTY("sh", args, dir, env, spec.Cols, spec.Rows)
+	if err != nil && backend != "" {
+		root.Remove("aui_backend_override.tf")
+	}
+	return p, err
 }
 
 // startPulumi runs a Pulumi workflow (stack select/init + preview/up/destroy) in
@@ -279,28 +288,31 @@ func startInfra(spec model.ExecSpec) (*Process, error) {
 func startPulumi(spec model.ExecSpec) (*Process, error) {
 	dir := spec.Dir
 	if sub := strings.TrimSpace(spec.Playbook); sub != "" && sub != "." {
+		if !filepath.IsLocal(sub) {
+			return nil, errors.New("invalid working subdirectory")
+		}
 		dir = filepath.Join(spec.Dir, sub)
 	}
+	root, err := workspace(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
 	stack := strings.TrimSpace(spec.Workspace)
 	if stack == "" {
 		stack = "dev"
 	}
-	extra := ""
-	if len(spec.CliArgs) > 0 {
-		extra = " " + strings.Join(spec.CliArgs, " ")
-	}
-	var action string
+	args := []string{"-c", pulumiScript, "aui", stack}
 	switch spec.Action {
 	case "apply", "up":
-		action = "pulumi up --yes --skip-preview --non-interactive" + extra
+		args = append(args, "up", "--yes", "--skip-preview")
 	case "destroy":
-		action = "pulumi destroy --yes --non-interactive" + extra
+		args = append(args, "destroy", "--yes")
 	default:
-		action = "pulumi preview --non-interactive" + extra
+		args = append(args, "preview")
 	}
-	// Use (or create) the stack, then run the action.
-	script := "pulumi stack select --create " + stack + " && " + action
-
+	args = append(args, "--non-interactive")
+	args = append(args, spec.CliArgs...)
 	env := buildEnv(spec)
 	env = append(env,
 		"PULUMI_BACKEND_URL=file://"+dir, // local state beside the program
@@ -310,12 +322,16 @@ func startPulumi(spec model.ExecSpec) (*Process, error) {
 	for k, v := range spec.ExtraVars {
 		env = append(env, k+"="+fmt.Sprint(v))
 	}
-	return startPTY("sh", []string{"-c", script}, dir, env, spec.Cols, spec.Rows)
+	return startPTY("sh", args, dir, env, spec.Cols, spec.Rows)
 }
 
 // startScript runs a single Bash/Python/PowerShell script in a PTY. extra-vars
 // are exported as environment variables for the script to read.
 func startScript(spec model.ExecSpec) (*Process, error) {
+	if !validEditPath(spec.Playbook) {
+		return nil, errors.New("invalid script path")
+	}
+	script := "./" + spec.Playbook
 	var bin string
 	var args []string
 	switch spec.App {
@@ -324,13 +340,13 @@ func startScript(spec model.ExecSpec) (*Process, error) {
 		if bin == "" {
 			bin = "python3"
 		}
-		args = []string{spec.Playbook}
+		args = []string{script}
 	case model.AppPowerShell:
 		bin = "pwsh"
-		args = []string{"-File", spec.Playbook}
+		args = []string{"-File", script}
 	default: // bash
 		bin = "bash"
-		args = []string{spec.Playbook}
+		args = []string{script}
 	}
 	args = append(args, spec.CliArgs...)
 	env := buildEnv(spec)
@@ -348,9 +364,14 @@ func StartGalaxy(reqFile string, spec model.ExecSpec) (*Process, error) {
 
 // GalaxyRequirements returns the requirements files present in dir (relative).
 func GalaxyRequirements(dir string) []string {
+	root, err := workspace(dir)
+	if err != nil {
+		return nil
+	}
+	defer root.Close()
 	var out []string
 	for _, f := range []string{"requirements.yml", "requirements.yaml", "roles/requirements.yml", "collections/requirements.yml"} {
-		if st, err := os.Stat(filepath.Join(dir, f)); err == nil && !st.IsDir() {
+		if st, err := root.Stat(f); err == nil && !st.IsDir() {
 			out = append(out, f)
 		}
 	}
@@ -531,3 +552,26 @@ func withHostKeyChecking(env []string) []string {
 	}
 	return append(filtered, key+value)
 }
+
+// Pass variable data as positional parameters. Only fixed scripts reach sh -c.
+const infraScript = `
+set -e
+bin=$1 ws=$2 action=$3 backend=$4
+shift 4
+if [ -n "$backend" ]; then
+  trap 'rm -f aui_backend_override.tf' EXIT
+  "$bin" init -input=false "-backend-config=address=$backend" "-backend-config=lock_address=$backend" "-backend-config=unlock_address=$backend"
+else
+  "$bin" init -input=false
+fi
+if [ -n "$ws" ]; then
+  "$bin" workspace select "$ws" || "$bin" workspace new "$ws"
+fi
+"$bin" "$action" -input=false "$@"
+`
+
+const pulumiScript = `
+stack=$1
+shift
+pulumi stack select --create "$stack" && exec pulumi "$@"
+`

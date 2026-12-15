@@ -92,6 +92,25 @@ The [local startup script](deploy/docker-run.sh) enables demo data.
 and keeps the `ansible_pg` and `ansible_data` volumes. Back up both volumes
 and store the encryption key separately.
 
+### Upgrade checks for authentication and runners
+
+- Before upgrading, verify a local administrator login or a working LDAP,
+  OIDC or SAML account. Built-in RADIUS and TACACS+ login has been removed.
+  Existing LDAP settings are unchanged.
+- Keep managing secret servers in the UI. Use HTTPS with a trusted certificate
+  on 443 or 8443, or 8200 for Vault. Private unicast addresses are allowed.
+  Loopback, link-local addresses and redirects are blocked. Install internal
+  CA certificates in the API trust store before switching. Re-enter the
+  credential when changing the destination or account.
+- Run custom applications only from approved executables. Set
+  `RUNNER_CUSTOM_BINARIES` on each runner to a comma-separated list of
+  absolute paths, for example `/usr/local/bin/report,/opt/tools/check`.
+  The default is empty. Built-in applications do not need entries.
+- Use project-relative inventory and script paths. Git remotes support
+  HTTPS, HTTP, SSH and user@host:path syntax. Local Git hooks are disabled.
+  Treat repositories and playbooks as trusted code and keep the runner
+  network private.
+
 ## Build container images
 
 Rebuild both images from the updated source and recreate the API and runner

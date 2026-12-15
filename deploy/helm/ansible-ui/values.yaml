@@ -60,19 +60,6 @@ auth:
     clientSecret: ""        # stored in the chart Secret
     redirectURL: ""         # https://ansible-ui.example/api/auth/bitbucket/callback
   oauthDefaultRole: "user"  # role for users created via GitHub/Bitbucket
-  # RADIUS auth (RFC 2865 PAP). secret is stored in the chart Secret.
-  radius:
-    enabled: false
-    server: ""              # host:1812
-    secret: ""              # shared secret → chart Secret (radius-secret)
-    nasID: "ansible-ui"
-    defaultRole: "user"
-  # TACACS+ auth (RFC 8907 ASCII). secret is stored in the chart Secret.
-  tacacs:
-    enabled: false
-    server: ""              # host:49
-    secret: ""              # shared key → chart Secret (tacacs-secret)
-    defaultRole: "user"
   # SAML 2.0 SP. The SP private key is stored in the chart Secret; cert may be inline.
   saml:
     enabled: false

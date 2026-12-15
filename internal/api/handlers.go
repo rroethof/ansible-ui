@@ -67,6 +67,10 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 	if slug == "" {
 		slug = slugify(in.Name)
 	}
+	if slug == "" {
+		writeErr(w, 400, "valid project slug required")
+		return
+	}
 	p := &model.Project{Name: in.Name, Slug: slug, Description: in.Description}
 
 	if in.RepositoryID != "" {
@@ -78,11 +82,24 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 		repoID := in.RepositoryID
 		p.SourceType = "git"
 		p.RepositoryID = &repoID
-		p.SubPath = strings.Trim(filepath.ToSlash(in.SubPath), "/")
+		if in.SubPath != "" {
+			sub, err := projectPath(in.SubPath)
+			if err != nil {
+				writeErr(w, 400, "invalid repository subpath")
+				return
+			}
+			p.SubPath = sub
+		}
 	} else {
 		p.SourceType = "local"
 		p.Path = filepath.ToSlash(filepath.Join("projects", slug))
-		if err := os.MkdirAll(s.projectDir(p), 0o755); err != nil {
+		projects, err := os.OpenRoot(filepath.Join(s.cfg.DataDir, "projects"))
+		if err != nil {
+			writeErr(w, 500, "projects directory unavailable")
+			return
+		}
+		defer projects.Close()
+		if err := projects.Mkdir(slug, 0o755); err != nil {
 			writeErr(w, http.StatusInternalServerError, "create dir: "+err.Error())
 			return
 		}
