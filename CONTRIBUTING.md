@@ -72,7 +72,7 @@ go vet ./...
 
 ## Prepare a commit
 
-Start from `master`. Enable the hook once per clone. If you already use
+Branch from `develop` and target `develop` in your PR. Enable the hook once per clone. If you already use
 a custom hooks directory, call `sh .github/check-docs.sh` from your
 existing pre-commit hook instead.
 
@@ -100,7 +100,7 @@ parent, including merges. A later documentation commit cannot repair an
 earlier omission. Amend the affected commit on your own branch before
 submitting it. The check cannot judge whether the text is useful.
 
-For a Dependabot PR, create a branch from the current target branch,
+For a Dependabot PR, create a branch from `develop`,
 apply the reviewed update with `git cherry-pick --no-commit <sha>`,
 update both documents and commit once. Run the relevant build above.
 Link the replacement PR to the original update.
@@ -109,3 +109,21 @@ In the PR, give the steps to reproduce the original issue, the expected
 result and the checks you ran. Remove secrets and real hostnames from
 logs. Use [private reporting](SECURITY.md) for security issues. Identify
 the source and licence of imported code or assets. See [LICENSE](LICENSE).
+
+## Publish a stable release
+
+1. Branch from the tested `develop` commit, for example with
+   `git switch -c release/v0.1.0 develop`. Use a branch in this repository.
+2. Keep the Unreleased heading. Move the release notes below a new heading
+   such as `## 0.1.0 - 2026-12-15` using the actual release date. Remove
+   the corresponding planned section and update the README for this version.
+3. Commit both files, push the branch and open a PR against `master`.
+   Use a higher stable version than all earlier dated releases. Prerelease
+   suffixes and leading zeroes fail the check. Review the build and test
+   results before merging.
+4. After merging, tag the merged commit with the matching version, for
+   example `v0.1.0`. Merge `master` back into `develop` before the next cycle.
+   Prefer merge commits to preserve the shared history.
+
+The release check validates the branch and version history. It does not
+create a tag, publish a GitHub Release or deploy production containers.

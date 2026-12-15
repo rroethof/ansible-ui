@@ -1,0 +1,47 @@
+name: Bug report
+description: Describe a reproducible problem in Ansible UI.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report will be public. Remove secrets, tokens, hostnames and private inventory data.
+        Report vulnerabilities [privately](https://github.com/rroethof/ansible-ui/blob/master/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Include both API and runner tags if they differ.
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      options: [Docker Compose, Docker, Kubernetes, Local source, GitHub Pages demo, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the page, actions and a minimal example using fictional data.
+      placeholder: |
+        1. Configure two YAML inventories.
+        2. Open New run and select the second inventory.
+        3. Open Hosts next to Limit.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Include relevant browser, Ansible or runner details and redacted errors.
+    validations:
+      required: true

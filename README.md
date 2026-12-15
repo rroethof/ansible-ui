@@ -159,13 +159,22 @@ network requirements and troubleshooting.
 ## Repository automation
 
 Every commit must update both this README and the [changelog](CHANGELOG.md#unreleased).
-[Enable the local hook](CONTRIBUTING.md#prepare-a-commit) to catch missing
-changes before pushing. To enforce this on GitHub, require pull requests
-and the **Documentation per commit** check on `master`.
+[Enable the local hook](CONTRIBUTING.md#prepare-a-commit) to check staged changes.
 
-- Dependabot checks Go modules, npm packages, Docker images and GitHub Actions weekly.
-- The Security workflow runs CodeQL for Go, JavaScript/TypeScript and Actions
-  on pushes and pull requests to `master`, weekly and on manual runs.
+Use `develop` for daily work and explicitly select it as the base of ordinary
+pull requests. The default branch `master` accepts [stable release PRs](CONTRIBUTING.md#publish-a-stable-release)
+from `release/vX.Y.Z` branches, including patch releases. The required checks
+are **Stable release**, **Documentation per commit**, **Go and Ansible**
+and **Frontend build**.
+
+[Report a bug or request a feature](https://github.com/rroethof/ansible-ui/issues/new/choose).
+Use the [private reporting process](SECURITY.md) for security issues.
+The pull request template asks for verification steps and upgrade impact.
+
+- Dependabot targets `develop` for weekly version updates. Security updates
+  can still target the default branch.
+- CodeQL runs for Go, JavaScript/TypeScript and Actions on pushes and pull
+  requests to both branches, weekly and on manual runs.
 - For the static demo, select **GitHub Actions** under **Settings → Pages**.
   Changes to `web/` or the Pages workflow on `master` publish the demo.
   You can also run **Deploy demo to GitHub Pages** manually on `master`.

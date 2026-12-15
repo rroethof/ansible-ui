@@ -20,6 +20,8 @@ The first planned release is `0.1.0`.
 
 ### Added
 
+- Bug and feature forms, a pull request template and CI for Go, Ansible playbooks and the frontend.
+
 - Weekly Dependabot checks and a CodeQL workflow for Go, the frontend and GitHub Actions.
 - A [local hook and CI check](CONTRIBUTING.md#prepare-a-commit) for README and changelog changes in every commit.
 
@@ -31,6 +33,8 @@ The first planned release is `0.1.0`.
 - Optional Compose configuration for two tagged runners and a [setup guide](docs/RUNNERS.md).
 
 ### Changed
+
+- Daily work and Dependabot version updates target `develop`. Stable releases reach `master` through a versioned pull request.
 
 - Templates opens on Tasks. Choose Build, Deploy or All to switch the list.
 
