@@ -1,9 +1,10 @@
 # Changelog
 
 This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
-The first planned release is `0.1.0`.
 
 ## Unreleased
+
+## 0.1.0 - 2026-12-15
 
 ### Security
 
@@ -51,8 +52,3 @@ The first planned release is `0.1.0`.
 ### Removed
 
 - Removed the Russian translation and language selector. The interface now uses English.
-
-## 0.1.0 (planned)
-
-The first release will focus on building from source, running the example
-playbook and retaining data across restarts. See the [release checklist](docs/ROADMAP.md).

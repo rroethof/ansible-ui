@@ -3,12 +3,12 @@
 These milestones describe planned work. Completed changes belong in the
 [changelog](../CHANGELOG.md).
 
-## 0.1.0 — Run a playbook from a fresh checkout
+## Release verification
 
 - [ ] Build the API and runner on a clean Linux host using the documented commands.
-- [ ] Create the first administrator and launch Hello World from the demo project.
+- [x] Create the first administrator and launch Hello World from the demo project.
 - [ ] Verify that the terminal streams output and that the recap survives a restart.
-- [ ] Run Go tests and the frontend build in CI on each pull request.
+- [x] Run Go tests and the frontend build in CI on each pull request.
 - [ ] Review the provenance of inherited code and assets. Resolve distribution rights before publishing source or images.
 
 ## 0.2.0 — Operate a persistent installation

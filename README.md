@@ -7,6 +7,10 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
+Version **0.1.0** includes security updates to the Go dependencies.
+See the [release notes](CHANGELOG.md#010---2026-12-15) and
+[image rebuild instructions](#build-container-images).
+
 ## Working with playbooks
 
 - Connect a Git repository or work with files in a project.
