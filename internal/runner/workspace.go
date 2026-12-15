@@ -8,8 +8,15 @@ import (
 	"strings"
 )
 
+// Keep the checked working directory separately. On Go 1.25 a nested
+// os.Root.Name can return only the final component.
+type workRoot struct {
+	*os.Root
+	dir string
+}
+
 // Only projects and repository checkouts can be received as working directories.
-func workspace(dir string) (*os.Root, error) {
+func workspace(dir string) (*workRoot, error) {
 	data := os.Getenv("DATA_DIR")
 	if data == "" {
 		data = "/data"
@@ -32,11 +39,17 @@ func workspace(dir string) (*os.Root, error) {
 		return nil, errors.New("project directory unavailable")
 	}
 	project, err := parent.OpenRoot(parts[1])
-	if err != nil || len(parts) == 2 {
-		return project, err
+	if err != nil {
+		return nil, err
 	}
-	defer project.Close()
-	return project.OpenRoot(filepath.Join(parts[2:]...))
+	if len(parts) > 2 {
+		defer project.Close()
+		project, err = project.OpenRoot(filepath.Join(parts[2:]...))
+		if err != nil {
+			return nil, err
+		}
+	}
+	return &workRoot{Root: project, dir: filepath.Join(data, rel)}, nil
 }
 
 // Create a private, unique inventory beside group_vars without trusting a client filename.

@@ -20,10 +20,10 @@ func ListInventory(spec model.InventoryListSpec) model.InventoryListResult {
 		return model.InventoryListResult{Error: err.Error()}
 	}
 	defer root.Close()
-	dir := root.Name()
+	dir := root.dir
 	invArg := spec.InventoryArg
 	if spec.InlineContent != "" {
-		invArg, err = inlineInventory(root, spec.InlineContent)
+		invArg, err = inlineInventory(root.Root, spec.InlineContent)
 		if err != nil {
 			return model.InventoryListResult{Error: err.Error()}
 		}

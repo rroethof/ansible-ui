@@ -24,14 +24,14 @@ func TestWorkspaceAndInlineInventory(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	if root.Name() != dir {
-		t.Fatalf("got %s, expected %s", root.Name(), dir)
+	if root.dir != dir {
+		t.Fatalf("got %s, expected %s", root.dir, dir)
 	}
-	first, err := inlineInventory(root, "one")
+	first, err := inlineInventory(root.Root, "one")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := inlineInventory(root, "two")
+	second, err := inlineInventory(root.Root, "two")
 	if err != nil {
 		t.Fatal(err)
 	}

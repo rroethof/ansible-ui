@@ -106,7 +106,8 @@ and store the encryption key separately.
   `RUNNER_CUSTOM_BINARIES` on each runner to a comma-separated list of
   absolute paths, for example `/usr/local/bin/report,/opt/tools/check`.
   The default is empty. Built-in applications do not need entries.
-- Use project-relative inventory and script paths. Git remotes support
+- Use project-relative inventory and script paths. The API and runner must
+  use the same absolute `DATA_DIR` path for shared checkouts. Git remotes support
   HTTPS, HTTP, SSH and user@host:path syntax. Local Git hooks are disabled.
   Treat repositories and playbooks as trusted code and keep the runner
   network private.

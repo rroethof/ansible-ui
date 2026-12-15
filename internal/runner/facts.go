@@ -21,10 +21,10 @@ func GatherFacts(spec model.FactsGatherSpec) model.FactsGatherResult {
 		return model.FactsGatherResult{Error: err.Error()}
 	}
 	defer root.Close()
-	dir := root.Name()
+	dir := root.dir
 	invArg := spec.InventoryArg
 	if spec.InlineContent != "" {
-		invArg, err = inlineInventory(root, spec.InlineContent)
+		invArg, err = inlineInventory(root.Root, spec.InlineContent)
 		if err != nil {
 			return model.FactsGatherResult{Error: err.Error()}
 		}
@@ -104,10 +104,10 @@ func PingHosts(spec model.PingSpec) model.PingResult {
 		return model.PingResult{Error: err.Error()}
 	}
 	defer root.Close()
-	dir := root.Name()
+	dir := root.dir
 	invArg := spec.InventoryArg
 	if spec.InlineContent != "" {
-		invArg, err = inlineInventory(root, spec.InlineContent)
+		invArg, err = inlineInventory(root.Root, spec.InlineContent)
 		if err != nil {
 			return model.PingResult{Error: err.Error()}
 		}

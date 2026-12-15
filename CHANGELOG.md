@@ -6,6 +6,10 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## 0.2.0 - 2026-12-15
 
+### Fixed
+
+- Preserve the full working directory for nested Git projects and inventory previews on Go 1.25.
+
 ### Security
 
 - Confined project edits, archive extraction, inventory previews and artifact

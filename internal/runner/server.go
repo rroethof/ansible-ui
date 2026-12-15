@@ -179,7 +179,7 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 		_ = conn.send(model.Frame{Type: model.FrameError, Data: "invalid working directory"})
 		return
 	}
-	spec.Dir = root.Name()
+	spec.Dir = root.dir
 	root.Close()
 	// Install Galaxy requirements (roles/collections) before the play.
 	if spec.GalaxyInstall {
