@@ -4,6 +4,13 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.2.2 - 2026-12-15
+
+### Added
+
+- Publish a GitHub Release and matching tag after each stable release merges into `master`. Release notes come from the matching changelog section.
+- Publish earlier releases from v0.1.0 through v0.2.1 at their original merge commits.
+
 ## 0.2.1 - 2026-12-15
 
 ### Fixed
