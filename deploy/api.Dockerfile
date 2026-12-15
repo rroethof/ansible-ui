@@ -20,7 +20,7 @@ COPY --from=web /web/dist ./internal/webui/dist
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/api ./cmd/api
 
 # --- runtime ----------------------------------------------------------
-FROM alpine:3.20
+FROM alpine:3.25
 LABEL org.opencontainers.image.source="https://github.com/rroethof/ansible-ui" \
       org.opencontainers.image.description="ansible-ui - API + embedded UI: a control plane for Ansible & IaC with a native live terminal"
 RUN apk add --no-cache ca-certificates wget
