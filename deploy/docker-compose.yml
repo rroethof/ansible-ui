@@ -1,0 +1,76 @@
+# Build first with TAG=local-test make build. See README.md for configuration.
+x-app: &app
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    networks: [database]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ansible
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set a URL-safe database password}"
+      POSTGRES_DB: ansible_ui
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ansible -d ansible_ui"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  runner:
+    <<: *app
+    image: ${REGISTRY:-ansible-ui}/runner:${TAG:-local-test}
+    healthcheck:
+      test: ["CMD", "curl", "--noproxy", "*", "-fsS", "--max-time", "3", "-o", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    environment:
+      ANSIBLE_HOST_KEY_CHECKING: "${ANSIBLE_HOST_KEY_CHECKING:-False}"
+      RUNNER_ADDR: ":8081"
+      DATA_DIR: /data
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+  api:
+    networks: [default, database]
+    <<: *app
+    image: ${REGISTRY:-ansible-ui}/api:${TAG:-local-test}
+    healthcheck:
+      test: ["CMD", "wget", "--no-proxy", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+      runner:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://ansible:${POSTGRES_PASSWORD:?Set a URL-safe database password}@db:5432/ansible_ui?sslmode=disable
+      RUNNER_URL: ws://runner:8081
+      RUNNER_HTTP: http://runner:8081
+      DATA_DIR: /data
+      APP_SECRET: "${APP_SECRET:?Set a persistent application secret}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      SEED_DEMO: "${SEED_DEMO:-false}"
+    ports:
+      - "${WEB_PORT:-127.0.0.1:8080}:8080"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  data:
+
+networks:
+  database:
+    internal: true

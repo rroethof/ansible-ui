@@ -1,0 +1,48 @@
+# Changelog
+
+This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
+The first planned release is `0.1.0`.
+
+## Unreleased
+
+### Fixed
+
+- The Pages demo now deploys from the repository’s default branch, `master`.
+
+- Inventory previews can list hosts when separate group or host variables
+  are encrypted with Ansible Vault.
+
+- When no inventory is selected, the Limit picker searches eligible file
+  and static inventories even if the project has no `inventory.ini`.
+
+- Run logs now catch up when live output stalls and load the complete log
+  automatically when a run ends, including during Galaxy installations.
+
+### Added
+
+- Weekly Dependabot checks and a CodeQL workflow for Go, the frontend and GitHub Actions.
+- A [local hook and CI check](CONTRIBUTING.md#prepare-a-commit) for README and changelog changes in every commit.
+
+- [Search and select multiple inventory hosts](docs/INVENTORIES.md) in **Limit** for new runs,
+  template defaults and launch prompts. Manual Ansible patterns remain available.
+
+- Docker health checks for the API and runners. Compose waits for the built-in runner and PostgreSQL before starting the API.
+
+- Optional Compose configuration for two tagged runners and a [setup guide](docs/RUNNERS.md).
+
+### Changed
+
+- Templates opens on Tasks. Choose Build, Deploy or All to switch the list.
+
+- Updated Go imports and the Helm project link to `github.com/rroethof/ansible-ui`.
+- Changed screenshot and SSO verification scripts to locate the repository relative to the script.
+- Updated the local installation guide and documented the scope of GPLv3 for original contributions.
+
+### Removed
+
+- Removed the Russian translation and language selector. The interface now uses English.
+
+## 0.1.0 (planned)
+
+The first release will focus on building from source, running the example
+playbook and retaining data across restarts. See the [release checklist](docs/ROADMAP.md).

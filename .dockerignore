@@ -10,3 +10,9 @@ data
 !README.md
 web/node_modules
 web/dist
+
+**/.env
+**/.env.*
+**/.aws
+**/.codex
+**/.agents

@@ -16,6 +16,7 @@ web/.vite/
 # Local env
 .env
 .env.local
+.env.local.*
 deploy/.env
 
 # Editor
@@ -51,3 +52,6 @@ ansible-ui-airgapped-*.tgz
 # Local repo-seed scratch
 /.testrepo/
 /.demoshots/
+
+# TypeScript incremental build cache
+*.tsbuildinfo

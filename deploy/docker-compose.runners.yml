@@ -1,0 +1,42 @@
+# Optional overlay for docker-compose.yml. Keep each advertised URL unique.
+x-worker-env: &worker-env
+  API_URL: http://api:8080
+  RUNNER_TOKEN: "${RUNNER_TOKEN:?Set the shared registration token}"
+  RUNNER_TAGS: lab
+  RUNNER_CONCURRENCY: "1"
+  ANSIBLE_HOST_KEY_CHECKING: "${ANSIBLE_HOST_KEY_CHECKING:-False}"
+
+x-worker: &worker
+  image: ${REGISTRY:-ansible-ui}/runner:${TAG:-local-test}
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on: [api]
+  restart: unless-stopped
+
+services:
+  api:
+    environment:
+      RUNNER_TOKEN: "${RUNNER_TOKEN:?Set the shared registration token}"
+
+  lab-a:
+    <<: *worker
+    environment:
+      <<: *worker-env
+      RUNNER_NAME: lab-a
+      RUNNER_ADVERTISE_URL: ws://lab-a:8081
+    volumes:
+      - lab-a-data:/data
+
+  lab-b:
+    <<: *worker
+    environment:
+      <<: *worker-env
+      RUNNER_NAME: lab-b
+      RUNNER_ADVERTISE_URL: ws://lab-b:8081
+    volumes:
+      - lab-b-data:/data
+
+volumes:
+  lab-a-data:
+  lab-b-data:

@@ -1,0 +1,13 @@
+Ansible UI — License scope
+
+Copyright (c) 2026 Ronny Roethof
+
+Ronny Roethof licenses his original contributions to Ansible UI under
+the GNU General Public License, version 3 only (GPL-3.0-only).
+The full license text is in LICENSES/GPL-3.0-only.txt.
+
+This grant covers only material for which Ronny Roethof holds the
+necessary rights. It does not relicense code or assets inherited from
+https://github.com/beztebya666/ansible-ui or other third parties.
+No license for the inherited upstream code has been verified.
+This notice does not grant permission to redistribute the entire project.

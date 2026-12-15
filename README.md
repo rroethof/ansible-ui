@@ -1,0 +1,179 @@
+# Ansible UI
+
+Ansible UI is a self-hosted web application for running Ansible playbooks.
+You can choose an inventory, set variables and follow each task in a live
+terminal. When a run finishes, you can reopen its output and check which
+hosts changed or failed.
+
+Maintained by [Ronny Roethof](https://github.com/rroethof).
+
+## Working with playbooks
+
+- Connect a Git repository or work with files in a project.
+- Save the playbook, inventory, credentials and run options as a template.
+- Start a run manually, schedule it or combine templates in a workflow.
+- Review previous runs and use the task output to investigate failures.
+
+The runner also supports scripts and infrastructure tools such as Terraform
+and OpenTofu. See the [architecture](docs/ARCHITECTURE.md) for how the API,
+runner and PostgreSQL work together.
+
+### Choose hosts with Limit
+
+Open **Hosts** next to **Limit** in **New run** or an Ansible template.
+Select a host under its inventory heading, then add other hosts from that
+inventory. You can also enter a pattern such as `web:!web02`.
+
+**An empty limit removes the restriction.** Review the inventory and the
+limit before launching. The playbook's own host pattern still applies.
+
+See [Choosing hosts for an Ansible run](docs/INVENTORIES.md) for template
+prompts, multiple YAML inventories, encrypted variables and troubleshooting.
+
+### Finding templates and following runs
+
+**Templates** opens on **Tasks** for daily work. Select **Build**, **Deploy**
+or **All** to change the type filter. Search and application filters still apply.
+During a run the console follows live output, checks for missed lines every
+two seconds and loads the stored log when the run finishes.
+
+## Run locally from source
+
+You need Docker with Linux containers, Bash, Make and OpenSSL.
+Run the following commands from the repository root on a fresh installation.
+
+```bash
+# Create local settings once. Keep this file for subsequent starts.
+mkdir -p "$HOME/.config/ansible-ui"
+(umask 077; set -C; {
+  echo "APP_SECRET=$(openssl rand -hex 32)"
+  echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+  echo "WEB_PORT=127.0.0.1:8080"
+} > "$HOME/.config/ansible-ui/local.env")
+```
+
+Load the settings in each new shell before starting the application.
+
+```bash
+set -a
+source "$HOME/.config/ansible-ui/local.env"
+set +a
+make up
+```
+
+This builds the API and runner images locally and starts both containers
+with PostgreSQL. Open [localhost:8080](http://localhost:8080) and create the
+first administrator account.
+
+### Try a playbook
+
+Open **Demo · Ansible Examples**, select **Hello World** and launch the
+template. The [playbook](examples/project/playbooks/01-hello.yml) runs
+against localhost inside the runner. Look for the greeting in the terminal
+and the host recap at the end. See the [other examples](examples/project/README.md)
+for more playbooks.
+
+## Configuration and data
+
+| Setting | Purpose |
+| --- | --- |
+| `APP_SECRET` | Encrypts stored credentials. Retain the same key when restarting or restoring data. |
+| `POSTGRES_PASSWORD` | Initializes the database password. Editing the file alone will not change an existing database password. |
+| `WEB_PORT` | Sets the Docker host binding. Use `127.0.0.1:8088` if port 8080 is occupied. |
+| `ANSIBLE_HOST_KEY_CHECKING` | Defaults to `False` for rebuilt hosts. Set to `True` and provision known host keys to verify SSH server identity. Git uses separate SSH settings. |
+| `COOKIE_SECURE` | Set to `true` when the browser connects over HTTPS. Leave unset for local HTTP. |
+
+The [local startup script](deploy/docker-run.sh) enables demo data.
+`make logs` follows API and runner output. `make down` removes the containers
+and keeps the `ansible_pg` and `ansible_data` volumes. Back up both volumes
+and store the encryption key separately.
+
+## Build container images
+
+To build without starting any containers, run the following from the repository root.
+
+```bash
+TAG=dev make build
+```
+
+This creates `ansible-ui/api:dev` (including the web interface) and
+`ansible-ui/runner:dev` in the local Docker image store. To use these images
+with the local settings loaded above, run `TAG=dev bash deploy/docker-run.sh up`.
+This replaces the three local containers and reuses their volumes.
+
+### Docker Compose
+
+For a separate Compose installation, load the settings described above,
+choose an unused host port and build the local test images first.
+
+```bash
+TAG=local-test make build
+WEB_PORT=127.0.0.1:18081 TAG=local-test docker compose -p aui-demo -f deploy/docker-compose.yml up -d
+```
+
+Compose uses its own volumes and defaults to `SEED_DEMO=false`. Set it to
+`true` for a fresh demo installation. Keep the same secrets on subsequent
+starts. Both app containers require write access to the shared volume as
+UID/GID 10001. Check permissions before upgrading an existing volume.
+
+### Container health
+
+Run `docker ps` to see the health of each container. For a Compose stack,
+the API waits for PostgreSQL and the built-in runner to become healthy.
+
+| Service | Local check | Interval |
+| --- | --- | --- |
+| API | `GET /api/health` on port 8080 | 15 seconds |
+| Runner | `GET /healthz` on port 8081 | 15 seconds |
+| PostgreSQL | `pg_isready` | 5 seconds |
+
+The API and runner have a 20-second startup grace period. After startup,
+three consecutive failures mark a service unhealthy. These checks confirm
+that the services respond. They do not execute playbooks or test external
+repositories. To inspect recent checks, use
+`docker inspect --format '{{json .State.Health}}' CONTAINER_NAME`.
+
+## Using multiple runners
+
+A runner executes a job. One built-in runner is enough for the local demo.
+Add runners when jobs need to reach different networks or when independent
+runs should share the workload. For example, two runners tagged `lab` with
+one slot each can run two lab jobs at once. A third waits for a free slot.
+Adding runners does not split a single playbook across machines.
+
+**Extra runners require a Git-backed project.** Choose the tag in the
+template’s **Runner** field. An inventory’s **Runner tag (affinity)** takes
+precedence. Untagged jobs keep using the built-in runner.
+
+See [Set up a runner pool](docs/RUNNERS.md) for a tested Compose example,
+network requirements and troubleshooting.
+
+## Project documentation
+
+- [Develop locally, test changes and enable the commit hook](CONTRIBUTING.md)
+- [Development practices](BEST_PRACTICES.md)
+- [API reference](docs/API.md)
+- [Roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md)
+- [Report a security issue](SECURITY.md)
+
+## Repository automation
+
+Every commit must update both this README and the [changelog](CHANGELOG.md#unreleased).
+[Enable the local hook](CONTRIBUTING.md#prepare-a-commit) to catch missing
+changes before pushing. To enforce this on GitHub, require pull requests
+and the **Documentation per commit** check on `master`.
+
+- Dependabot checks Go modules, npm packages, Docker images and GitHub Actions weekly.
+- The Security workflow runs CodeQL for Go, JavaScript/TypeScript and Actions
+  on pushes and pull requests to `master`, weekly and on manual runs.
+- For the static demo, select **GitHub Actions** under **Settings → Pages**.
+  Changes to `web/` or the Pages workflow on `master` publish the demo.
+  You can also run **Deploy demo to GitHub Pages** manually on `master`.
+  It uses mock data and the project path `/ansible-ui/`.
+
+## License
+
+Ronny Roethof’s original contributions are licensed under the
+[GNU GPL version 3 only](LICENSES/GPL-3.0-only.txt) (`GPL-3.0-only`).
+The license for inherited code remains unverified. Read the
+[license scope](LICENSE) before redistributing code or container images.
