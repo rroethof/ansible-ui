@@ -1,5 +1,7 @@
 # Ansible UI
 
+[**Try the live demo**](https://rroethof.github.io/ansible-ui/) · [Releases](https://github.com/rroethof/ansible-ui/releases)
+
 Ansible UI is a self-hosted web application for running Ansible playbooks.
 You can choose an inventory, set variables and follow each task in a live
 terminal. When a run finishes, you can reopen its output and check which
