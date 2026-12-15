@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-15
+
 ### Security
 
 - Updated Go JOSE to 4.1.6 and goxmldsig to 1.6.0 for the authentication dependencies.
