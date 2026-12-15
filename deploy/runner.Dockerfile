@@ -9,7 +9,7 @@ COPY examples ./examples
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/runner ./cmd/runner
 
 # --- runtime: ansible + the runner ------------------------------------
-FROM python:3.12-slim
+FROM python:3.15-slim
 # ansible-core gives us ansible-playbook. Pinned to match the reference Semaphore
 # (core 2.20.x) so verbose output (banner, task paths) lines up. ansible.posix /
 # community collections cover the demo's modules.
