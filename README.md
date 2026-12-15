@@ -7,6 +7,9 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
+Open **Settings → System information** to check the release version. The
+**Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
+
 Version **0.2.0** tightens runner and secret backend access.
 See the [release notes](CHANGELOG.md#020---2026-12-15) and
 [image rebuild instructions](#build-container-images).

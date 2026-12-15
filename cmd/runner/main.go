@@ -22,9 +22,8 @@ import (
 	"time"
 
 	"github.com/rroethof/ansible-ui/internal/runner"
+	"github.com/rroethof/ansible-ui/internal/version"
 )
-
-const runnerVersion = "1.0"
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
@@ -88,7 +87,7 @@ func registerLoop(ctx context.Context, log *slog.Logger) {
 	register := func() (string, bool) {
 		body, _ := json.Marshal(map[string]any{
 			"name": name, "url": advertise, "tags": tags,
-			"platform": runtime.GOOS + "/" + runtime.GOARCH, "version": runnerVersion,
+			"platform": runtime.GOOS + "/" + runtime.GOARCH, "version": version.Release,
 			"maxConcurrent": maxConcurrent,
 		})
 		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, apiURL+"/api/runners/register", bytes.NewReader(body))
