@@ -58,12 +58,9 @@ func (s *Server) azureToken(ctx context.Context, b *model.SecretBackend) (string
 		"scope":         {"https://vault.azure.net/.default"},
 	}
 	endpoint := "https://login.microsoftonline.com/" + b.TenantID + "/oauth2/v2.0/token"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	resp, err := backendClient.Do(req)
+	headers := make(http.Header)
+	headers.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := sendSecret(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()), headers)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Azure AD: %w", err)
 	}
@@ -112,12 +109,9 @@ func (s *Server) azureSecretRead(ctx context.Context, b *model.SecretBackend, pa
 		return "", err
 	}
 	endpoint := strings.TrimRight(b.Address, "/") + "/secrets/" + url.PathEscape(path) + "?api-version=7.4"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := backendClient.Do(req)
+	headers := make(http.Header)
+	headers.Set("Authorization", "Bearer "+tok)
+	resp, err := sendSecret(ctx, http.MethodGet, endpoint, nil, headers)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Key Vault: %w", err)
 	}
@@ -200,12 +194,9 @@ func (s *Server) gcpToken(ctx context.Context, b *model.SecretBackend) (string, 
 		"grant_type": {"urn:ietf:params:oauth:grant-type:jwt-bearer"},
 		"assertion":  {jwt},
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, tokenURL, strings.NewReader(form.Encode()))
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	resp, err := backendClient.Do(req)
+	headers := make(http.Header)
+	headers.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := sendSecret(ctx, http.MethodPost, tokenURL, strings.NewReader(form.Encode()), headers)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Google OAuth: %w", err)
 	}
@@ -250,12 +241,9 @@ func (s *Server) gcpSecretRead(ctx context.Context, b *model.SecretBackend, path
 		resource = "secrets/" + resource + "/versions/latest"
 	}
 	endpoint := "https://secretmanager.googleapis.com/v1/projects/" + url.PathEscape(b.AccessKeyID) + "/" + resource + ":access"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Authorization", "Bearer "+tok)
-	resp, err := backendClient.Do(req)
+	headers := make(http.Header)
+	headers.Set("Authorization", "Bearer "+tok)
+	resp, err := sendSecret(ctx, http.MethodGet, endpoint, nil, headers)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Secret Manager: %w", err)
 	}

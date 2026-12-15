@@ -240,17 +240,14 @@ func (s *Server) vaultDo(ctx context.Context, b *model.SecretBackend, path strin
 	if err := backendDestination(b); err != nil {
 		return 0, nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, vaultURL(b, path), nil)
-	if err != nil {
-		return 0, nil, err
-	}
+	headers := make(http.Header)
 	if b.Token != "" {
-		req.Header.Set("X-Vault-Token", b.Token)
+		headers.Set("X-Vault-Token", b.Token)
 	}
 	if b.Namespace != "" {
-		req.Header.Set("X-Vault-Namespace", b.Namespace)
+		headers.Set("X-Vault-Namespace", b.Namespace)
 	}
-	resp, err := backendClient.Do(req)
+	resp, err := sendSecret(ctx, http.MethodGet, vaultURL(b, path), nil, headers)
 	if err != nil {
 		return 0, nil, err
 	}

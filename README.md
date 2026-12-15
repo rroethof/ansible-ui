@@ -99,7 +99,7 @@ and store the encryption key separately.
   Existing LDAP settings are unchanged.
 - Keep managing secret servers in the UI. Use HTTPS with a trusted certificate
   on 443 or 8443, or 8200 for Vault. Private unicast addresses are allowed.
-  Loopback, link-local addresses and redirects are blocked. Install internal
+  Loopback, link-local addresses and redirects are blocked. TLS 1.2 or newer is required. Install internal
   CA certificates in the API trust store before switching. Re-enter the
   credential when changing the destination or account.
 - Run custom applications only from approved executables. Set
@@ -109,6 +109,7 @@ and store the encryption key separately.
 - Use project-relative inventory and script paths. The API and runner must
   use the same absolute `DATA_DIR` path for shared checkouts. Git remotes support
   HTTPS, HTTP, SSH and user@host:path syntax. Local Git hooks are disabled.
+  Runners need Git 2.25 or newer to stage literal filenames via standard input.
   Treat repositories and playbooks as trusted code and keep the runner
   network private.
 

@@ -2,6 +2,7 @@ package runner
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 )
@@ -60,5 +61,30 @@ func TestGitInputs(t *testing.T) {
 	}
 	if !validEditPath("playbooks/example.yml") || validEditPath(".git/config") || validEditPath("../x") {
 		t.Fatal("unexpected edit path")
+	}
+}
+
+func TestGitStageLiteralFilename(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("requires git")
+	}
+	dir := t.TempDir()
+	cmd := gitCommand("init", "-q")
+	cmd.Dir = dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	const name = "playbook [one].yaml"
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("---\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := stageGitFile(dir, os.Environ(), name); err != nil {
+		t.Fatalf("stage: %v %s", err, out)
+	}
+	cmd = gitCommand("ls-files", "-z")
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	if err != nil || string(out) != name+"\x00" {
+		t.Fatal("unexpected staged path")
 	}
 }

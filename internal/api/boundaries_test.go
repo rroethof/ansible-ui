@@ -39,7 +39,7 @@ func TestBackendDestinations(t *testing.T) {
 	if sameBackend(&a, &b) {
 		t.Fatal("credential cannot follow a destination change")
 	}
-	if backendClient.CheckRedirect(nil, nil) == nil {
+	if rejectRedirect(nil, nil) == nil {
 		t.Fatal("redirect allowed")
 	}
 }
@@ -80,5 +80,13 @@ func TestProjectArchiveRoot(t *testing.T) {
 	}
 	if b, err := root.ReadFile("nested/file.yml"); err != nil || string(b) != "ok" {
 		t.Fatal("missing archive entry")
+	}
+}
+
+func TestSecretRequestRejectsLocalDestinations(t *testing.T) {
+	for _, endpoint := range []string{"http://example.org", "https://127.0.0.1", "https://[::1]", "https://example.org:25"} {
+		if _, err := sendSecret(t.Context(), "GET", endpoint, nil, nil); err == nil {
+			t.Errorf("unexpected accepted endpoint %s", endpoint)
+		}
 	}
 }

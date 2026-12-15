@@ -12,6 +12,9 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ### Security
 
+- Stage Git file names through standard input. Use checked IP addresses for
+  secret requests and verify the original server name with TLS 1.2 or newer.
+
 - Confined project edits, archive extraction, inventory previews and artifact
   reads to rooted directories. Added validation for Git remotes, references
   and checkout directories.

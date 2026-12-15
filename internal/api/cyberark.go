@@ -33,13 +33,10 @@ func conjurAuthenticate(ctx context.Context, b *model.SecretBackend) (string, er
 	account := conjurAccount(b)
 	login := url.PathEscape(strings.TrimSpace(b.AccessKeyID))
 	u := strings.TrimRight(b.Address, "/") + "/authn/" + url.PathEscape(account) + "/" + login + "/authenticate"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(b.Token))
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Content-Type", "text/plain")
-	req.Header.Set("Accept-Encoding", "base64") // → response body is the base64 token
-	resp, err := backendClient.Do(req)
+	headers := make(http.Header)
+	headers.Set("Content-Type", "text/plain")
+	headers.Set("Accept-Encoding", "base64") // → response body is the base64 token
+	resp, err := sendSecret(ctx, http.MethodPost, u, strings.NewReader(b.Token), headers)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Conjur: %w", err)
 	}
@@ -60,12 +57,9 @@ func (s *Server) conjurSecretRead(ctx context.Context, b *model.SecretBackend, p
 	}
 	account := conjurAccount(b)
 	u := strings.TrimRight(b.Address, "/") + "/secrets/" + url.PathEscape(account) + "/variable/" + url.PathEscape(strings.Trim(path, "/"))
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("Authorization", `Token token="`+token+`"`)
-	resp, err := backendClient.Do(req)
+	headers := make(http.Header)
+	headers.Set("Authorization", `Token token="`+token+`"`)
+	resp, err := sendSecret(ctx, http.MethodGet, u, nil, headers)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach Conjur: %w", err)
 	}

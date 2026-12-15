@@ -287,8 +287,8 @@ func Commit(spec model.GitCommitSpec) model.GitCommitResult {
 			res.Error = err.Error()
 			return res
 		}
-		if out, err := git("add", "--", f.Path); err != nil {
-			return fail(out, err)
+		if out, err := stageGitFile(dest, env, f.Path); err != nil {
+			return fail(string(out), err)
 		}
 	}
 	if _, err := git("diff", "--cached", "--quiet"); err == nil {
@@ -361,7 +361,7 @@ func validRemote(remote string) bool {
 }
 
 func validEditPath(name string) bool {
-	if !filepath.IsLocal(name) || strings.Contains(name, "\\") {
+	if !filepath.IsLocal(name) || strings.ContainsAny(name, "\\\x00") {
 		return false
 	}
 	for _, part := range strings.Split(name, "/") {
@@ -398,4 +398,14 @@ func checkoutDir(id string) (*os.Root, string, error) {
 
 func gitCommand(args ...string) *exec.Cmd {
 	return exec.Command("git", append([]string{"--literal-pathspecs", "-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "protocol.http.allow=always", "-c", "protocol.ssh.allow=always"}, args...)...)
+}
+
+func stageGitFile(dir string, env []string, name string) ([]byte, error) {
+	if !validEditPath(name) {
+		return nil, errors.New("invalid Git file path")
+	}
+	stage := gitCommand("add", "--pathspec-from-file=-", "--pathspec-file-nul")
+	stage.Dir, stage.Env = dir, env
+	stage.Stdin = strings.NewReader(name + "\x00")
+	return stage.CombinedOutput()
 }
