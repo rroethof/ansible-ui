@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.2.3 - 2026-12-15
+
 ### Added
 
 - Link to the live demo and GitHub Releases at the top of the README.

@@ -12,8 +12,8 @@ Maintained by [Ronny Roethof](https://github.com/rroethof).
 Open **Settings → System information** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.2.2** adds automatic [GitHub Releases](https://github.com/rroethof/ansible-ui/releases) from the changelog after stable merges to `master`.
-See the [release notes](CHANGELOG.md#022---2026-12-15) and
+Version **0.2.3** adds direct links to the live demo and releases above.
+See the [release notes](CHANGELOG.md#023---2026-12-15) and
 [image rebuild instructions](#build-container-images).
 
 ## Working with playbooks
