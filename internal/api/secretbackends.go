@@ -2,13 +2,12 @@ package api
 
 import (
 	"context"
-	"crypto/tls"
+
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/rroethof/ansible-ui/internal/model"
 )
@@ -72,6 +71,14 @@ func (s *Server) handleUpdateSecretBackend(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	b.ID = existing.ID
+	if msg := validateBackend(&b); msg != "" {
+		writeErr(w, 400, msg)
+		return
+	}
+	if b.Token == "" && len(existing.TokenBlob) > 0 && !sameBackend(&b, existing) {
+		writeErr(w, 400, "re-enter the credential for the changed backend")
+		return
+	}
 	// A new token replaces the stored one; an empty token keeps the existing.
 	if b.Token != "" {
 		blob, eerr := s.cipher.Encrypt([]byte(b.Token))
@@ -142,6 +149,10 @@ func (s *Server) handleTestSecretBackend(w http.ResponseWriter, r *http.Request)
 				b.Namespace = existing.Namespace
 			}
 			if b.Token == "" {
+				if !sameBackend(&b, existing) {
+					writeErr(w, 400, "re-enter the credential for the changed backend")
+					return
+				}
 				if tok, derr := s.cipher.Decrypt(existing.TokenBlob); derr == nil {
 					b.Token = string(tok)
 				}
@@ -177,6 +188,12 @@ func (s *Server) handleTestSecretBackend(w http.ResponseWriter, r *http.Request)
 
 // validateBackend checks the per-type required fields; returns "" when valid.
 func validateBackend(b *model.SecretBackend) string {
+	if err := backendDestination(b); err != nil {
+		return err.Error()
+	}
+	if b.Insecure {
+		return "TLS verification is required"
+	}
 	if b.Name == "" {
 		return "name is required"
 	}
@@ -215,30 +232,22 @@ func redactBackend(b *model.SecretBackend) *model.SecretBackend {
 
 // ---- Vault KV v2 client ------------------------------------------------
 
-func (s *Server) vaultHTTP(b *model.SecretBackend) *http.Client {
-	tr := &http.Transport{}
-	if b.Insecure {
-		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // operator opt-in for self-signed Vault
-	}
-	return &http.Client{Timeout: 10 * time.Second, Transport: tr}
-}
-
 func vaultURL(b *model.SecretBackend, p string) string {
 	return strings.TrimRight(b.Address, "/") + "/v1/" + strings.Trim(p, "/")
 }
 
 func (s *Server) vaultDo(ctx context.Context, b *model.SecretBackend, path string) (int, []byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, vaultURL(b, path), nil)
-	if err != nil {
+	if err := backendDestination(b); err != nil {
 		return 0, nil, err
 	}
+	headers := make(http.Header)
 	if b.Token != "" {
-		req.Header.Set("X-Vault-Token", b.Token)
+		headers.Set("X-Vault-Token", b.Token)
 	}
 	if b.Namespace != "" {
-		req.Header.Set("X-Vault-Namespace", b.Namespace)
+		headers.Set("X-Vault-Namespace", b.Namespace)
 	}
-	resp, err := s.vaultHTTP(b).Do(req)
+	resp, err := sendSecret(ctx, http.MethodGet, vaultURL(b, path), nil, headers)
 	if err != nil {
 		return 0, nil, err
 	}

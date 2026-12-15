@@ -341,7 +341,6 @@ const dict: Record<Lang, Record<string, string>> = {
     "env.backendToken": "Token",
     "env.backendTokenHint": "Vault token with read access to the secrets",
     "env.backendTokenKeep": "leave blank to keep the current token",
-    "env.backendInsecure": "Skip TLS verification (self-signed)",
     "env.backendTest": "Test connection",
     "env.extraVars": "Extra variables",
     "env.extraVarsHint": "passed as --extra-vars (JSON object, or key=value per line)",

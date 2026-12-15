@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Boxes, Cloud, KeyRound, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Page, PageHeader } from "../components/PageHeader";
-import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner } from "../components/ui";
+import { EmptyState, ErrorText, Field, Modal, Spinner } from "../components/ui";
 import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { api, type EnvSecret, type Environment, type ExternalSecretRef, type SecretBackend } from "../lib/api";
@@ -127,7 +127,7 @@ function SecretBackendsModal({ onClose }: { onClose: () => void }) {
   const refresh = () => qc.invalidateQueries({ queryKey: ["secret-backends"] });
 
   const save = useMutation({
-    mutationFn: () => editing ? api.updateSecretBackend(form.id!, form) : api.createSecretBackend(form),
+    mutationFn: () => editing ? api.updateSecretBackend(form.id!, { ...form, insecure: false }) : api.createSecretBackend(form),
     onSuccess: () => { refresh(); setForm(blank); toast.success(t("common.saved")); },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -146,6 +146,7 @@ function SecretBackendsModal({ onClose }: { onClose: () => void }) {
     <Modal open onClose={onClose} wide title={t("env.backendsTitle")} footer={<button className="btn-outline" onClick={onClose}>{t("common.close")}</button>}>
       <div className="space-y-4">
         <p className="text-sm text-ink-dim">{t("env.backendsHint")}</p>
+        <p className="text-sm text-ink-dim">Use HTTPS with a trusted certificate on port 443 or 8443, or 8200 for Vault. Redirects and local or link-local endpoints are blocked. Re-enter credentials when changing a destination.</p>
 
         {backends.data?.length ? (
           <div className="card divide-y divide-border">
@@ -268,10 +269,6 @@ function SecretBackendsModal({ onClose }: { onClose: () => void }) {
                 <Field label={t("env.backendToken")} hint={editing ? t("env.backendTokenKeep") : t("env.backendTokenHint")}>
                   <input className="input font-mono text-xs" type="password" value={form.token ?? ""} onChange={(e) => set({ token: e.target.value })} placeholder={editing ? "••••••••" : "hvs.…"} />
                 </Field>
-                <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink-dim">
-                  <Checkbox checked={!!form.insecure} onChange={(v) => set({ insecure: v })} />
-                  {t("env.backendInsecure")}
-                </label>
               </>
             )}
           </div>

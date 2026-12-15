@@ -21,37 +21,18 @@ type Config struct {
 	CookieSecure bool   // set the Secure flag on the session cookie (TLS)
 	DocsEnabled  bool   // expose the built-in API Explorer (default true)
 
-	LDAP    LDAPConfig
-	OIDC    OIDCConfig
-	RADIUS  RADIUSConfig
-	TACACS  TACACSConfig
-	SAML    SAMLConfig
+	LDAP LDAPConfig
+	OIDC OIDCConfig
+	SAML SAMLConfig
 
 	GitHub    OAuthConfig
 	Bitbucket OAuthConfig
 	OAuthRole string // role for users created via GitHub/Bitbucket sign-in
 }
 
-// RADIUSConfig configures RADIUS (RFC 2865) authentication (PAP).
-type RADIUSConfig struct {
-	Enabled     bool
-	Server      string // host:port (default port 1812 if none given)
-	Secret      string // shared secret between this NAS and the RADIUS server
-	NASID       string // NAS-Identifier attribute (optional)
-	DefaultRole string
-}
-
-// TACACSConfig configures TACACS+ (RFC 8907) authentication (ASCII login).
-type TACACSConfig struct {
-	Enabled     bool
-	Server      string // host:port (default port 49 if none given)
-	Secret      string // shared key between this client and the TACACS+ server
-	DefaultRole string
-}
-
 // SAMLConfig configures SAML 2.0 SSO (SP-initiated, HTTP-Redirect/POST).
 type SAMLConfig struct {
-	Enabled       bool
+	Enabled        bool
 	IDPMetadataURL string // URL of the IdP's metadata XML
 	RootURL        string // this app's external base URL (for ACS/metadata URLs)
 	EntityID       string // SP entity id (default = RootURL + /api/auth/saml/metadata)
@@ -128,19 +109,6 @@ func Load() Config {
 			RedirectURL:   env("OIDC_REDIRECT_URL", ""),
 			UsernameClaim: env("OIDC_USERNAME_CLAIM", "preferred_username"),
 			DefaultRole:   env("OIDC_DEFAULT_ROLE", "user"),
-		},
-		RADIUS: RADIUSConfig{
-			Enabled:     env("RADIUS_ENABLED", "false") == "true",
-			Server:      env("RADIUS_SERVER", ""),
-			Secret:      env("RADIUS_SECRET", ""),
-			NASID:       env("RADIUS_NAS_ID", "ansible-ui"),
-			DefaultRole: env("RADIUS_DEFAULT_ROLE", "user"),
-		},
-		TACACS: TACACSConfig{
-			Enabled:     env("TACACS_ENABLED", "false") == "true",
-			Server:      env("TACACS_SERVER", ""),
-			Secret:      env("TACACS_SECRET", ""),
-			DefaultRole: env("TACACS_DEFAULT_ROLE", "user"),
 		},
 		SAML: SAMLConfig{
 			Enabled:        env("SAML_ENABLED", "false") == "true",

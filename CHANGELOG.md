@@ -4,6 +4,33 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-15
+
+### Fixed
+
+- Preserve the full working directory for nested Git projects and inventory previews on Go 1.25.
+
+### Security
+
+- Pass commit messages through standard input and author details through Git environment variables.
+- Stage Git file names through standard input. Use checked IP addresses for
+  secret requests and verify the original server name with TLS 1.2 or newer.
+
+- Confined project edits, archive extraction, inventory previews and artifact
+  reads to rooted directories. Added validation for Git remotes, references
+  and checkout directories.
+- Pass infrastructure arguments separately from shell scripts. Require an
+  operator-approved executable for custom applications.
+- Require verified HTTPS for secret servers, validate destinations on connect,
+  reject redirects and require new credentials when switching destinations.
+- Return a generic error when a demo request fails.
+
+### Removed
+
+- Removed built-in RADIUS and TACACS+ login and their deployment settings.
+  Check the [upgrade instructions](README.md#upgrade-checks-for-authentication-and-runners)
+  before replacing containers.
+
 ## 0.1.2 - 2026-12-15
 
 ### Security

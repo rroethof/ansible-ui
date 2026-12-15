@@ -144,29 +144,6 @@ spec:
             {{- if .Values.auth.oauthDefaultRole }}
             - { name: OAUTH_DEFAULT_ROLE, value: {{ .Values.auth.oauthDefaultRole | quote }} }
             {{- end }}
-            {{- if .Values.auth.radius.enabled }}
-            - { name: RADIUS_ENABLED, value: "true" }
-            - { name: RADIUS_SERVER, value: {{ .Values.auth.radius.server | quote }} }
-            - { name: RADIUS_NAS_ID, value: {{ .Values.auth.radius.nasID | quote }} }
-            - { name: RADIUS_DEFAULT_ROLE, value: {{ .Values.auth.radius.defaultRole | quote }} }
-            - name: RADIUS_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "ansible-ui.secretName" . }}
-                  key: radius-secret
-                  optional: true
-            {{- end }}
-            {{- if .Values.auth.tacacs.enabled }}
-            - { name: TACACS_ENABLED, value: "true" }
-            - { name: TACACS_SERVER, value: {{ .Values.auth.tacacs.server | quote }} }
-            - { name: TACACS_DEFAULT_ROLE, value: {{ .Values.auth.tacacs.defaultRole | quote }} }
-            - name: TACACS_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: {{ include "ansible-ui.secretName" . }}
-                  key: tacacs-secret
-                  optional: true
-            {{- end }}
             {{- if .Values.auth.saml.enabled }}
             - { name: SAML_ENABLED, value: "true" }
             - { name: SAML_IDP_METADATA_URL, value: {{ .Values.auth.saml.idpMetadataURL | quote }} }

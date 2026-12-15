@@ -2,10 +2,10 @@ package runner
 
 import (
 	"encoding/base64"
+	"io/fs"
 	"log/slog"
-	"os"
 	"path"
-	"path/filepath"
+
 	"strings"
 
 	"github.com/rroethof/ansible-ui/internal/model"
@@ -25,6 +25,11 @@ func sendArtifacts(conn *safeConn, spec model.ExecSpec, log *slog.Logger) {
 	if len(spec.ArtifactPaths) == 0 || spec.Dir == "" {
 		return
 	}
+	root, err := workspace(spec.Dir)
+	if err != nil {
+		return
+	}
+	defer root.Close()
 	var total int64
 	count := 0
 	seen := map[string]bool{}
@@ -33,20 +38,16 @@ func sendArtifacts(conn *safeConn, spec model.ExecSpec, log *slog.Logger) {
 		if g == "" || strings.Contains(g, "..") { // no path escapes
 			continue
 		}
-		matches, _ := filepath.Glob(filepath.Join(spec.Dir, filepath.FromSlash(g)))
+		matches, _ := fs.Glob(root.FS(), g)
 		for _, m := range matches {
 			if count >= maxArtifactsCountWS || total >= maxArtifactsTotalWS {
 				break
 			}
-			info, err := os.Stat(m)
-			if err != nil || info.IsDir() {
+			info, err := root.Stat(m)
+			if err != nil || !info.Mode().IsRegular() {
 				continue
 			}
-			rel, err := filepath.Rel(spec.Dir, m)
-			if err != nil || strings.HasPrefix(rel, "..") {
-				continue // outside the working dir
-			}
-			name := filepath.ToSlash(rel)
+			name := m
 			if seen[name] || strings.HasPrefix(path.Base(name), ".aui-inv-") {
 				continue // dedupe; never ship our transient inventory files
 			}
@@ -54,7 +55,7 @@ func sendArtifacts(conn *safeConn, spec model.ExecSpec, log *slog.Logger) {
 				log.Warn("artifact too large to upload, skipped", "run", spec.RunID, "file", name, "size", info.Size())
 				continue
 			}
-			data, rerr := os.ReadFile(m)
+			data, rerr := root.ReadFile(m)
 			if rerr != nil {
 				continue
 			}

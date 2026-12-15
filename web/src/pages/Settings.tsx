@@ -493,7 +493,7 @@ function SystemInfoCard() {
   const d = sys.data;
   const authLabel: Record<string, string> = {
     local: t("set.authLocal"), totp: "TOTP (2FA)", ldap: "LDAP", oidc: "OpenID Connect",
-    radius: "RADIUS", tacacs: "TACACS+", saml: "SAML", github: "GitHub", bitbucket: "Bitbucket", emailOtp: "Email OTP",
+    saml: "SAML", github: "GitHub", bitbucket: "Bitbucket", emailOtp: "Email OTP",
   };
   const notifyLabel: Record<string, string> = {
     telegram: "Telegram", slack: "Slack", teams: "Microsoft Teams", discord: "Discord",

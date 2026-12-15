@@ -33,6 +33,7 @@ services:
     environment:
       ANSIBLE_HOST_KEY_CHECKING: "${ANSIBLE_HOST_KEY_CHECKING:-False}"
       RUNNER_ADDR: ":8081"
+      RUNNER_CUSTOM_BINARIES: "${RUNNER_CUSTOM_BINARIES:-}"
       DATA_DIR: /data
     volumes:
       - data:/data

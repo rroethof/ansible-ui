@@ -373,7 +373,7 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
     if (!params) continue;
     let out: Result;
     try { out = handler({ params, query: u.searchParams, body, header }); }
-    catch (e) { return json({ error: String(e) }, 500); }
+    catch { return json({ error: "Demo request failed" }, 500); }
     if (out === NO_CONTENT) return new Response(null, { status: 204 });
     if (out && typeof out === "object" && "__text" in out) return new Response((out as { __text: string }).__text, { status: 200, headers: { "content-type": "text/plain" } });
     if (out && typeof out === "object" && "__status" in out) return json(out, (out as { __status: number }).__status);

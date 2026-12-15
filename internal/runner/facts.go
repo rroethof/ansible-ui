@@ -16,18 +16,26 @@ import (
 // per host (robust parsing, no stdout interleaving). Static inventories are
 // materialised first; the pattern defaults to "all".
 func GatherFacts(spec model.FactsGatherSpec) model.FactsGatherResult {
-	dir := spec.Dir
-	if dir == "" {
-		dir = os.TempDir()
+	root, err := workspace(spec.Dir)
+	if err != nil {
+		return model.FactsGatherResult{Error: err.Error()}
 	}
+	defer root.Close()
+	dir := root.dir
 	invArg := spec.InventoryArg
-	if spec.InlineContent != "" && spec.Filename != "" {
-		p := filepath.Join(dir, filepath.FromSlash(spec.Filename))
-		if err := os.WriteFile(p, []byte(spec.InlineContent), 0o644); err != nil {
-			return model.FactsGatherResult{Error: "write inventory: " + err.Error()}
+	if spec.InlineContent != "" {
+		invArg, err = inlineInventory(root.Root, spec.InlineContent)
+		if err != nil {
+			return model.FactsGatherResult{Error: err.Error()}
 		}
-		defer os.Remove(p)
-		invArg = spec.Filename
+		defer root.Remove(invArg)
+	} else if invArg != "" {
+		if !filepath.IsLocal(invArg) {
+			return model.FactsGatherResult{Error: "invalid inventory path"}
+		}
+		if _, err = root.Stat(invArg); err != nil {
+			return model.FactsGatherResult{Error: "inventory unavailable"}
+		}
 	}
 	if invArg == "" {
 		return model.FactsGatherResult{Error: "no inventory to gather from"}
@@ -47,7 +55,7 @@ func GatherFacts(spec model.FactsGatherSpec) model.FactsGatherResult {
 	cmd.Dir = dir
 	env := append(os.Environ(), "HOME=/tmp",
 		"ANSIBLE_LOCALHOST_WARNING=False", "ANSIBLE_DEPRECATION_WARNINGS=False")
-	if _, serr := os.Stat(filepath.Join(dir, "ansible.cfg")); serr == nil {
+	if _, serr := root.Stat("ansible.cfg"); serr == nil {
 		env = append(env, "ANSIBLE_CONFIG="+filepath.Join(dir, "ansible.cfg"))
 	}
 	for k, v := range spec.Env {
@@ -91,18 +99,26 @@ func GatherFacts(spec model.FactsGatherSpec) model.FactsGatherResult {
 // returns host → reachable. A host is reachable when its tree file reports
 // "ping": "pong"; unreachable hosts (or those with an error result) → false.
 func PingHosts(spec model.PingSpec) model.PingResult {
-	dir := spec.Dir
-	if dir == "" {
-		dir = os.TempDir()
+	root, err := workspace(spec.Dir)
+	if err != nil {
+		return model.PingResult{Error: err.Error()}
 	}
+	defer root.Close()
+	dir := root.dir
 	invArg := spec.InventoryArg
-	if spec.InlineContent != "" && spec.Filename != "" {
-		p := filepath.Join(dir, filepath.FromSlash(spec.Filename))
-		if err := os.WriteFile(p, []byte(spec.InlineContent), 0o644); err != nil {
-			return model.PingResult{Error: "write inventory: " + err.Error()}
+	if spec.InlineContent != "" {
+		invArg, err = inlineInventory(root.Root, spec.InlineContent)
+		if err != nil {
+			return model.PingResult{Error: err.Error()}
 		}
-		defer os.Remove(p)
-		invArg = spec.Filename
+		defer root.Remove(invArg)
+	} else if invArg != "" {
+		if !filepath.IsLocal(invArg) {
+			return model.PingResult{Error: "invalid inventory path"}
+		}
+		if _, err = root.Stat(invArg); err != nil {
+			return model.PingResult{Error: "inventory unavailable"}
+		}
 	}
 	if invArg == "" {
 		return model.PingResult{Error: "no inventory to ping"}
@@ -121,7 +137,7 @@ func PingHosts(spec model.PingSpec) model.PingResult {
 	cmd.Dir = dir
 	env := append(os.Environ(), "HOME=/tmp",
 		"ANSIBLE_LOCALHOST_WARNING=False", "ANSIBLE_DEPRECATION_WARNINGS=False")
-	if _, serr := os.Stat(filepath.Join(dir, "ansible.cfg")); serr == nil {
+	if _, serr := root.Stat("ansible.cfg"); serr == nil {
 		env = append(env, "ANSIBLE_CONFIG="+filepath.Join(dir, "ansible.cfg"))
 	}
 	for k, v := range spec.Env {

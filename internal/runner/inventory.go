@@ -15,21 +15,26 @@ import (
 // would resolve it, so static, file and dynamic/plugin inventories all work.
 // Inline content (static inventories) is materialised to a transient file first.
 func ListInventory(spec model.InventoryListSpec) model.InventoryListResult {
-	dir := spec.Dir
-	if dir == "" {
-		dir = os.TempDir()
+	root, err := workspace(spec.Dir)
+	if err != nil {
+		return model.InventoryListResult{Error: err.Error()}
 	}
+	defer root.Close()
+	dir := root.dir
 	invArg := spec.InventoryArg
-
-	// Materialise static/inline content into the project dir so ansible discovers
-	// any neighbouring group_vars/host_vars, then clean it up.
-	if spec.InlineContent != "" && spec.Filename != "" {
-		p := filepath.Join(dir, filepath.FromSlash(spec.Filename))
-		if err := os.WriteFile(p, []byte(spec.InlineContent), 0o644); err != nil {
-			return model.InventoryListResult{Error: "write inventory: " + err.Error()}
+	if spec.InlineContent != "" {
+		invArg, err = inlineInventory(root.Root, spec.InlineContent)
+		if err != nil {
+			return model.InventoryListResult{Error: err.Error()}
 		}
-		defer os.Remove(p)
-		invArg = spec.Filename
+		defer root.Remove(invArg)
+	} else if invArg != "" {
+		if !filepath.IsLocal(invArg) {
+			return model.InventoryListResult{Error: "invalid inventory path"}
+		}
+		if _, err = root.Stat(invArg); err != nil {
+			return model.InventoryListResult{Error: "inventory unavailable"}
+		}
 	}
 	if invArg == "" {
 		return model.InventoryListResult{Error: "no inventory to resolve"}
@@ -39,7 +44,7 @@ func ListInventory(spec model.InventoryListSpec) model.InventoryListResult {
 	cmd.Dir = dir
 	env := append(os.Environ(), "HOME=/tmp", "ANSIBLE_LOCALHOST_WARNING=False",
 		"ANSIBLE_INVENTORY_UNPARSED_WARNING=False")
-	if _, err := os.Stat(filepath.Join(dir, "ansible.cfg")); err == nil {
+	if _, err := root.Stat("ansible.cfg"); err == nil {
 		env = append(env, "ANSIBLE_CONFIG="+filepath.Join(dir, "ansible.cfg"))
 	}
 	for k, v := range spec.Env {

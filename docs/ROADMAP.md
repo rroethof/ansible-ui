@@ -11,7 +11,7 @@ These milestones describe planned work. Completed changes belong in the
 - [x] Run Go tests and the frontend build in CI on each pull request.
 - [ ] Review the provenance of inherited code and assets. Resolve distribution rights before publishing source or images.
 
-## 0.2.0 — Operate a persistent installation
+## Follow-up — Operate a persistent installation
 
 - [ ] Provide a deployment example with HTTPS, WebSocket forwarding and demo data disabled.
 - [ ] Document how to back up PostgreSQL, project files and the application key.

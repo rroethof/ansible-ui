@@ -2,10 +2,12 @@ package runner
 
 import (
 	"bytes"
+	"errors"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/rroethof/ansible-ui/internal/model"
@@ -22,12 +24,20 @@ func reposRoot() string {
 // Sync clones or updates a repository into <DATA_DIR>/repos/<repoId> and checks
 // out the requested branch at its latest commit.
 func Sync(spec model.GitSyncSpec) model.GitSyncResult {
-	dest := filepath.Join(reposRoot(), spec.RepoID)
+
 	branch := spec.Branch
 	if branch == "" {
 		branch = "main"
 	}
 
+	if !validRef(branch) || !validRemote(spec.GitURL) {
+		return model.GitSyncResult{Error: "invalid Git remote or branch"}
+	}
+	repos, dest, err := checkoutDir(spec.RepoID)
+	if err != nil {
+		return model.GitSyncResult{Error: err.Error()}
+	}
+	defer repos.Close()
 	env := append(os.Environ(),
 		"GIT_TERMINAL_PROMPT=0",
 		"GIT_ASKPASS=/bin/true",
@@ -63,7 +73,7 @@ func Sync(spec model.GitSyncSpec) model.GitSyncResult {
 	}
 
 	git := func(dir string, args ...string) (string, error) {
-		cmd := exec.Command("git", args...)
+		cmd := gitCommand(args...)
 		if dir != "" {
 			cmd.Dir = dir
 		}
@@ -84,10 +94,11 @@ func Sync(spec model.GitSyncSpec) model.GitSyncResult {
 		return res
 	}
 
-	if _, err := os.Stat(filepath.Join(dest, ".git")); err == nil {
+	if _, err := repos.Lstat(filepath.Join(spec.RepoID, ".git")); err == nil {
 		// Existing checkout: force it to EXACTLY match origin/<branch>, recovering
 		// from a dirty working tree (leftover/untracked files from a prior run) and
 		// a force-pushed (rewritten-history) upstream.
+		defer git(dest, "remote", "set-url", "origin", cleanURL)
 		if out, err := git(dest, "remote", "set-url", "origin", cloneURL); err != nil {
 			return fail(out, err)
 		}
@@ -109,11 +120,12 @@ func Sync(spec model.GitSyncSpec) model.GitSyncResult {
 		// reproducible tree (transient inventories, generated files, etc.).
 		_, _ = git(dest, "clean", "-fd")
 	} else {
-		_ = os.MkdirAll(reposRoot(), 0o755)
-		_ = os.RemoveAll(dest)
-		if out, err := git("", "clone", "--branch", branch, cloneURL, dest); err != nil {
+		if err := repos.RemoveAll(spec.RepoID); err != nil {
+			return fail("", err)
+		}
+		if out, err := git("", "clone", "--branch", branch, "--", cloneURL, dest); err != nil {
 			// retry without -branch (repo default branch)
-			if out2, err2 := git("", "clone", cloneURL, dest); err2 != nil {
+			if out2, err2 := git("", "clone", "--", cloneURL, dest); err2 != nil {
 				return fail(out+"\n"+out2, err2)
 			}
 		}
@@ -199,11 +211,19 @@ func gitAuth(gitURL, sshKey, sshCert, username, password string) (env []string, 
 // pushes it — it deliberately never touches the (often protected) base branch, so
 // the change lands as a branch the operator can open a PR/MR from.
 func Commit(spec model.GitCommitSpec) model.GitCommitResult {
-	dest := filepath.Join(reposRoot(), spec.RepoID)
+
 	base := spec.BaseBranch
 	if base == "" {
 		base = "main"
 	}
+	if !validRef(base) || !validRef(spec.NewBranch) || !validRemote(spec.GitURL) {
+		return model.GitCommitResult{Error: "invalid Git remote or branch"}
+	}
+	repos, dest, err := checkoutDir(spec.RepoID)
+	if err != nil {
+		return model.GitCommitResult{Error: err.Error()}
+	}
+	defer repos.Close()
 	var res model.GitCommitResult
 	res.Branch = spec.NewBranch
 
@@ -211,7 +231,7 @@ func Commit(spec model.GitCommitSpec) model.GitCommitResult {
 	defer cleanup()
 
 	git := func(args ...string) (string, error) {
-		cmd := exec.Command("git", args...)
+		cmd := gitCommand(args...)
 		cmd.Dir = dest
 		cmd.Env = env
 		var out bytes.Buffer
@@ -227,9 +247,9 @@ func Commit(spec model.GitCommitSpec) model.GitCommitResult {
 		return res
 	}
 
-	if _, err := os.Stat(filepath.Join(dest, ".git")); err != nil {
-		_ = os.MkdirAll(reposRoot(), 0o755)
-		c := exec.Command("git", "clone", "--branch", base, cloneURL, dest)
+	if _, err := repos.Lstat(filepath.Join(spec.RepoID, ".git")); err != nil {
+
+		c := gitCommand("clone", "--branch", base, "--", cloneURL, dest)
 		c.Env = env
 		var out bytes.Buffer
 		c.Stdout, c.Stderr = &out, &out
@@ -237,6 +257,7 @@ func Commit(spec model.GitCommitSpec) model.GitCommitResult {
 			return fail(out.String(), cerr)
 		}
 	}
+	defer git("remote", "set-url", "origin", cleanURL)
 	if out, err := git("remote", "set-url", "origin", cloneURL); err != nil {
 		return fail(out, err)
 	}
@@ -248,18 +269,26 @@ func Commit(spec model.GitCommitSpec) model.GitCommitResult {
 			return fail(out2, err2)
 		}
 	}
+	checkout, err := repos.OpenRoot(spec.RepoID)
+	if err != nil {
+		return fail("", err)
+	}
+	defer checkout.Close()
 	for _, f := range spec.Files {
-		abs := filepath.Join(dest, filepath.FromSlash(f.Path))
-		if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+		if !validEditPath(f.Path) {
+			return fail("", errors.New("invalid Git file path"))
+		}
+		abs := filepath.FromSlash(f.Path)
+		if err := checkout.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
 			res.Error = err.Error()
 			return res
 		}
-		if err := os.WriteFile(abs, []byte(f.Content), 0o644); err != nil {
+		if err := checkout.WriteFile(abs, []byte(f.Content), 0o644); err != nil {
 			res.Error = err.Error()
 			return res
 		}
-		if out, err := git("add", "--", f.Path); err != nil {
-			return fail(out, err)
+		if out, err := stageGitFile(dest, env, f.Path); err != nil {
+			return fail(string(out), err)
 		}
 	}
 	if _, err := git("diff", "--cached", "--quiet"); err == nil {
@@ -275,7 +304,7 @@ func Commit(spec model.GitCommitSpec) model.GitCommitResult {
 	if email == "" {
 		email = "ansible-ui@local"
 	}
-	if out, err := git("-c", "user.name="+name, "-c", "user.email="+email, "commit", "-m", spec.Message); err != nil {
+	if out, err := commitGitChanges(dest, env, name, email, spec.Message); err != nil {
 		_, _ = git("remote", "set-url", "origin", cleanURL)
 		return fail(out, err)
 	}
@@ -296,4 +325,100 @@ func scrub(s, secret string) string {
 		return s
 	}
 	return strings.ReplaceAll(s, secret, "***")
+}
+
+var (
+	checkoutID = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9_.-]*$")
+	branchName = regexp.MustCompile("^[A-Za-z0-9_][A-Za-z0-9_./+-]*$")
+	scpRemote  = regexp.MustCompile("^[A-Za-z0-9_][A-Za-z0-9_.-]*@[A-Za-z0-9][A-Za-z0-9.-]*:[A-Za-z0-9_./+-]+$")
+)
+
+func validRef(ref string) bool {
+	if !branchName.MatchString(ref) || strings.Contains(ref, "..") || strings.HasSuffix(ref, ".") {
+		return false
+	}
+	for _, part := range strings.Split(ref, "/") {
+		if part == "" || strings.HasPrefix(part, ".") || strings.HasSuffix(part, ".lock") {
+			return false
+		}
+	}
+	return true
+}
+
+func validRemote(remote string) bool {
+	if scpRemote.MatchString(remote) {
+		return true
+	}
+	u, err := url.Parse(remote)
+	if err != nil || u.Hostname() == "" || strings.HasPrefix(u.Hostname(), "-") || u.Path == "" {
+		return false
+	}
+	switch u.Scheme {
+	case "http", "https", "ssh":
+		return true
+	}
+	return false
+}
+
+func validEditPath(name string) bool {
+	if !filepath.IsLocal(name) || strings.ContainsAny(name, "\\\x00") {
+		return false
+	}
+	for _, part := range strings.Split(name, "/") {
+		if part == "" || part == ".." || part == "." || strings.EqualFold(part, ".git") {
+			return false
+		}
+	}
+	return true
+}
+
+func checkoutDir(id string) (*os.Root, string, error) {
+	if !checkoutID.MatchString(id) {
+		return nil, "", errors.New("invalid repository ID")
+	}
+	if err := os.MkdirAll(reposRoot(), 0755); err != nil {
+		return nil, "", err
+	}
+	root, err := os.OpenRoot(reposRoot())
+	if err != nil {
+		return nil, "", err
+	}
+	for _, name := range []string{id, filepath.Join(id, ".git")} {
+		st, err := root.Lstat(name)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil || !st.IsDir() {
+			root.Close()
+			return nil, "", errors.New("invalid checkout directory")
+		}
+	}
+	return root, filepath.Join(root.Name(), id), nil
+}
+
+func gitCommand(args ...string) *exec.Cmd {
+	return exec.Command("git", append([]string{"--literal-pathspecs", "-c", "core.hooksPath=/dev/null", "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "protocol.http.allow=always", "-c", "protocol.ssh.allow=always"}, args...)...)
+}
+
+func stageGitFile(dir string, env []string, name string) ([]byte, error) {
+	if !validEditPath(name) {
+		return nil, errors.New("invalid Git file path")
+	}
+	stage := gitCommand("add", "--pathspec-from-file=-", "--pathspec-file-nul")
+	stage.Dir, stage.Env = dir, env
+	stage.Stdin = strings.NewReader(name + "\x00")
+	return stage.CombinedOutput()
+}
+
+func commitGitChanges(dir string, env []string, name, email, message string) (string, error) {
+	if strings.ContainsAny(name+email, "\r\n\x00") || strings.ContainsRune(message, 0) {
+		return "", errors.New("invalid Git commit metadata")
+	}
+	cmd := gitCommand("commit", "-F", "-")
+	cmd.Dir = dir
+	cmd.Env = append(env, "GIT_AUTHOR_NAME="+name, "GIT_AUTHOR_EMAIL="+email,
+		"GIT_COMMITTER_NAME="+name, "GIT_COMMITTER_EMAIL="+email)
+	cmd.Stdin = strings.NewReader(message)
+	out, err := cmd.CombinedOutput()
+	return string(out), err
 }

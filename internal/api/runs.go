@@ -758,7 +758,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 				// as scripts (otherwise ansible parses them as a static file).
 				inventoryArg = inv.Content
 				if inv.Type == model.InventoryDynamic {
-					_ = os.Chmod(filepath.Join(projectDir, filepath.FromSlash(inv.Content)), 0o755)
+					s.enableInventoryScript(project, inv.Content)
 				}
 			default: // static — write the inline content into the PROJECT dir (not
 				// /data/runs) so ansible discovers the project's group_vars/host_vars,

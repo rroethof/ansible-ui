@@ -42,13 +42,19 @@ func (s *Server) handleReadFile(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	abs, err := safeJoin(s.projectDir(p), r.URL.Query().Get("path"))
+	filePath, err := projectPath(r.URL.Query().Get("path"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	info, err := os.Stat(abs)
-	if err != nil || info.IsDir() {
+	root, err := s.openProjectRoot(p)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "project directory unavailable")
+		return
+	}
+	defer root.Close()
+	info, err := root.Stat(filePath)
+	if err != nil || !info.Mode().IsRegular() {
 		writeErr(w, http.StatusNotFound, "file not found")
 		return
 	}
@@ -56,7 +62,7 @@ func (s *Server) handleReadFile(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusRequestEntityTooLarge, "file too large to edit")
 		return
 	}
-	data, err := os.ReadFile(abs)
+	data, err := root.ReadFile(filePath)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
@@ -85,16 +91,22 @@ func (s *Server) handleWriteFile(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid body: "+err.Error())
 		return
 	}
-	abs, err := safeJoin(s.projectDir(p), in.Path)
+	filePath, err := projectPath(in.Path)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+	root, err := s.openProjectRoot(p)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "project directory unavailable")
+		return
+	}
+	defer root.Close()
+	if err := root.MkdirAll(filepath.Dir(filePath), 0o755); err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	if err := os.WriteFile(abs, []byte(in.Content), 0o644); err != nil {
+	if err := root.WriteFile(filePath, []byte(in.Content), 0o644); err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -112,17 +124,22 @@ func (s *Server) handleDeleteFile(w http.ResponseWriter, r *http.Request) {
 	if !s.requireProjectCap(w, r, p.ID, model.CapEdit) {
 		return
 	}
-	root := s.projectDir(p)
-	abs, err := safeJoin(root, r.URL.Query().Get("path"))
+	filePath, err := projectPath(r.URL.Query().Get("path"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if abs == root {
+	if filePath == "." {
 		writeErr(w, http.StatusBadRequest, "cannot delete the project root")
 		return
 	}
-	if err := os.RemoveAll(abs); err != nil {
+	root, err := s.openProjectRoot(p)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "project directory unavailable")
+		return
+	}
+	defer root.Close()
+	if err := root.RemoveAll(filePath); err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -148,30 +165,35 @@ func (s *Server) handleRenameFile(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid body: "+err.Error())
 		return
 	}
-	root := s.projectDir(p)
-	from, err := safeJoin(root, in.From)
+	from, err := projectPath(in.From)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	to, err := safeJoin(root, in.To)
+	to, err := projectPath(in.To)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if from == root || to == root {
+	if from == "." || to == "." {
 		writeErr(w, http.StatusBadRequest, "invalid path")
 		return
 	}
-	if _, err := os.Stat(to); err == nil {
+	root, err := s.openProjectRoot(p)
+	if err != nil {
+		writeErr(w, http.StatusNotFound, "project directory unavailable")
+		return
+	}
+	defer root.Close()
+	if _, err := root.Stat(to); err == nil {
 		writeErr(w, http.StatusConflict, "a file with that name already exists")
 		return
 	}
-	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+	if err := root.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	if err := os.Rename(from, to); err != nil {
+	if err := root.Rename(from, to); err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -379,23 +401,42 @@ func buildTree(root, dir string, depth int) []*fileNode {
 	return nodes
 }
 
-// safeJoin joins rel onto base, refusing paths that escape base.
-func safeJoin(base, rel string) (string, error) {
-	rel = strings.TrimPrefix(filepath.ToSlash(rel), "/")
-	if rel == "" {
-		return "", errors.New("path is required")
-	}
-	clean := filepath.Join(base, filepath.FromSlash(rel))
-	absBase, err := filepath.Abs(base)
+// Resolve the project below its own repository before opening any user path.
+func (s *Server) openProjectRoot(p *model.Project) (*os.Root, error) {
+	data, err := os.OpenRoot(s.cfg.DataDir)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	absClean, err := filepath.Abs(clean)
+	defer data.Close()
+	if p.RepositoryID == nil || *p.RepositoryID == "" {
+		if !strings.HasPrefix(p.Path, "projects/") || filepath.Dir(p.Path) != "projects" || filepath.Base(p.Path) == "." || filepath.Base(p.Path) == ".." {
+			return nil, errors.New("invalid project path")
+		}
+		return data.OpenRoot(p.Path)
+	}
+	id := *p.RepositoryID
+	if !filepath.IsLocal(id) || filepath.Base(id) != id || id == "." {
+		return nil, errors.New("invalid repository")
+	}
+	repo, err := data.OpenRoot(filepath.Join("repos", id))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
-	if absClean != absBase && !strings.HasPrefix(absClean, absBase+string(os.PathSeparator)) {
-		return "", errors.New("path escapes project root")
+	if p.SubPath == "" {
+		return repo, nil
 	}
-	return absClean, nil
+	defer repo.Close()
+	return repo.OpenRoot(p.SubPath)
+}
+
+func projectPath(name string) (string, error) {
+	if !filepath.IsLocal(name) || strings.Contains(name, "\\") {
+		return "", errors.New("invalid relative path")
+	}
+	for _, part := range strings.Split(name, "/") {
+		if part == ".." || strings.EqualFold(part, ".git") {
+			return "", errors.New("invalid project path")
+		}
+	}
+	return filepath.Clean(name), nil
 }

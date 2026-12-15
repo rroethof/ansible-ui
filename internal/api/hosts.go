@@ -2,8 +2,6 @@ package api
 
 import (
 	"net/http"
-	"os"
-	"path/filepath"
 
 	"github.com/rroethof/ansible-ui/internal/model"
 	"github.com/rroethof/ansible-ui/internal/runnerclient"
@@ -92,7 +90,7 @@ func (s *Server) handleGatherFacts(w http.ResponseWriter, r *http.Request) {
 		spec.InventoryArg = inv.Content
 	case model.InventoryDynamic:
 		spec.InventoryArg = inv.Content
-		_ = os.Chmod(filepath.Join(dir, filepath.FromSlash(inv.Content)), 0o755)
+		s.enableInventoryScript(proj, inv.Content)
 	default:
 		writeErr(w, http.StatusBadRequest, "fact gathering isn't supported for "+inv.Type+" inventories yet")
 		return

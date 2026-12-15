@@ -63,7 +63,7 @@ Complete REST + WebSocket reference for **ansible-ui**, generated from the live 
 | `GET` | `/api/settings/tasks` | **admin** | Task limits |
 | `PUT` | `/api/settings/tasks` | **admin** | Set task limits — maxDurationSec auto-cancels an overrunning run; longRunAlertSec notifies long-running-subscribed channels; maxParallel is a global cap on concurrent runs (new launches → 409 when reached). 0 = off/unlimited. |
 | `GET` | `/api/stats` | auth | Dashboard counters + recent runs |
-| `GET` | `/api/system` | **admin** | System information — version, runtime, the runner's `ansible --version`, enabled auth (incl. RADIUS) + notification capabilities, task limits, feature flags, runner fleet |
+| `GET` | `/api/system` | **admin** | System information — version, runtime, the runner's `ansible --version`, enabled auth + notification capabilities, task limits, feature flags, runner fleet |
 | `GET` | `/metrics` | public | Prometheus metrics (runs by status, active/queued/awaiting, runners + load). Public unless METRICS_TOKEN is set (then Bearer). |
 
 ## Auth

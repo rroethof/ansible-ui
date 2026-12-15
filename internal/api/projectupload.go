@@ -69,12 +69,13 @@ func (s *Server) handleUploadArchive(w http.ResponseWriter, r *http.Request) {
 	isZip := n >= 4 && magic[0] == 'P' && magic[1] == 'K' && magic[2] == 0x03 && magic[3] == 0x04
 	isGz := n >= 2 && magic[0] == 0x1f && magic[1] == 0x8b
 
-	dest := s.projectDir(p)
-	if err := os.MkdirAll(dest, 0o755); err != nil {
+	dest, err := s.openProjectRoot(p)
+	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "prepare dir: "+err.Error())
 		return
 	}
 
+	defer dest.Close()
 	var count int
 	switch {
 	case isZip:
@@ -106,7 +107,7 @@ func (s *Server) handleUploadArchive(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"extracted": count})
 }
 
-func extractTar(tr *tar.Reader, dest string) (int, error) {
+func extractTar(tr *tar.Reader, dest *os.Root) (int, error) {
 	n := 0
 	for {
 		h, err := tr.Next()
@@ -116,17 +117,17 @@ func extractTar(tr *tar.Reader, dest string) (int, error) {
 		if err != nil {
 			return n, err
 		}
-		target, err := safeJoin(dest, h.Name)
+		target, err := projectPath(h.Name)
 		if err != nil {
 			return n, err
 		}
 		switch h.Typeflag {
 		case tar.TypeDir:
-			if err := os.MkdirAll(target, 0o755); err != nil {
+			if err := dest.MkdirAll(target, 0o755); err != nil {
 				return n, err
 			}
 		case tar.TypeReg:
-			if err := writeArchiveFile(target, tr); err != nil {
+			if err := writeArchiveFile(dest, target, tr); err != nil {
 				return n, err
 			}
 			n++
@@ -135,7 +136,7 @@ func extractTar(tr *tar.Reader, dest string) (int, error) {
 	return n, nil
 }
 
-func extractZip(ra io.ReaderAt, size int64, dest, password string) (int, error) {
+func extractZip(ra io.ReaderAt, size int64, dest *os.Root, password string) (int, error) {
 	zr, err := zip.NewReader(ra, size)
 	if err != nil {
 		return 0, err
@@ -149,12 +150,12 @@ func extractZip(ra io.ReaderAt, size int64, dest, password string) (int, error) 
 			}
 			zf.SetPassword(password)
 		}
-		target, err := safeJoin(dest, zf.Name)
+		target, err := projectPath(zf.Name)
 		if err != nil {
 			return n, err
 		}
 		if zf.FileInfo().IsDir() {
-			if err := os.MkdirAll(target, 0o755); err != nil {
+			if err := dest.MkdirAll(target, 0o755); err != nil {
 				return n, err
 			}
 			continue
@@ -166,7 +167,7 @@ func extractZip(ra io.ReaderAt, size int64, dest, password string) (int, error) 
 			}
 			return n, err
 		}
-		err = writeArchiveFile(target, rc)
+		err = writeArchiveFile(dest, target, rc)
 		rc.Close()
 		if err != nil {
 			if encrypted { // a decrypt/CRC failure here means the password was wrong
@@ -179,15 +180,19 @@ func extractZip(ra io.ReaderAt, size int64, dest, password string) (int, error) 
 	return n, nil
 }
 
-func writeArchiveFile(target string, src io.Reader) error {
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+func writeArchiveFile(dest *os.Root, target string, src io.Reader) error {
+	if err := dest.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
-	out, err := os.Create(target)
+	out, err := dest.Create(target)
 	if err != nil {
 		return err
 	}
 	defer out.Close()
-	_, err = io.Copy(out, io.LimitReader(src, maxFileBytes))
+	n, err := io.Copy(out, io.LimitReader(src, maxFileBytes+1))
+	if n > maxFileBytes {
+		_ = dest.Remove(target)
+		return errors.New("archive entry too large")
+	}
 	return err
 }

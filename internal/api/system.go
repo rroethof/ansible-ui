@@ -72,15 +72,13 @@ func (s *Server) handleSystemInfo(w http.ResponseWriter, r *http.Request) {
 			"goVersion": runtime.Version(),
 			"platform":  runtime.GOOS + "/" + runtime.GOARCH,
 		},
-		"ansible": s.ansibleVersion(ctx),
+		"ansible":  s.ansibleVersion(ctx),
 		"database": map[string]any{"dialect": "postgres"},
 		"auth": map[string]bool{
 			"local":     true,
 			"totp":      true, // 2FA is always available
 			"ldap":      s.cfg.LDAP.Enabled,
 			"oidc":      s.oidc != nil,
-			"radius":    s.radiusEnabled(),
-			"tacacs":    s.tacacsEnabled(),
 			"saml":      s.samlEnabled(),
 			"github":    s.github != nil,
 			"bitbucket": s.bitbucket != nil,
