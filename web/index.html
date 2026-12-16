@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="/src/assets/ansible.svg" />
     <title>ansible-ui · control plane</title>
     <meta name="description" content="A fast, minimal control plane for Ansible with a native live terminal." />
   </head>
@@ -12,7 +13,12 @@
     <script>
       // Apply the saved theme before React mounts to avoid a flash.
       try {
-        var th = localStorage.getItem("aui.theme") || "dark";
+        var th = localStorage.getItem("aui.theme");
+        var skin = localStorage.getItem("aui.skin");
+        document.documentElement.dataset.skin = skin === "classic" ? "classic" : "roethof";
+        if (th !== "light" && th !== "dark") {
+          th = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
         document.documentElement.dataset.theme = th;
       } catch (e) {}
     </script>

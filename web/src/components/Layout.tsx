@@ -1,3 +1,4 @@
+import { AnsibleMark } from "./Brand";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import clsx from "clsx";
 import {
@@ -55,7 +56,7 @@ const nav: { to: string; key: string; icon: LucideIcon; end?: boolean }[] = [
 export function Layout() {
   const connected = useConnected();
   const { user, setUser, docsEnabled } = useAuth();
-  const { t, theme, toggleTheme } = usePrefs();
+  const { t, skin, theme, toggleTheme } = usePrefs();
   const { currentId, setCurrent } = useProject();
   const projects = useQuery({ queryKey: ["projects"], queryFn: api.listProjects });
   const navigate = useNavigate();
@@ -75,9 +76,11 @@ export function Layout() {
         {/* Brand → Dashboard. select-none on the whole sidebar: chrome isn't meant
             to be drag-selected (page content stays selectable). */}
         <Link to="/" className="flex h-14 items-center gap-2.5 px-5 transition-opacity hover:opacity-90">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-accent/15 text-accent">
-            <Terminal size={18} />
-          </div>
+          {skin === "roethof" ? <AnsibleMark /> : (
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-accent/15 text-accent">
+              <Terminal size={18} />
+            </div>
+          )}
           <div className="leading-tight">
             <div className="text-sm font-semibold tracking-tight text-ink">ansible·ui</div>
             <div className="text-[10px] uppercase tracking-wider text-ink-faint">{t("common.controlPlane")}</div>
@@ -152,10 +155,13 @@ export function Layout() {
             pages own their own header — no duplicate actions. */}
         <header className="flex h-14 shrink-0 select-none items-center justify-between border-b border-border bg-surface px-4 md:hidden">
           <Link to="/" className="flex items-center gap-2 text-sm font-semibold text-ink">
-            <Terminal size={16} className="text-accent" />
+            {skin === "roethof" ? <AnsibleMark size={24} /> : <Terminal size={16} className="text-accent" />}
             ansible·ui
           </Link>
-          <LaunchButton />
+          <div className="flex items-center gap-2">
+            <Link to="/settings" aria-label={t("nav.settings")} className="btn-ghost"><SettingsIcon size={18} /></Link>
+            <LaunchButton />
+          </div>
         </header>
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />

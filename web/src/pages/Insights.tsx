@@ -141,7 +141,7 @@ function Legend() {
 function DayChart({ days }: { days: DayBucket[] }) {
   const max = Math.max(1, ...days.map((d) => d.total));
   const seg = (n: number, cls: string) =>
-    n > 0 ? <div className={cls} style={{ height: `${(n / max) * 160}px` }} /> : null;
+    n > 0 ? <div className={`day-segment ${cls}`} style={{ height: `${(n / max) * 160}px` }} /> : null;
   return (
     <div className="flex items-end gap-1 overflow-x-auto pb-1" style={{ minHeight: 184 }}>
       {days.map((d) => (

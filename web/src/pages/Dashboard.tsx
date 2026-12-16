@@ -1,3 +1,5 @@
+import { AnsibleMark } from "../components/Brand";
+import { useAuth } from "../lib/auth";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -21,7 +23,8 @@ import { usePrefs } from "../lib/prefs";
 type Tab = "overview" | "activity" | "history";
 
 export function Dashboard() {
-  const { t } = usePrefs();
+  const { t, skin } = usePrefs();
+  const { user } = useAuth();
   const [tab, setTab] = useState<Tab>("overview");
   const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats, refetchInterval: 2000 });
   const d = stats.data;
@@ -63,12 +66,25 @@ export function Dashboard() {
         {tab === "history" && <History />}
         {tab !== "overview" ? null : (
         <>
+        {skin === "roethof" && (
+          <section className="fox-banner">
+            <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#ffb36b]">
+              <AnsibleMark size={20} /> Ansible UI
+            </div>
+            <h2 className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
+              Welcome{user?.username && `, ${user.username}`}
+            </h2>
+            <p className="mt-2 text-sm text-slate-200">
+              {d ? `${t("dash.activeNow")}: ${d.active} · ${t("dash.totalRuns")}: ${d.runsTotal}` : t("dash.subtitle")}
+            </p>
+          </section>
+        )}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard icon={FolderGit2} label={t("dash.projects")} value={d?.projects} to="/projects" />
-          <StatCard icon={ListChecks} label={t("dash.templates")} value={d?.templates} to="/templates" />
-          <StatCard icon={SquareTerminal} label={t("dash.totalRuns")} value={d?.runsTotal} to="/runs" />
+          <StatCard pixel={0} icon={FolderGit2} label={t("dash.projects")} value={d?.projects} to="/projects" />
+          <StatCard pixel={1} icon={ListChecks} label={t("dash.templates")} value={d?.templates} to="/templates" />
+          <StatCard pixel={2} icon={SquareTerminal} label={t("dash.totalRuns")} value={d?.runsTotal} to="/runs" />
           <StatCard
-            icon={Activity}
+            pixel={3} icon={Activity}
             label={t("dash.activeNow")}
             value={d?.active}
             accent={!!d?.active}
@@ -173,24 +189,39 @@ function History() {
   );
 }
 
+const pixels = [
+  ["text-info", "M1 2h4v1h6v7H1zM2 5v4h8V5z"],
+  ["text-success", "M1 1h2v2H1zM4 1h7v2H4zM1 5h2v2H1zM4 5h7v2H4zM1 9h2v2H1zM4 9h7v2H4z"],
+  ["text-accent", "M3 1h2v1h1v1h2v1h1v1h2v2H9v1H8v1H6v1H5v1H3z"],
+  ["text-running", "M0 6h3V3h1V1h2v4h1v3h1V5h4v2h-2v3H9v1H6V8H5V6H4v2H0z"],
+];
+
 function StatCard({
   icon: Icon,
+  pixel,
   label,
   value,
   to,
   accent,
 }: {
   icon: LucideIcon;
+  pixel: 0 | 1 | 2 | 3;
   label: string;
   value?: number;
   to: string;
   accent?: boolean;
 }) {
+  const { skin } = usePrefs();
+  const [tone, path] = pixels[pixel];
   return (
     <Link to={to} className="card group p-4 transition-colors hover:border-border-strong">
       <div className="flex items-center justify-between">
         <span className="text-sm text-ink-dim">{label}</span>
-        <Icon size={18} className={accent ? "text-accent" : "text-ink-faint"} />
+        {skin === "roethof" ? (
+          <svg aria-hidden="true" className={tone} width="24" height="24" viewBox="0 0 12 12" fill="currentColor" shapeRendering="crispEdges">
+            <path d={path} fillRule="evenodd" />
+          </svg>
+        ) : <Icon size={18} className={accent ? "text-accent" : "text-ink-faint"} />}
       </div>
       <div className={`mt-3 text-3xl font-semibold tabular-nums ${accent ? "text-accent" : "text-ink"}`}>
         {value ?? "—"}

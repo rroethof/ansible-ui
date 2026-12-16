@@ -1,3 +1,4 @@
+import { AnsibleMark } from "../components/Brand";
 import { useEffect, useState } from "react";
 import { Terminal } from "lucide-react";
 import { api } from "../lib/api";
@@ -6,7 +7,7 @@ import { usePrefs } from "../lib/prefs";
 import { ErrorText, Field, Spinner } from "../components/ui";
 
 export function Login() {
-  const { t } = usePrefs();
+  const { t, skin } = usePrefs();
   const { needsSetup, setUser, providers, oidcAutoLogin } = useAuth();
   // SSO auto-login: send unauthenticated users straight to the IdP. The ?local=1
   // escape hatch (or an sso_error) shows the form instead of looping.
@@ -53,12 +54,14 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4">
-      <div className="w-full max-w-sm">
+    <div className={skin === "roethof" ? "fox-login" : "flex min-h-screen items-center justify-center bg-bg px-4"}>
+      <div className={skin === "roethof" ? "fox-form" : "w-full max-w-sm"}>
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent/15 text-accent">
-            <Terminal size={24} />
-          </div>
+          {skin === "roethof" ? <AnsibleMark size={48} /> : (
+            <div className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent/15 text-accent">
+              <Terminal size={24} />
+            </div>
+          )}
           <h1 className="text-xl font-semibold tracking-tight text-ink">ansible·ui</h1>
           <p className="mt-1 text-sm text-ink-dim">
             {needsSetup ? t("login.setupSub") : t("login.signinSub")}
