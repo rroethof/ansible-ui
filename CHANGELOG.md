@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-16
+
 ### Added
 
 - Monitor runner capacity, queue age, run duration, overdue schedules and log delivery errors in Administration and Prometheus. Check database readiness at `/readyz`.

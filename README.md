@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.5.1** adds security findings, recovery codes and filtered audit exports.
-See the [release notes](CHANGELOG.md#051---2026-12-16) and
+Version **0.6.0** adds Wazuh and Zabbix support, readiness checks and monitoring settings.
+See the [release notes](CHANGELOG.md#060---2026-12-16) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers
