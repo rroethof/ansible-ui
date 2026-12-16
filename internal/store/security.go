@@ -12,7 +12,7 @@ func (s *Store) SecurityFindings(ctx context.Context) ([]byte, error) {
  'unknown',(SELECT count(*) FROM users WHERE NOT suspended AND last_login IS NULL),
  'missing',(SELECT json_agg(json_build_object('name',username,'id',id) ORDER BY username) FROM users WHERE NOT suspended AND NOT two_factor_enabled AND NOT email_otp_enabled),
  'stale',(SELECT json_agg(json_build_object('name',username,'id',id,'date',last_login) ORDER BY last_login) FROM users WHERE NOT suspended AND last_login<now()-interval '90 days'),
- 'open',(SELECT json_agg(json_build_object('name',p.name,'id',p.id) ORDER BY p.name) FROM projects p WHERE NOT EXISTS (SELECT 1 FROM project_members m WHERE m.project_id=p.id)),
+ 'open',(SELECT json_agg(json_build_object('name',p.name,'id',p.id) ORDER BY p.name) FROM projects p WHERE p.visibility='open'),
  'tokens',(SELECT json_agg(json_build_object('name',u.username || ' · ' || t.name,'id',u.id,'date',t.expires_at) ORDER BY t.expires_at) FROM api_tokens t JOIN users u ON u.id=t.user_id WHERE t.expires_at BETWEEN now() AND now()+interval '30 days'))`).Scan(&data)
 	return data, err
 }

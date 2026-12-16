@@ -23,7 +23,7 @@ func (s *Server) handleListSchedules(w http.ResponseWriter, r *http.Request) {
 		}
 		scs = out
 	}
-	writeJSON(w, http.StatusOK, scs)
+	writeJSON(w, http.StatusOK, visible(r, scs, func(x *model.Schedule) string { return x.ProjectID }))
 }
 
 func (s *Server) handleGetSchedule(w http.ResponseWriter, r *http.Request) {
@@ -149,6 +149,9 @@ func (s *Server) applySchedule(w http.ResponseWriter, r *http.Request, sc *model
 		wf, err := s.store.GetWorkflow(r.Context(), in.WorkflowID)
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, "workflow not found")
+			return false
+		}
+		if !s.validateCrossProjectSteps(w, r, wf.ProjectID, wf.Steps) {
 			return false
 		}
 		projectID, sc.TemplateName = wf.ProjectID, wf.Name

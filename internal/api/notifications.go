@@ -29,15 +29,21 @@ func (s *Server) handleListNotificationLogs(w http.ResponseWriter, r *http.Reque
 }
 
 func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdmin(w, r) {
+		return
+	}
 	cs, err := s.store.ListNotificationChannels(r.Context())
 	if err != nil {
 		s.handleStoreErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, cs)
+	writeJSON(w, http.StatusOK, visible(r, cs, func(x *model.NotificationChannel) string { return nullableID(x.ProjectID) }))
 }
 
 func (s *Server) handleCreateNotification(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdmin(w, r) {
+		return
+	}
 	var c model.NotificationChannel
 	if err := decodeJSON(r, &c); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body: "+err.Error())
@@ -53,6 +59,9 @@ func (s *Server) handleCreateNotification(w http.ResponseWriter, r *http.Request
 	if c.ProjectID != nil && *c.ProjectID == "" {
 		c.ProjectID = nil // empty = all projects
 	}
+	if pid := nullableID(c.ProjectID); pid != "" && !s.requireProjectCap(w, r, pid, model.CapEdit) {
+		return
+	}
 	if err := s.store.CreateNotificationChannel(r.Context(), &c); err != nil {
 		s.handleStoreErr(w, err)
 		return
@@ -62,6 +71,9 @@ func (s *Server) handleCreateNotification(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) handleUpdateNotification(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdmin(w, r) {
+		return
+	}
 	c, err := s.store.GetNotificationChannel(r.Context(), r.PathValue("id"))
 	if err != nil {
 		s.handleStoreErr(w, err)
@@ -78,6 +90,9 @@ func (s *Server) handleUpdateNotification(w http.ResponseWriter, r *http.Request
 	if c.ProjectID != nil && *c.ProjectID == "" {
 		c.ProjectID = nil // empty = all projects
 	}
+	if pid := nullableID(c.ProjectID); pid != "" && !s.requireProjectCap(w, r, pid, model.CapEdit) {
+		return
+	}
 	if err := s.store.UpdateNotificationChannel(r.Context(), c); err != nil {
 		s.handleStoreErr(w, err)
 		return
@@ -87,6 +102,9 @@ func (s *Server) handleUpdateNotification(w http.ResponseWriter, r *http.Request
 }
 
 func (s *Server) handleDeleteNotification(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdmin(w, r) {
+		return
+	}
 	id := r.PathValue("id")
 	name := id
 	if c, err := s.store.GetNotificationChannel(r.Context(), id); err == nil {
@@ -113,6 +131,9 @@ func notifName(c *model.NotificationChannel) string {
 
 // handleTestNotification sends a sample message to verify a channel's config.
 func (s *Server) handleTestNotification(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdmin(w, r) {
+		return
+	}
 	c, err := s.store.GetNotificationChannel(r.Context(), r.PathValue("id"))
 	if err != nil {
 		s.handleStoreErr(w, err)

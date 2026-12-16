@@ -44,7 +44,7 @@ func (s *Store) UpdateEnvironment(ctx context.Context, e *model.Environment) err
 
 // GetEnvironment returns one environment.
 func (s *Store) GetEnvironment(ctx context.Context, id string) (*model.Environment, error) {
-	return scanEnvironment(s.pool.QueryRow(ctx, environmentSelect+` WHERE id=$1`, id))
+	return scanEnvironment(s.pool.QueryRow(ctx, environmentSelect+` WHERE id=$1 AND ($2::text[] IS NULL OR project_id IS NULL OR project_id=ANY($2))`, id, VisibleIDs(ctx)))
 }
 
 // ListEnvironments returns environments for a project plus shared ones

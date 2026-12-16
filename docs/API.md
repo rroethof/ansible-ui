@@ -112,6 +112,10 @@ Complete REST + WebSocket reference for **ansible-ui**, generated from the live 
 | `POST` | `/api/projects/{id}/git-commit` | auth | Git-backed projects: commit one or more edited files onto a NEW branch and push it (never the protected base branch). Returns the branch + a PR/MR compare URL. |
 | `GET` | `/api/projects/{id}/inventories` | auth | List inventories |
 | `POST` | `/api/projects/{id}/inventories` | auth | Create an inventory — type static/file/dynamic/url/cloud. For url, content is an HTTP(S) URL fetched at launch. runnerTag pins runs to a matching runner (affinity); connCredentialIds are Key Store SSH creds ansible connects with. |
+| GET | /api/projects/{id}/members/candidates | manage | Eligible usernames and IDs |
+| PUT | /api/projects/{id}/members/visibility | admin | Confirm private, internal or open visibility |
+| GET | /api/projects/{id}/members/directory | admin | Saved rules and known LDAP accounts |
+| POST | /api/projects/{id}/members/directory | admin | Preview with rules, then repeat rules with apply set to the preview digest |
 | `GET` | `/api/projects/{id}/members` | auth | List project members (per-project RBAC) |
 | `POST` | `/api/projects/{id}/members` | auth | Add/update a member's role (project admin); role = viewer\|editor\|admin OR a custom-role id |
 | `DELETE` | `/api/projects/{id}/members/{userId}` | auth | Remove a project member (project admin) |

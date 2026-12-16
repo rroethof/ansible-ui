@@ -115,8 +115,10 @@ type AccountEvent struct {
 func (s *Store) AccountHistory(ctx context.Context, id string) ([]AccountProject, []AccountEvent, error) {
 	rows, err := s.pool.Query(ctx, `SELECT p.id,p.name,CASE WHEN u.role='admin' THEN 'admin'
  WHEN m.role IS NOT NULL THEN COALESCE(c.name,m.role)
- WHEN NOT EXISTS (SELECT 1 FROM project_members WHERE project_id=p.id) THEN 'admin (open)'
- ELSE 'viewer' END FROM projects p CROSS JOIN users u
+ WHEN g.role IS NOT NULL THEN g.role || ' (LDAP)'
+ WHEN p.visibility='open' THEN 'admin (open)'
+ WHEN p.visibility='internal' THEN 'viewer (internal)' ELSE 'no access' END FROM projects p CROSS JOIN users u
+ LEFT JOIN ldap_project_grants g ON g.project_id=p.id AND g.user_id=u.id
  LEFT JOIN project_members m ON m.project_id=p.id AND m.user_id=u.id
  LEFT JOIN custom_roles c ON c.id=m.role WHERE u.id=$1 ORDER BY p.name`, id)
 	if err != nil {

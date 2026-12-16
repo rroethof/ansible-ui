@@ -73,6 +73,9 @@ func (s *Server) handleDisableMonitor(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListMonitors(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdmin(w, r) {
+		return
+	}
 	mons, err := s.store.ListHostMonitors(r.Context())
 	if err != nil {
 		s.handleStoreErr(w, err)

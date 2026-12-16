@@ -31,6 +31,8 @@ import { useConfirm, usePrompt, useToast } from "../components/feedback";
 import { CodeEditor, langFromPath } from "../components/CodeEditor";
 import { Select } from "../components/Select";
 import { LaunchButton, useLauncher } from "../components/Launcher";
+import { isDemo } from "../lib/demo";
+import { ProjectAccess } from "./ProjectAccess";
 import { api, type FileNode, type Inventory } from "../lib/api";
 import { usePrefs } from "../lib/prefs";
 import { useAuth } from "../lib/auth";
@@ -101,7 +103,7 @@ export function ProjectDetail() {
           {tab === "files" && <Files projectId={id} openPath={openPath} onOpened={clearOpenPath} />}
           {tab === "inventories" && <Inventories projectId={id} />}
           {tab === "runs" && <ProjectRuns projectId={id} />}
-          {tab === "members" && <Members projectId={id} myRole={p.myRole} />}
+          {tab === "members" && <><ProjectAccess key={id} project={p}/><Members projectId={id} myRole={p.capabilities?.includes("manage") ? "admin" : p.myRole} /></>}
         </div>
       </div>
     </>
@@ -1051,12 +1053,15 @@ function Members({ projectId, myRole }: { projectId: string; myRole?: string }) 
   const { user } = useAuth();
   const canManage = myRole === "admin";
   const members = useQuery({ queryKey: ["members", projectId], queryFn: () => api.listMembers(projectId) });
-  const users = useQuery({ queryKey: ["users"], queryFn: api.listUsers, enabled: canManage });
+  const users = useQuery({ queryKey: ["candidates",projectId], queryFn: () => isDemo() ? api.listUsers() : api.candidates(projectId), enabled: canManage });
   const customRoles = useQuery({ queryKey: ["roles"], queryFn: api.listRoles, enabled: canManage });
   const [addUser, setAddUser] = useState("");
   const [addRole, setAddRole] = useState<string>("viewer");
 
-  const refresh = () => qc.invalidateQueries({ queryKey: ["members", projectId] });
+  const refresh = () => {
+    for(const key of ["members","project","directory"]) qc.invalidateQueries({ queryKey: [key, projectId] });
+    qc.invalidateQueries({queryKey:["projects"]});
+  };
   const set = useMutation({
     mutationFn: ({ uid, role }: { uid: string; role: string }) => api.setMember(projectId, uid, role),
     onSuccess: () => { refresh(); setAddUser(""); },

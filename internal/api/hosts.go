@@ -31,6 +31,9 @@ func hostFactSummary(h *model.HostFacts) {
 }
 
 func (s *Server) handleListHosts(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdmin(w, r) {
+		return
+	}
 	hosts, err := s.store.ListHostFacts(r.Context())
 	if err != nil {
 		s.handleStoreErr(w, err)
@@ -44,6 +47,9 @@ func (s *Server) handleListHosts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleGetHost(w http.ResponseWriter, r *http.Request) {
+	if !s.requireAdmin(w, r) {
+		return
+	}
 	h, err := s.store.GetHostFacts(r.Context(), r.PathValue("host"))
 	if err != nil {
 		s.handleStoreErr(w, err)

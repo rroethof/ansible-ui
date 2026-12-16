@@ -12,7 +12,7 @@ func (s *Server) handleListViews(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, vs)
+	writeJSON(w, http.StatusOK, visible(r, vs, func(x *model.TemplateView) string { return nullableID(x.ProjectID) }))
 }
 
 func (s *Server) handleCreateView(w http.ResponseWriter, r *http.Request) {
@@ -27,6 +27,9 @@ func (s *Server) handleCreateView(w http.ResponseWriter, r *http.Request) {
 	}
 	if v.ProjectID == nil {
 		v.ProjectID = scopePtr(projectScope(r))
+	}
+	if pid := nullableID(v.ProjectID); pid != "" && !s.requireProjectCap(w, r, pid, model.CapEdit) {
+		return
 	}
 	if err := s.store.CreateTemplateView(r.Context(), &v); err != nil {
 		s.handleStoreErr(w, err)

@@ -12,7 +12,12 @@ export type AppId =
   | "powershell"
   | "python";
 
+export type DirectoryRule = {group: string; role: string};
+export type GrantRow = {id:string; username:string; local:string; mapped:string; proposed:string; matches:string[]; conflict:boolean; effective:{source:string;role:string;caps:string[] | null}};
 export interface Project {
+  visibility?: "private" | "internal" | "open";
+  reviewAccess?: boolean;
+  capabilities?: string[];
   id: string;
   slug: string;
   name: string;
@@ -897,6 +902,10 @@ export const api = {
   deleteProject: (id: string) => http<void>("DELETE", `/api/projects/${id}`),
   exportProject: (id: string) => http<Record<string, unknown>>("GET", `/api/projects/${id}/export`),
   importProject: (bundle: unknown) => http<Project>("POST", "/api/projects/import", bundle),
+  candidates: (id:string) => http<{id:string; username:string}[]>("GET", "/api/projects/"+id+"/members/candidates"),
+  visibility: (id:string, visibility:string) => http<void>("PUT", "/api/projects/"+id+"/members/visibility",{visibility}),
+  directory: (id:string) => http<{enabled:boolean; rules:DirectoryRule[];users:GrantRow[]}>("GET", "/api/projects/"+id+"/members/directory"),
+  syncDirectory: (id:string, rules:DirectoryRule[], apply:string) => http<{digest:string;rows:GrantRow[]}>("POST","/api/projects/"+id+"/members/directory",{rules,apply}),
   listMembers: (id: string) => http<ProjectMember[]>("GET", `/api/projects/${id}/members`),
   setMember: (id: string, userId: string, role: ProjectRole | string) =>
     http<{ ok: boolean }>("POST", `/api/projects/${id}/members`, { userId, role }),

@@ -45,6 +45,15 @@ func (s *Server) handleEventsWS(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			_ = conn.SetWriteDeadline(time.Now().Add(wsWriteWait))
+			if u := currentUser(r); u != nil && u.Role != model.RoleAdmin {
+				var event struct {
+					Type string `json:"type"`
+				}
+				if json.Unmarshal(b, &event) != nil {
+					continue
+				}
+				b, _ = json.Marshal(event)
+			}
 			if err := conn.WriteMessage(websocket.TextMessage, b); err != nil {
 				return
 			}
@@ -117,6 +126,9 @@ func (s *Server) handleRunWS(w http.ResponseWriter, r *http.Request) {
 			}
 			var f model.Frame
 			if json.Unmarshal(data, &f) != nil {
+				continue
+			}
+			if !s.projectCaps(r, run.ProjectID, currentUser(r))[model.CapRun] {
 				continue
 			}
 			switch f.Type {

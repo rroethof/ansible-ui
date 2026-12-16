@@ -4,6 +4,18 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-16
+
+### Added
+
+- Choose Private, Internal or Open project visibility. See effective permissions and review migrated projects in Members.
+- Preview LDAP group matches, conflicts and role changes. Apply a verified preview or refresh grants during LDAP authentication.
+
+### Changed
+
+- New projects default to Private. Existing projects retain viewer defaults with members or administrator defaults without members. Removing the last member no longer opens a project.
+- Scope project reads, run history, insights, MCP and streaming access to capabilities. Global notification administration and legacy host registry reads require a global administrator.
+
 ## 0.6.1 - 2026-12-16
 
 ### Added
