@@ -11,12 +11,20 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
-Choose **Roethof** (default) or **Classic** under **Settings → Preferences → Theme**.
+### Account and administration on develop
+
+The [v0.5.0 milestone](https://github.com/rroethof/ansible-ui/milestone/1)
+tracks the new navigation. In v0.4.1 these controls are still under Settings.
+On develop, **My account** keeps the existing `/settings` URL. Administrators
+can open **Administration → Users** at `/admin` to search by username or
+email, filter by role and second factor, and sort by name or creation date.
+
+Choose **Roethof** (default) or **Classic** under **My account → Preferences → Theme**.
 Appearance follows your system unless you choose Light or Dark. The sidebar
 toggle saves a manual override. Select System to follow your device again.
 Preferences stay in this browser, including an existing light or dark choice.
 
-Open **Settings → System information** to check the release version. The
+Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
 Version **0.4.1** lets you change authenticator apps while keeping two-factor authentication enabled.
@@ -25,7 +33,7 @@ See the [release notes](CHANGELOG.md#041---2026-12-16) and
 
 ### Change authenticator apps
 
-In **Settings → Change authenticator**, enter a fresh code from your current app.
+In **My account → Change authenticator**, enter a fresh code from your current app.
 Scan the QR code in the new app and confirm with its code within ten minutes.
 Cancel or let the request expire to keep the current app. Confirmation signs you
 out on every device and clears browser trust. Sign in using the next code from
@@ -38,10 +46,10 @@ Local, LDAP and single sign-on users without a second factor scan a QR code with
 authenticator at their next login. Existing authenticator and email codes still work.
 Complete verification within ten minutes (five attempts per challenge). Keep a second
 administrator available to reset a lost factor. Only administrators can switch off the
-requirement in Settings. Enrolled users still need their second factor afterwards.
+requirement under **Administration → Authentication & roles**. Enrolled users still need their second factor afterwards.
 
 After a valid code, you can trust a private browser for 30 days. Signing out keeps
-that choice. Use Settings to forget all trusted browsers. Set `COOKIE_SECURE=true`
+that choice. Use **My account** to forget all trusted browsers. Set `COOKIE_SECURE=true`
 behind HTTPS. Automation can continue to use API tokens. Factor management requires
 a browser session.
 

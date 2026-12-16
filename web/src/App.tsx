@@ -21,7 +21,7 @@ import { Runners } from "./pages/Runners";
 import { Schedules } from "./pages/Schedules";
 import { Integrations } from "./pages/Integrations";
 import { Credentials } from "./pages/Credentials";
-import { Settings } from "./pages/Settings";
+import { Administration, Settings } from "./pages/Settings";
 import { Runs } from "./pages/Runs";
 import { RunDetail } from "./pages/RunDetail";
 import { RawLog } from "./pages/RawLog";
@@ -76,6 +76,7 @@ function Gate() {
             <Route path="audit" element={<Audit />} />
             <Route path="insights" element={<Insights />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="admin/:section?" element={<Administration />} />
           </Route>
         </Routes>
       </LauncherProvider>
