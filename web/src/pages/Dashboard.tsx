@@ -144,7 +144,8 @@ export function Dashboard() {
 
 function ActivityFeed() {
   const { t, lang } = usePrefs();
-  const acts = useQuery({ queryKey: ["activity"], queryFn: () => api.listActivity(100), refetchInterval: 3000 });
+  const { user } = useAuth();
+  const acts = useQuery({ queryKey: ["activity", user?.id], queryFn: () => api.listActivity(100), refetchInterval: 3000 });
   if (acts.isLoading) return <div className="flex justify-center py-16 text-ink-faint"><Spinner /></div>;
   if (!acts.data?.length)
     return <EmptyState icon={<Activity size={28} />} title={t("dash.noActivity")} description={t("dash.noActivityHint")} />;

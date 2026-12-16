@@ -21,6 +21,7 @@ export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [recover, setRecover] = useState(false);
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -32,6 +33,7 @@ export function Login() {
     try {
       if (pendingFactor) {
         await api.verifyLogin(code, remember);
+        setRecover(false);
       } else if (needsSetup) {
         await api.setup({ username, email, password });
       } else {
@@ -104,29 +106,32 @@ export function Login() {
                 <code className="block select-all break-all text-sm">{pendingFactor.secret}</code>
               </details>
             </>}
-            <Field label={t("login.twoFactorCode")} hint={pendingFactor.method === "email" ? t("login.emailOtpHint") : t("login.twoFactorHint")}>
+            {pendingFactor.method === "totp" && <button type="button" className="btn-ghost text-sm" onClick={() => { setRecover(!recover); setCode(""); setRemember(false); setError(""); }}>
+              {recover ? "Use authenticator" : "Use a recovery code"}
+            </button>}
+            <Field label={recover ? "Recovery code" : t("login.twoFactorCode")} hint={recover ? "One use. You will need to set up a new authenticator." : pendingFactor.method === "email" ? t("login.emailOtpHint") : t("login.twoFactorHint")}>
               <input
                 className="input text-center font-mono tracking-[0.4em]"
                 value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                inputMode="numeric"
+                onChange={(e) => setCode(recover ? e.target.value.trim().toLowerCase().slice(0, 32) : e.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode={recover ? "text" : "numeric"}
                 autoComplete="one-time-code"
-                placeholder="000000"
+                placeholder={recover ? "Recovery code" : "000000"} type={recover ? "password" : "text"}
                 autoFocus
               />
             </Field>
-            <label className="flex items-center gap-2 text-sm text-ink">
+            {!recover && <label className="flex items-center gap-2 text-sm text-ink">
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-              Trust this browser for 30 days
-            </label>
+              Trust this browser for {pendingFactor.trustDays ?? 30} days
+            </label>}
             <p className="text-xs text-ink-dim">Use only on a private device. Your regular sign-in is still required.</p>
             <button type="button" className="btn-ghost" disabled={busy} onClick={async () => {
-              try { await api.cancelLogin(); setCode(""); setRemember(false); setError(""); await refresh(); }
+              try { await api.cancelLogin(); setRecover(false); setCode(""); setRemember(false); setError(""); await refresh(); }
               catch (e) { setError((e as Error).message); }
             }}>Back to sign in</button>
           </>}
           {error && <ErrorText>{error}</ErrorText>}
-          <button className="btn-primary w-full" disabled={busy || (pendingFactor ? code.length !== 6 : !username || !password)}>
+          <button className="btn-primary w-full" disabled={busy || (pendingFactor ? code.length !== (recover ? 32 : 6) : !username || !password)}>
             {busy ? <Spinner /> : null}
             {needsSetup ? t("login.createAccount") : pendingFactor ? t("login.verify") : t("login.signin")}
           </button>

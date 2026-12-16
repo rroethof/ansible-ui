@@ -307,6 +307,12 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/integrations/{id}", s.handleDeleteIntegration)
 	mux.HandleFunc("POST /api/webhooks/{token}", s.handleWebhook) // public (token-authorised)
 
+	mux.HandleFunc("GET /api/settings/security", s.securityOverview)
+	mux.HandleFunc("PUT /api/settings/security", s.securityPolicy)
+	mux.HandleFunc("POST /api/auth/2fa/confirm", s.confirmAction)
+	mux.HandleFunc("GET /api/auth/2fa/recovery", s.recoveryCodes)
+	mux.HandleFunc("POST /api/auth/2fa/recovery", s.recoveryCodes)
+	mux.HandleFunc("DELETE /api/auth/2fa/recovery", s.recoveryCodes)
 	mux.HandleFunc("GET /api/activity", s.handleListActivity)
 
 	mux.HandleFunc("GET /api/meta/endpoints", s.handleAPIDocs)
@@ -345,7 +351,7 @@ func (s *Server) Routes() http.Handler {
 	// The embedded SPA serves everything that isn't /api or /ws.
 	mux.Handle("/", webui.Handler())
 
-	return s.recover(s.cors(s.authGuard(s.logRequests(mux))))
+	return s.recover(s.cors(s.auditRequests(s.authGuard(s.logRequests(mux)))))
 }
 
 // Manager exposes the run manager (used by main for graceful boot tasks).

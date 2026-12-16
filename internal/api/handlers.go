@@ -109,7 +109,7 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "create project (slug taken?): "+err.Error())
 		return
 	}
-	s.recordActivity(r.Context(), "", "project.created", p.Name, "")
+	s.recordActivity(withProject(r.Context(), p.ID), "", "project.created", p.Name, "")
 	s.events.Publish(map[string]any{"type": "project.created", "project": p})
 	writeJSON(w, http.StatusCreated, p)
 }
@@ -152,7 +152,7 @@ func (s *Server) handleUpdateProject(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusConflict, "could not save (tag already in use?): "+err.Error())
 		return
 	}
-	s.recordActivity(r.Context(), "", "project.updated", p.Name, "")
+	s.recordActivity(withProject(r.Context(), p.ID), "", "project.updated", p.Name, "")
 	writeJSON(w, http.StatusOK, p)
 }
 
@@ -226,7 +226,7 @@ func (s *Server) handleCreateInventory(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	s.recordActivity(r.Context(), "", "inventory.created", inv.Name, inv.Type)
+	s.recordActivity(withProject(r.Context(), inv.ProjectID), "", "inventory.created", inv.Name, inv.Type)
 	writeJSON(w, http.StatusCreated, inv)
 }
 
@@ -290,7 +290,7 @@ func (s *Server) handleUpdateInventory(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	s.recordActivity(r.Context(), "", "inventory.updated", inv.Name, inv.Type)
+	s.recordActivity(withProject(r.Context(), inv.ProjectID), "", "inventory.updated", inv.Name, inv.Type)
 	writeJSON(w, http.StatusOK, inv)
 }
 
@@ -423,7 +423,7 @@ func (s *Server) handleCreateTemplate(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	s.recordActivity(r.Context(), "", "template.created", t.Name, t.App)
+	s.recordActivity(withProject(r.Context(), t.ProjectID), "", "template.created", t.Name, t.App)
 	writeJSON(w, http.StatusCreated, t)
 }
 
@@ -463,7 +463,7 @@ func (s *Server) handleUpdateTemplate(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	s.recordActivity(r.Context(), "", "template.updated", t.Name, t.App)
+	s.recordActivity(withProject(r.Context(), t.ProjectID), "", "template.updated", t.Name, t.App)
 	writeJSON(w, http.StatusOK, t)
 }
 

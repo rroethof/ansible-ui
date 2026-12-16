@@ -47,7 +47,7 @@ func (s *Store) CancelChallenge(ctx context.Context, hash string) error {
 
 // CompleteLogin binds session and browser trust to the same factor generation.
 // One challenge can create only one session, even across API replicas.
-func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, trustHash, device, peer string, expires time.Time, step int64) error {
+func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, trustHash, device, peer string, trustDays int, expires time.Time, step int64) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		ct, err := tx.Exec(ctx, `UPDATE users SET last_login=now(),last_provider=$3 WHERE id=$1 AND factor_version=$2 AND NOT suspended`, c.UserID, c.Version, c.Provider)
 		if err != nil {
@@ -64,9 +64,9 @@ func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, tru
 			if ct.RowsAffected() != 1 {
 				return ErrNotFound
 			}
-			if c.Kind == "setup" {
+			if c.Kind == "setup" || c.Kind == "recovery" {
 				err = tx.QueryRow(ctx, `UPDATE users SET totp_secret=$1,two_factor_enabled=true,factor_version=factor_version+1,last_totp_step=$2
-          WHERE id=$3 AND factor_version=$4 AND NOT two_factor_enabled AND NOT email_otp_enabled RETURNING factor_version`, c.Secret, step, c.UserID, c.Version).Scan(&c.Version)
+          WHERE id=$3 AND factor_version=$4 AND (($5 AND two_factor_enabled) OR (NOT $5 AND NOT two_factor_enabled AND NOT email_otp_enabled)) RETURNING factor_version`, c.Secret, step, c.UserID, c.Version, c.Kind == "recovery").Scan(&c.Version)
 				if err != nil {
 					return err
 				}
@@ -84,9 +84,9 @@ func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, tru
 		if trustHash != "" {
 			var id string
 			if hash != "" {
-				err := tx.QueryRow(ctx, `INSERT INTO trusted_browsers(token_hash,user_id,version,expires_at,device,peer,last_login)
-                    VALUES($1,$2,$3,now()+interval '720 hours',$4,$5,now()) RETURNING public_id::text`,
-					trustHash, c.UserID, c.Version, device, peer).Scan(&id)
+				err := tx.QueryRow(ctx, `INSERT INTO trusted_browsers(token_hash,user_id,version,expires_at,device,peer,last_login,trusted_at)
+                    VALUES($1,$2,$3,now()+make_interval(days=>$6),$4,$5,now(),now()) RETURNING public_id::text`,
+					trustHash, c.UserID, c.Version, device, peer, trustDays).Scan(&id)
 				if err != nil {
 					return err
 				}
@@ -103,8 +103,8 @@ func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, tru
 		} else if hash == "" && c.Kind != "password" {
 			return ErrNotFound
 		}
-		ct, err = tx.Exec(ctx, `INSERT INTO sessions(token,user_id,expires_at,factor_version,verified,browser_id,device,peer)
-     SELECT $1,id,$3,factor_version,$5,$6,$7,$8 FROM users WHERE id=$2 AND factor_version=$4`, token, c.UserID, expires, c.Version, c.Kind != "password", browserID, device, peer)
+		ct, err = tx.Exec(ctx, `INSERT INTO sessions(token,user_id,expires_at,factor_version,verified,browser_id,device,peer,confirmed_at)
+     SELECT $1,id,$3,factor_version,$5,$6,$7,$8,CASE WHEN $9 THEN now() END FROM users WHERE id=$2 AND factor_version=$4`, token, c.UserID, expires, c.Version, c.Kind != "password", browserID, device, peer, hash != "" || c.Kind == "password")
 		if err != nil {
 			return err
 		}
