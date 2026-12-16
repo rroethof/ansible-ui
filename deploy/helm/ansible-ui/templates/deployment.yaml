@@ -71,7 +71,7 @@ spec:
               value: {{ .Values.runners.token | quote }}
             {{- end }}
             {{- if .Values.metrics.token }}
-            # Bearer required on GET /metrics (Prometheus). Empty = open.
+            # Bearer required on GET /metrics (Prometheus). Empty denies all scrapes.
             - name: METRICS_TOKEN
               value: {{ .Values.metrics.token | quote }}
             {{- end }}

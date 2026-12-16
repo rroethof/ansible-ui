@@ -2,7 +2,7 @@ package api
 
 import (
 	"context"
-	"crypto/subtle"
+
 	"encoding/json"
 	"fmt"
 	"net"
@@ -18,9 +18,9 @@ import (
 )
 
 type monitoringState struct {
-	prometheus, zabbix, written, attempt, failed, syslog atomic.Int64
-	failures                                             atomic.Uint64
-	busy                                                 atomic.Int32
+	denied, prometheus, zabbix, written, attempt, failed, syslog atomic.Int64
+	failures                                                     atomic.Uint64
+	busy                                                         atomic.Int32
 }
 type monitoringConfig struct {
 	Mode              string   `json:"mode"`
@@ -106,9 +106,7 @@ func (s *Server) readiness(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) zabbix(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	if s.cfg.MetricsToken == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+s.cfg.MetricsToken)) != 1 {
-		writeErr(w, 401, "metrics token required")
+	if !s.allowScrape(w, r) {
 		return
 	}
 	c, err := s.monitorConfig(r.Context())
@@ -152,7 +150,7 @@ func (s *Server) monitoring(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		if in.Zabbix && s.cfg.MetricsToken == "" {
+		if in.Zabbix && strings.TrimSpace(s.cfg.MetricsToken) == "" {
 			writeErr(w, 400, "Set METRICS_TOKEN on the API first")
 			return
 		}
@@ -203,7 +201,7 @@ func (s *Server) monitoring(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	m := &s.monitor
-	writeJSON(w, 200, map[string]any{"config": c, "tokenSet": s.cfg.MetricsToken != "", "snapshot": s.snapshot(ctx), "prometheus": m.prometheus.Load(), "zabbix": m.zabbix.Load(), "written": m.written.Load(), "attempt": m.attempt.Load(), "failed": m.failed.Load(), "syslog": m.syslog.Load()})
+	writeJSON(w, 200, map[string]any{"config": c, "denied": m.denied.Load(), "tokenSet": strings.TrimSpace(s.cfg.MetricsToken) != "", "snapshot": s.snapshot(ctx), "prometheus": m.prometheus.Load(), "zabbix": m.zabbix.Load(), "written": m.written.Load(), "attempt": m.attempt.Load(), "failed": m.failed.Load(), "syslog": m.syslog.Load()})
 }
 
 func auditGroup(action string) string {

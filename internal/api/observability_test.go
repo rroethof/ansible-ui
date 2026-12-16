@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"net/http"
 	"net/http/httptest"
 	"testing"
 
@@ -50,5 +51,32 @@ func TestLogDestinations(t *testing.T) {
 	t.Setenv("LOG_HTTP_DESTINATIONS", "https://logs.example/write,http://insecure.example,https://logs.example/?key=sensitive")
 	if !allowedLogURL("https://logs.example/write") || allowedLogURL("http://insecure.example") || allowedLogURL("https://logs.example/?key=sensitive") || allowedLogURL("https://logs.example/other") {
 		t.Fatal("collector restriction")
+	}
+}
+
+func TestScrapeProtection(t *testing.T) {
+	s := &Server{}
+	for _, token := range []string{"", " ", "configured"} {
+		s.cfg.MetricsToken = token
+		for path, handler := range map[string]http.HandlerFunc{"/metrics": s.handleMetrics, "/metrics/zabbix": s.zabbix} {
+			for _, header := range []string{"", "Bearer ", "Bearer wrong", "Basic configured"} {
+				r := httptest.NewRequest("GET", path+"?token=configured", nil)
+				r.Header.Set("Authorization", header)
+				w := httptest.NewRecorder()
+				handler(w, r)
+				if w.Code != 401 || w.Header().Get("Cache-Control") != "no-store" || bytes.Contains(w.Body.Bytes(), []byte("configured")) {
+					t.Fatalf("%s: %d", path, w.Code)
+				}
+			}
+		}
+	}
+	r := httptest.NewRequest("GET", "/metrics", nil)
+	r.Header.Set("Authorization", "Bearer configured")
+	if !s.allowScrape(httptest.NewRecorder(), r) {
+		t.Fatal("valid token rejected")
+	}
+	r.Header.Add("Authorization", "Bearer wrong")
+	if s.allowScrape(httptest.NewRecorder(), r) {
+		t.Fatal("duplicate authorization accepted")
 	}
 }

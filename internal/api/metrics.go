@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/subtle"
 	"net/http"
 	"strconv"
 	"strings"
@@ -14,14 +15,22 @@ import (
 // appVersion is reported via ansibleui_build_info.
 const appVersion = version.Release
 
-// handleMetrics exposes a Prometheus text-format snapshot of control-plane state:
-// run counts by status, active/queued/awaiting work, projects/templates, runner
-// online state + per-runner load. Optional bearer auth via METRICS_TOKEN; lives
-// at /metrics (outside /api, so the session guard doesn't apply — restrict at the
-// network/ingress level, or set METRICS_TOKEN).
-func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
-	if s.cfg.MetricsToken != "" && r.Header.Get("Authorization") != "Bearer "+s.cfg.MetricsToken {
+// A missing secret closes both scrape endpoints, including for browser sessions.
+func (s *Server) allowScrape(w http.ResponseWriter, r *http.Request) bool {
+	w.Header().Set("Cache-Control", "no-store")
+	token := s.cfg.MetricsToken
+	headers := r.Header.Values("Authorization")
+	if strings.TrimSpace(token) == "" || len(headers) != 1 || subtle.ConstantTimeCompare([]byte(headers[0]), []byte("Bearer "+token)) != 1 {
+		s.monitor.denied.Store(time.Now().Unix())
+		w.Header().Set("WWW-Authenticate", "Bearer")
 		writeErr(w, http.StatusUnauthorized, "metrics token required")
+		return false
+	}
+	return true
+}
+
+func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
+	if !s.allowScrape(w, r) {
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
@@ -58,9 +67,9 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	}
 
 	online, offline := 0, 0
-	name := map[string]string{}
+
 	for _, rn := range runners {
-		name[rn.ID] = rn.Name
+
 		if runnerStatus(rn) == "online" {
 			online++
 		} else {
@@ -106,8 +115,8 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	line(&b, "ansibleui_runners", map[string]string{"state": "online"}, float64(online))
 	line(&b, "ansibleui_runners", map[string]string{"state": "offline"}, float64(offline))
 	help(&b, "ansibleui_runner_load", "gauge", "Jobs currently dispatched to a runner.")
-	for id, v := range load {
-		line(&b, "ansibleui_runner_load", map[string]string{"runner": name[id], "runner_id": id}, float64(v))
+	for _, rn := range runners {
+		line(&b, "ansibleui_runner_load", map[string]string{"runner": rn.Name, "runner_id": rn.ID}, float64(load[rn.ID]))
 	}
 
 	h, err := s.store.HealthStats(ctx)
@@ -118,6 +127,7 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	line(&b, "ansibleui_database_up", nil, 1)
 	line(&b, "ansibleui_queue_oldest_seconds", nil, h.QueueAge)
 	line(&b, "ansibleui_run_duration_mean_seconds_1h", nil, h.MeanDuration)
+	line(&b, "ansibleui_duration_samples_1h", nil, float64(h.Samples))
 	line(&b, "ansibleui_runs_failed_1h", nil, float64(h.Failed))
 	line(&b, "ansibleui_schedules_overdue", nil, float64(h.Overdue))
 	help(&b, "ansibleui_delivery_failures_total", "counter", "Local log delivery errors and drops since startup.")

@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.6.0** adds Wazuh and Zabbix support, readiness checks and monitoring settings.
-See the [release notes](CHANGELOG.md#060---2026-12-16) and
+Version **0.6.1** adds Grafana dashboards, monitoring diagnostics and mandatory metrics authentication.
+See the [release notes](CHANGELOG.md#061---2026-12-16) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers
@@ -92,7 +92,10 @@ The standalone Hosts page was removed. Inventory selection and run limits remain
 Open **Administration → Monitoring & Logging** to check runner availability,
 queue age and recent delivery errors. Download the [Zabbix 7.0 template](web/public/monitoring/zabbix.yaml),
 [Wazuh rules](web/public/monitoring/wazuh.xml) and Prometheus examples there.
-Zabbix and Wazuh are opt-in. Set `METRICS_TOKEN` to protect both metrics endpoints.
+Zabbix and Wazuh are opt-in. Both metrics endpoints now require `METRICS_TOKEN`.
+Download the [runs](web/public/monitoring/grafana-runs.json) and
+[runners](web/public/monitoring/grafana-runners.json) dashboards for Grafana.
+The Diagnostics panel highlights rejected requests, missing scrapes and offline runners.
 Before upgrading existing log exporters, configure `SYSLOG_DESTINATIONS`
 and `LOG_HTTP_DESTINATIONS` on the API. See the [setup guide](docs/MONITORING.md).
 

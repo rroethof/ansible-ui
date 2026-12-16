@@ -792,6 +792,7 @@ export type MonitorConfig = {
 export type MonitoringState = {
  config: MonitorConfig;
  tokenSet: boolean;
+ denied: number;
  prometheus: number;
  zabbix: number;
  attempt: number;
