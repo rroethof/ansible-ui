@@ -51,6 +51,9 @@ The standalone Hosts page was removed. Inventory selection and run limits remain
 
 ## Working with playbooks
 
+The repository picker uses a generic Git fork icon for repositories from
+any provider. Check the empty repository view when updating Lucide icons.
+
 - Connect a Git repository or work with files in a project.
 - Save the playbook, inventory, credentials and run options as a template.
 - Start a run manually, schedule it or combine templates in a workflow.

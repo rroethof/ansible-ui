@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { GitBranch, Github, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { GitBranch, GitFork, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "../components/PageHeader";
 import { EmptyState, ErrorText, Field, Modal, Spinner, Toggle } from "../components/ui";
 import { useConfirm } from "../components/feedback";
@@ -47,7 +47,7 @@ export function Repositories() {
           </div>
         ) : (
           <EmptyState
-            icon={<Github size={28} />}
+            icon={<GitFork size={28} />}
             title={t("repo.none")}
             description={t("repo.noneHint")}
             action={
