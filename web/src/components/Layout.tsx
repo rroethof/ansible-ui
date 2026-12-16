@@ -20,6 +20,7 @@ import {
   Moon,
   Server,
   Settings as SettingsIcon,
+  Shield,
   SquareTerminal,
   Sun,
   Terminal,
@@ -129,6 +130,9 @@ export function Layout() {
               {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
             </button>
           </div>
+          {user?.role === "admin" && <NavLink to="/admin" className={({ isActive }) => clsx("nav-link", isActive && "nav-link-active")}>
+            <Shield size={17} /> Administration
+          </NavLink>}
           <NavLink to="/settings" className={({ isActive }) => clsx("nav-link", isActive && "nav-link-active")}>
             <SettingsIcon size={17} />
             {t("nav.settings")}

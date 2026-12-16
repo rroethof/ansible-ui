@@ -31,7 +31,24 @@ export interface Project {
   myRole?: ProjectRole;
 }
 
+export interface LoginDevice {
+  id: string;
+  kind: "browser" | "session";
+  device: string;
+  peer: string;
+  current: boolean;
+  created: string;
+  expires: string;
+  lastLogin?: string;
+}
+
 export interface User {
+  suspended?: boolean;
+  mustChange?: boolean;
+  external?: boolean;
+  lastLogin?: string;
+  lastProvider?: string;
+  revision?: number;
   id: string;
   username: string;
   email: string;
@@ -758,6 +775,9 @@ export const api = {
     http<User | { twoFactorRequired: true }>("POST", "/api/auth/login", { username, password }),
   verifyLogin: (code: string, remember: boolean) => http<User>("POST", "/api/auth/verify", { code, remember }),
   cancelLogin: () => http<void>("POST", "/api/auth/verify", { cancel: true }),
+  loginDevices: () => http<LoginDevice[]>("GET", "/api/auth/2fa/devices"),
+  revokeDevice: (device: LoginDevice) => http<void>("DELETE", `/api/auth/2fa/${device.kind}s/${device.id}`),
+  forgetUserBrowsers: (id: string) => http<void>("POST", `/api/users/${id}/2fa/forget`, {}),
   forgetBrowsers: () => http<void>("POST", "/api/auth/2fa/forget", {}),
   setFactorPolicy: (required: boolean) => http<{ required: boolean }>("PUT", "/api/settings/2fa", { required }),
   logout: () => http<{ ok: boolean }>("POST", "/api/auth/logout", {}),
@@ -779,6 +799,14 @@ export const api = {
   setAuthMapping: (b: AuthMapping) => http<AuthMapping>("PUT", "/api/settings/auth-mapping", b),
   setup: (b: { username: string; email?: string; password: string }) =>
     http<User | { twoFactorRequired: true }>("POST", "/api/auth/setup", b),
+  changePassword: (current: string, next: string) => http<void>("POST", "/api/auth/password", { current, next }),
+  account: (id: string) => http<{
+    projects: { id: string; name: string; role: string }[];
+    events: { action: string; at: string }[];
+    tokens: APIToken[] | null;
+  }>("GET", "/api/users/" + id),
+  editAccount: (id: string, changes: { revision?: number; email?: string; role?: string; suspended?: boolean; reset?: boolean }) =>
+    http<void>("PATCH", "/api/users/" + id, changes),
   listUsers: () => http<User[]>("GET", "/api/users"),
   createUser: (b: { username: string; email?: string; password: string; role?: string }) =>
     http<User>("POST", "/api/users", b),

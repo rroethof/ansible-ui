@@ -150,7 +150,11 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
 	mux.HandleFunc("POST /api/auth/verify", s.verifyLogin)
 	mux.HandleFunc("POST /api/auth/2fa/change", s.changeAuthenticator)
-	mux.HandleFunc("POST /api/auth/2fa/forget", s.forgetBrowsers)
+	mux.HandleFunc("POST /api/auth/2fa/forget", s.revokeBrowser)
+	mux.HandleFunc("GET /api/auth/2fa/devices", s.listDevices)
+	mux.HandleFunc("DELETE /api/auth/2fa/browsers/{browser}", s.revokeBrowser)
+	mux.HandleFunc("DELETE /api/auth/2fa/sessions/{session}", s.revokeSession)
+	mux.HandleFunc("POST /api/users/{id}/2fa/forget", s.revokeBrowser)
 	mux.HandleFunc("PUT /api/settings/2fa", s.factorPolicy)
 	mux.HandleFunc("POST /api/auth/logout", s.handleLogout)
 	mux.HandleFunc("GET /api/auth/me", s.handleMe)
@@ -177,6 +181,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/auth/github/callback", s.handleGitHubCallback)
 	mux.HandleFunc("GET /api/auth/bitbucket/login", s.handleBitbucketLogin)
 	mux.HandleFunc("GET /api/auth/bitbucket/callback", s.handleBitbucketCallback)
+	mux.HandleFunc("GET /api/users/{id}", s.accountDetails)
+	mux.HandleFunc("PATCH /api/users/{id}", s.editAccount)
+	mux.HandleFunc("POST /api/auth/password", s.changePassword)
 	mux.HandleFunc("GET /api/users", s.handleListUsers)
 	mux.HandleFunc("POST /api/users", s.handleCreateUser)
 	mux.HandleFunc("DELETE /api/users/{id}", s.handleDeleteUser)
@@ -440,6 +447,10 @@ func decodeJSON(r *http.Request, v any) error {
 }
 
 func (s *Server) handleStoreErr(w http.ResponseWriter, err error) {
+	if errors.Is(err, store.ErrAccountConflict) {
+		writeErr(w, 409, "Protected account or outdated details. Refresh and check your permissions.")
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		writeErr(w, http.StatusNotFound, "not found")
 		return

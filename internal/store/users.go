@@ -85,7 +85,7 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (*model.User, 
 
 // ListUsers returns all users.
 func (s *Store) ListUsers(ctx context.Context) ([]*model.User, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id, username, email, role, two_factor_enabled, email_otp_enabled, created_at FROM users ORDER BY created_at`)
+	rows, err := s.pool.Query(ctx, `SELECT id, username, email, role, two_factor_enabled, email_otp_enabled, created_at,suspended,must_change,password_hash NOT LIKE '$2%',last_login,last_provider,revision FROM users ORDER BY created_at`)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +93,7 @@ func (s *Store) ListUsers(ctx context.Context) ([]*model.User, error) {
 	var out []*model.User
 	for rows.Next() {
 		var u model.User
-		if err := rows.Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.TwoFactorEnabled, &u.EmailOTPEnabled, &u.CreatedAt); err != nil {
+		if err := rows.Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.TwoFactorEnabled, &u.EmailOTPEnabled, &u.CreatedAt, &u.Suspended, &u.MustChange, &u.External, &u.LastLogin, &u.LastProvider, &u.Revision); err != nil {
 			return nil, err
 		}
 		out = append(out, &u)
@@ -156,48 +156,18 @@ func (s *Store) CountUsers(ctx context.Context) (int, error) {
 	return n, err
 }
 
-// UpdateUserPassword sets a new password hash.
-func (s *Store) UpdateUserPassword(ctx context.Context, id, hash string) error {
-	ct, err := s.pool.Exec(ctx, `UPDATE users SET password_hash=$2, factor_version=factor_version+1 WHERE id=$1`, id, hash)
-	if err != nil {
-		return err
-	}
-	if ct.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
-}
-
-// SetUserRole updates a user's global role (used by group→role mapping on login).
-func (s *Store) SetUserRole(ctx context.Context, id, role string) error {
-	_, err := s.pool.Exec(ctx, `UPDATE users SET role=$2 WHERE id=$1`, id, role)
-	return err
-}
-
-// DeleteUser removes a user.
-func (s *Store) DeleteUser(ctx context.Context, id string) error {
-	ct, err := s.pool.Exec(ctx, `DELETE FROM users WHERE id=$1`, id)
-	if err != nil {
-		return err
-	}
-	if ct.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
-}
-
 // ---- sessions ----------------------------------------------------------
 
 // SessionUser returns the user for a valid (unexpired) session token.
 func (s *Store) SessionUser(ctx context.Context, token string) (*model.User, error) {
 	var u model.User
 	err := s.pool.QueryRow(ctx, `
-		SELECT u.id, u.username, u.email, u.role, u.created_at, u.two_factor_enabled, u.email_otp_enabled
+		SELECT u.id, u.username, u.email, u.role, u.created_at, u.two_factor_enabled, u.email_otp_enabled,u.must_change
 		FROM sessions s JOIN users u ON u.id = s.user_id
-		WHERE s.token=$1 AND s.expires_at > now() AND s.factor_version=u.factor_version
+		WHERE s.token=$1 AND NOT u.suspended AND s.expires_at > now() AND s.factor_version=u.factor_version
         AND (s.verified OR (NOT u.two_factor_enabled AND NOT u.email_otp_enabled AND
         EXISTS(SELECT 1 FROM app_settings WHERE key='auth.require2fa' AND value='false')))`, token).
-		Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.CreatedAt, &u.TwoFactorEnabled, &u.EmailOTPEnabled)
+		Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.CreatedAt, &u.TwoFactorEnabled, &u.EmailOTPEnabled, &u.MustChange)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

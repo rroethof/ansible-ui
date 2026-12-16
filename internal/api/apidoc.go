@@ -125,6 +125,10 @@ var apiCatalog = []EndpointDoc{
 		Request: `{"username":"admin","password":"secret123"}`, Response: `{"twoFactorRequired":true,"method":"totp"}`},
 	{Method: "POST", Path: "/api/auth/verify", Group: "Auth", Summary: "Complete sign-in and optionally trust this browser for 30 days", Request: `{"code":"123456","remember":false}`},
 	{Method: "POST", Path: "/api/auth/2fa/change", Group: "Auth", Auth: true, Summary: "Replace authenticator in the same browser session. Send action start with current code, then confirm with new code, or cancel.", Request: `{"action":"start","code":"123456"}`},
+	{Method: "GET", Path: "/api/auth/2fa/devices", Group: "Auth", Auth: true, Summary: "List your active sessions and trusted browsers"},
+	{Method: "DELETE", Path: "/api/auth/2fa/browsers/{browser}", Group: "Auth", Auth: true, Summary: "Forget one browser and end linked sessions"},
+	{Method: "DELETE", Path: "/api/auth/2fa/sessions/{session}", Group: "Auth", Auth: true, Summary: "End a single session without removing trust"},
+	{Method: "POST", Path: "/api/users/{id}/2fa/forget", Group: "Auth", Admin: true, Auth: true, Summary: "Forget a user's browsers and end linked sessions"},
 	{Method: "POST", Path: "/api/auth/2fa/forget", Group: "Auth", Auth: true, Summary: "Forget all trusted browsers"},
 	{Method: "PUT", Path: "/api/settings/2fa", Group: "Auth", Auth: true, Summary: "Set two-factor requirement (admin)", Request: `{"required":true}`},
 	{Method: "POST", Path: "/api/auth/logout", Group: "Auth", Auth: true, Summary: "Log out (clears the session)", Response: `{"ok":true}`},
@@ -145,6 +149,9 @@ var apiCatalog = []EndpointDoc{
 	{Method: "GET", Path: "/api/auth/bitbucket/callback", Group: "Auth", Summary: "Bitbucket OAuth callback (redirect)"},
 
 	// ---- Users & tokens ----
+	{Method: "GET", Path: "/api/users/{id}", Group: "Auth", Auth: true, Admin: true, Summary: "View account access, token metadata and recent activity"},
+	{Method: "PATCH", Path: "/api/users/{id}", Group: "Auth", Auth: true, Admin: true, Summary: "Edit local email or role, require password change, or suspend access", Request: `{"revision":0,"suspended":true}`},
+	{Method: "POST", Path: "/api/auth/password", Group: "Auth", Auth: true, Summary: "Complete a required local password change with current and next passwords"},
 	{Method: "GET", Path: "/api/users", Group: "Users & Tokens", Auth: true, Summary: "List users"},
 	{Method: "POST", Path: "/api/users", Group: "Users & Tokens", Auth: true, Admin: true, Summary: "Create a user",
 		Request: `{"username":"deploy","email":"d@x.io","password":"secret123","role":"user"}`},

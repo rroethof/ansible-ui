@@ -1,24 +1,22 @@
+import { Link, NavLink, Navigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleCheck, CircleX, Copy, Database, Download, ExternalLink, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
+import { MonitorOff, Bell, CircleCheck, CircleX, Copy, Database, Download, ExternalLink, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
 import { Page, PageHeader } from "../components/PageHeader";
 import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner, Toggle } from "../components/ui";
 import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { StatusBadge } from "../components/StatusBadge";
-import { api, type NotifyType } from "../lib/api";
+import { AccountDetails, accountSource } from "./AccountDetails";
+import { api, type LoginDevice, type NotifyType } from "../lib/api";
 import { isDemo } from "../lib/demo";
 import { useAuth } from "../lib/auth";
 import { usePrefs } from "../lib/prefs";
 import { fmtRelative } from "../lib/format";
 
 export function Settings() {
-  const { t, lang } = usePrefs();
+  const { t } = usePrefs();
   const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
-  const users = useQuery({ queryKey: ["users"], queryFn: api.listUsers, enabled: isAdmin });
-  const [creating, setCreating] = useState(false);
-
   return (
     <>
       <PageHeader title={t("set.title")} subtitle={t("set.subtitle")} />
@@ -41,77 +39,145 @@ export function Settings() {
         <Preferences />
 
         <TwoFactorCard />
-
-        {isAdmin && <DocsToggleCard />}
-
-        {isAdmin && <NotificationsCard />}
-
-        {isAdmin && <NotificationLogCard />}
-
-        {isAdmin && <SecretAccessLogCard />}
-
-        {isAdmin && <RetentionCard />}
-
-        {isAdmin && <FlagsCard />}
-
-        {isAdmin && <TaskSettingsCard />}
-
-        {isAdmin && <SyslogCard />}
-
-        {isAdmin && <SMTPCard />}
-
-        {isAdmin && <GalaxyCard />}
-
-        {isAdmin && <NotifyProxyCard />}
-
-        {isAdmin && <AuthMappingCard />}
-
-        {isAdmin && <CustomRolesCard />}
-
-        {isAdmin && <SystemInfoCard />}
+        {!isDemo() && <Devices />}
 
         <ApiTokens />
+        {user?.role === "admin" && <Link className="btn-outline" to="/admin">Administration</Link>}
+      </Page>
+    </>
+  );
+}
 
-        {isAdmin && (
-          <div className="card">
-            <div className="flex items-center justify-between border-b border-border px-4 py-3">
-              <h2 className="text-sm font-semibold text-ink">{t("set.users")}</h2>
-              <button className="btn-outline" onClick={() => setCreating(true)}>
-                <Plus size={15} /> {t("set.addUser")}
-              </button>
-            </div>
-            {users.isLoading ? (
-              <div className="flex justify-center py-10 text-ink-faint"><Spinner /></div>
-            ) : users.data?.length ? (
-              <div className="divide-y divide-border">
-                {users.data.map((u) => (
-                  <div key={u.id} className="flex items-center gap-3 px-4 py-3">
-                    {u.role === "admin" ? (
-                      <Shield size={17} className="text-accent" />
-                    ) : (
-                      <UserIcon size={17} className="text-ink-faint" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm text-ink">{u.username}</div>
-                      <div className="truncate text-xs text-ink-faint">
-                        {u.email || t("common.noEmail")} · {fmtRelative(u.createdAt, lang)}
-                      </div>
-                    </div>
-                    {u.twoFactorEnabled && <span className="chip text-success">2FA</span>}
-                    <span className="chip capitalize">{u.role}</span>
-                    {(u.twoFactorEnabled || u.emailOtpEnabled) && u.id !== user?.id && <Reset2FA id={u.id} name={u.username} />}
-                    {u.id !== user?.id && <DeleteUser id={u.id} name={u.username} />}
+const sections = {
+  users: "Users",
+  access: "Authentication & roles",
+  notifications: "Notifications",
+  logging: "Logging",
+  system: "System",
+};
+
+export function Administration() {
+  const { user } = useAuth();
+  const { section = "users" } = useParams();
+  if (user?.role !== "admin" || !Object.keys(sections).includes(section)) return <Navigate to="/settings" replace />;
+  return <>
+    <PageHeader title="Administration" subtitle="Manage users, access and system settings" />
+    <Page>
+      <nav aria-label="Administration" className="mb-4 flex flex-wrap gap-2">
+        {Object.entries(sections).map(([key, title]) => (
+          <NavLink key={key} end to={key === "users" ? "/admin" : "/admin/" + key}
+            className={section === key ? "btn-primary" : "btn-outline"}>{title}</NavLink>
+        ))}
+      </nav>
+      {section === "users" && <UserDirectory />}
+      {section === "access" && <><FactorPolicy /><AuthMappingCard /><CustomRolesCard /></>}
+      {section === "notifications" && <><NotificationsCard /><SMTPCard /><NotifyProxyCard /><NotificationLogCard /></>}
+      {section === "logging" && <><SyslogCard /><SecretAccessLogCard /><RetentionCard /></>}
+      {section === "system" && <><SystemInfoCard /><DocsToggleCard /><FlagsCard /><TaskSettingsCard /><GalaxyCard /></>}
+    </Page>
+  </>;
+}
+
+function FactorPolicy() {
+  const { require2FA, refresh } = useAuth();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const policy = useMutation({
+    mutationFn: api.setFactorPolicy,
+    onSuccess: () => refresh(),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  if (isDemo()) return null;
+  return <div className="card mb-4 p-4">
+    <Toggle label="Require two-factor authentication for all users" checked={require2FA}
+      onChange={async next => {
+        if (policy.isPending) return;
+        if (!next && !await confirm({ title: "Allow users without a second factor to sign in with their primary credentials alone?", confirmLabel: "Make 2FA optional" })) return;
+        policy.mutate(next);
+      }} />
+  </div>;
+}
+
+function UserDirectory() {
+  const { t, lang } = usePrefs();
+  const { user } = useAuth();
+  const users = useQuery({ queryKey: ["users"], queryFn: api.listUsers });
+  const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState("");
+  const [role, setRole] = useState("");
+  const [mfa, setMfa] = useState("");
+  const [sort, setSort] = useState("name");
+  const [selected, setSelected] = useState("");
+  const account = users.data?.find(u => u.id === selected);
+  const [status, setStatus] = useState("");
+  const needle = query.trim().toLowerCase();
+  const factor = (u: { twoFactorEnabled?: boolean; emailOtpEnabled?: boolean }) =>
+    u.twoFactorEnabled ? "TOTP" : u.emailOtpEnabled ? "Email" : "None";
+  const visible = (users.data ?? []).filter(u =>
+    (!status || (status === "blocked") === !!u.suspended) && (!role || u.role === role) && (!mfa || factor(u) === mfa) &&
+    [u.username, u.email].some(field => (field ?? "").toLowerCase().includes(needle))
+  ).sort((a,b) => sort === "name" ? a.username.localeCompare(b.username)
+    : (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * (sort === "new" ? -1 : 1));
+  return (
+    <>
+      <div className="card">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <h2 className="text-sm font-semibold text-ink">{t("set.users")}</h2>
+          <button className="btn-outline" onClick={() => setCreating(true)}>
+            <Plus size={15} /> {t("set.addUser")}
+          </button>
+        </div>
+        <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-5">
+          <input className="input" type="search" aria-label="Search users" placeholder="Username or email" value={query} onChange={e => setQuery(e.target.value)} />
+          <select className="input" aria-label="Role" value={role} onChange={e => setRole(e.target.value)}>
+            <option value="">All roles</option><option value="admin">Admin</option><option value="user">User</option>
+          </select>
+          <select className="input" aria-label="Second factor" value={mfa} onChange={e => setMfa(e.target.value)}>
+            <option value="">All 2FA methods</option><option>TOTP</option><option>Email</option><option value="None">No 2FA</option>
+          </select>
+          <select className="input" aria-label="Account status" value={status} onChange={e => setStatus(e.target.value)}>
+            <option value="">All accounts</option><option value="active">Active</option><option value="blocked">Suspended</option>
+          </select>
+          <select className="input" aria-label="Sort users" value={sort} onChange={e => setSort(e.target.value)}>
+            <option value="name">Username A–Z</option><option value="new">Newest first</option><option value="old">Oldest first</option>
+          </select>
+        </div>
+        {users.isError ? <div role="alert" className="p-4 text-danger">Could not load users.</div> : users.isLoading ? (
+          <div className="flex justify-center py-10 text-ink-faint"><Spinner /></div>
+        ) : visible.length ? (
+          <div className="divide-y divide-border">
+            {visible.map((u) => (
+              <div key={u.id} className="flex flex-wrap items-center gap-2 px-4 py-3 sm:gap-3">
+                {u.role === "admin" ? (
+                  <Shield size={17} className="text-accent" />
+                ) : (
+                  <UserIcon size={17} className="text-ink-faint" />
+                )}
+                <div className="min-w-0 flex-1 basis-36">
+                  {isDemo() ? u.username : <button className="block max-w-full truncate text-sm font-semibold text-accent hover:underline" onClick={() => setSelected(u.id)}>{u.username}</button>}
+                  <div className="truncate text-xs text-ink-faint">
+                    {u.email || t("common.noEmail")} · {accountSource(u)}
                   </div>
-                ))}
+                  <div className="text-xs text-ink-faint">
+                    Created {fmtRelative(u.createdAt, lang)} · Last login {u.lastLogin ? fmtRelative(u.lastLogin, lang) : "unknown"}
+                  </div>
+                </div>
+                <span className={u.suspended ? "chip text-danger" : "chip text-ink-dim"}>{u.suspended ? "Suspended" : u.mustChange ? "Password change required" : "Active"}</span>
+                <span className={factor(u) === "None" ? "chip text-ink-faint" : "chip text-success"}>{factor(u) === "None" ? "No 2FA" : factor(u)}</span>
+                <span className="chip capitalize">{u.role}</span>
+                {(u.twoFactorEnabled || u.emailOtpEnabled) && u.id !== user?.id && <Reset2FA id={u.id} name={u.username} />}
+                {!isDemo() && u.id !== user?.id && <ForgetUserBrowsers id={u.id} name={u.username} />}
+                {u.id !== user?.id && <DeleteUser id={u.id} name={u.username} />}
               </div>
-            ) : (
-              <div className="p-6">
-                <EmptyState icon={<UserIcon size={24} />} title={t("set.noUsers")} />
-              </div>
-            )}
+            ))}
+          </div>
+        ) : (
+          <div className="p-6">
+            <EmptyState icon={<UserIcon size={24} />} title={users.data?.length ? "No matching users" : t("set.noUsers")} />
           </div>
         )}
-      </Page>
+      </div>
+      {account && <AccountDetails key={account.id} account={account} onClose={() => setSelected("")} />}
       {creating && <CreateUser onClose={() => setCreating(false)} />}
     </>
   );
@@ -932,7 +998,6 @@ function SecretAccessLogCard() {
 
 function TwoFactorCard() {
   const { t } = usePrefs();
-  const confirm = useConfirm();
   const { user, refresh, require2FA } = useAuth();
   const toast = useToast();
   const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string; qrDataUri?: string } | null>(null);
@@ -962,17 +1027,7 @@ function TwoFactorCard() {
       </div>
       <div className="space-y-3 p-4">
         {!isDemo() && <>
-          {user?.role === "admin" && <Toggle label="Require two-factor authentication for all users" checked={require2FA}
-            onChange={(next) => {
-              if (busy) return;
-              run(async () => {
-                if (!next && !await confirm("Allow users without a second factor to sign in with their primary credentials alone?")) return;
-                await api.setFactorPolicy(next);
-                await refresh();
-              });
-            }} />}
           <p className="text-xs text-ink-dim">{require2FA ? "Two-factor authentication is required." : "Enrolled accounts still require a second factor."} Trusted browsers skip the code for up to 30 days.</p>
-          <button className="btn-outline" disabled={busy} onClick={() => run(() => api.forgetBrowsers(), "Browser trust revoked")}>Forget all trusted browsers</button>
         </>}
         {enabled && !setup ? (
           <>
@@ -1136,7 +1191,7 @@ function Reset2FA({ id, name }: { id: string; name: string }) {
     <button
       className="btn-ghost p-1.5"
       title={t("set.2faReset")}
-      onClick={() => confirm({ title: t("set.2faReset"), body: t("set.2faResetBody").replace("{user}", name) }).then((ok) => ok && reset.mutate())}
+      onClick={() => confirm({ title: t("set.2faReset"), confirmLabel: "Reset 2FA", body: t("set.2faResetBody").replace("{user}", name) }).then((ok) => ok && reset.mutate())}
     >
       <ShieldOff size={15} />
     </button>
@@ -1316,4 +1371,72 @@ function CreateTokenDialog({ onClose }: { onClose: () => void }) {
       )}
     </Modal>
   );
+}
+
+function ForgetUserBrowsers({ id, name }: { id: string; name: string }) {
+  const confirm = useConfirm();
+  const toast = useToast();
+  const revoke = useMutation({
+    mutationFn: () => api.forgetUserBrowsers(id),
+    onSuccess: () => toast.success("Browser trust revoked"),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const title = "Forget trusted browsers for " + name;
+  return <button className="btn-ghost p-1.5" title={title} aria-label={title} disabled={revoke.isPending}
+    onClick={async () => {
+      if (await confirm({ title, confirmLabel: "Forget browsers", body: "All linked sessions will end. The authenticator stays active." })) revoke.mutate();
+    }}><MonitorOff size={16} /></button>;
+}
+
+function Devices() {
+  const { user, refresh } = useAuth();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const devices = useQuery({ queryKey: ["login-devices", user?.id], queryFn: api.loginDevices, gcTime: 0 });
+  const revoke = useMutation({
+    mutationFn: (device: LoginDevice | null) => device ? api.revokeDevice(device) : api.forgetBrowsers(),
+    onSuccess: async () => {
+      await refresh();
+      if (devices.isFetched) await devices.refetch();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const remove = async (device: LoginDevice | null) => {
+    const session = device?.kind === "session";
+    if (await confirm({
+      title: session ? "End session?" : device ? "Forget this browser?" : "Forget all trusted browsers?",
+      confirmLabel: session ? "End session" : device ? "Forget browser" : "Forget all browsers",
+      body: session ? "This signs the session out. Browser trust is unchanged."
+        : "Linked sessions will end, including your own if linked. The next sign-in requires a second factor.",
+    })) revoke.mutate(device);
+  };
+  if (devices.isLoading) return <Spinner />;
+  if (devices.isError) return <p role="alert" className="mb-4 text-danger">Could not load sessions and browsers.</p>;
+  const date = (value: string) => new Date(value).toLocaleString();
+  return <section className="card mb-4 divide-y divide-border">
+    {(["browser", "session"] as const).map(kind => {
+      const rows = devices.data?.filter(d => d.kind === kind) ?? [];
+      return <div key={kind} className="p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-ink">{kind === "browser" ? "Trusted browsers" : "Active sessions"} ({rows.length})</h2>
+          {kind === "browser" && rows.length > 0 && <button className="btn-outline" disabled={revoke.isPending}
+            onClick={() => remove(null)}>Forget all trusted browsers</button>}
+        </div>
+        {!rows.length && <p className="text-xs text-ink-dim">No trusted browsers.</p>}
+        {rows.map(d => <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 text-sm text-ink">{d.device || "Unknown browser"}
+              {d.current && <span className="chip text-success">Current</span>}
+            </div>
+            <p className="text-xs text-ink-dim">{kind === "browser" ? "Trusted" : "Started"} {date(d.created)} · Expires {date(d.expires)}</p>
+            <p className="break-all text-xs text-ink-faint">{d.lastLogin && "Last login " + date(d.lastLogin) + " · "}Connection IP {d.peer || "unknown"}</p>
+          </div>
+          <button className="btn-outline" disabled={revoke.isPending} onClick={() => remove(d)}>
+            {kind === "browser" ? "Forget" : "End session"}
+          </button>
+        </div>)}
+      </div>;
+    })}
+    <p className="p-4 text-xs text-ink-faint">The connection IP may belong to a proxy. Sessions created before browser tracking must be ended separately.</p>
+  </section>;
 }

@@ -11,21 +11,59 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
-Choose **Roethof** (default) or **Classic** under **Settings → Preferences → Theme**.
+### Account and administration
+
+The [v0.5.0 milestone](https://github.com/rroethof/ansible-ui/milestone/1)
+covers account management and browser trust.
+**My account** keeps the existing `/settings` URL. Administrators
+can open **Administration → Users** at `/admin` to search by username or
+email, filter by role, status and second factor, and sort by name or creation date.
+
+Select a username to review project roles, token metadata, recent activity and
+the most recent sign-in recorded since upgrading. Local accounts support email
+and role edits. Email used for verification is locked. Directory profiles and
+roles remain externally managed. Administrators cannot modify their own access.
+
+Choose **Suspend** in the account details and confirm with **Suspend** to preserve their history and deny new sign-ins across providers.
+Suspension and forced password changes invalidate sessions, browser trust and
+API tokens. Reactivation does not restore tokens. Other profile edits end sessions
+and browser trust. Existing connections are checked on their next authenticated
+request. Removing a directory account does not prevent automatic provisioning.
+
+A required password change applies to local users who know their current password.
+After sign-in and any second factor, only password change and logout are available.
+Choose a different password (12–72 bytes) and sign in again. Account details and
+changes require a browser session. The static demo does not perform these actions.
+
+Choose **Roethof** (default) or **Classic** under **My account → Preferences → Theme**.
 Appearance follows your system unless you choose Light or Dark. The sidebar
 toggle saves a manual override. Select System to follow your device again.
 Preferences stay in this browser, including an existing light or dark choice.
 
-Open **Settings → System information** to check the release version. The
+Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.4.1** lets you change authenticator apps while keeping two-factor authentication enabled.
-See the [release notes](CHANGELOG.md#041---2026-12-16) and
+Version **0.5.0** adds account administration, browser trust and session management.
+See the [release notes](CHANGELOG.md#050---2026-12-16) and
 [image rebuild instructions](#build-container-images).
+
+### Sessions and trusted browsers
+
+In **My account**, review active sessions and trusted browsers. **End session**
+signs out one session and leaves browser trust intact. **Forget** removes trust
+and ends all sessions linked to that browser. **Forget all trusted browsers**
+does this for the entire account. Administrators can use the monitor icon in
+**Administration → Users** to forget another user's browsers without resetting
+their authenticator.
+
+Browser and OS labels are estimates. The connection IP is the direct peer and
+may identify a reverse proxy. Last login records use of browser trust, not
+background requests. Older records may lack metadata. End sessions created
+before tracking separately. Revocation applies on the next authenticated request.
 
 ### Change authenticator apps
 
-In **Settings → Change authenticator**, enter a fresh code from your current app.
+In **My account → Change authenticator**, enter a fresh code from your current app.
 Scan the QR code in the new app and confirm with its code within ten minutes.
 Cancel or let the request expire to keep the current app. Confirmation signs you
 out on every device and clears browser trust. Sign in using the next code from
@@ -38,10 +76,10 @@ Local, LDAP and single sign-on users without a second factor scan a QR code with
 authenticator at their next login. Existing authenticator and email codes still work.
 Complete verification within ten minutes (five attempts per challenge). Keep a second
 administrator available to reset a lost factor. Only administrators can switch off the
-requirement in Settings. Enrolled users still need their second factor afterwards.
+requirement under **Administration → Authentication & roles**. Enrolled users still need their second factor afterwards.
 
 After a valid code, you can trust a private browser for 30 days. Signing out keeps
-that choice. Use Settings to forget all trusted browsers. Set `COOKIE_SECURE=true`
+that choice. Use **My account** to forget all trusted browsers. Set `COOKIE_SECURE=true`
 behind HTTPS. Automation can continue to use API tokens. Factor management requires
 a browser session.
 
@@ -50,6 +88,9 @@ the same project, timing and active state. One-time dates use your local time.
 The standalone Hosts page was removed. Inventory selection and run limits remain.
 
 ## Working with playbooks
+
+The repository picker uses a generic Git fork icon for repositories from
+any provider. Check the empty repository view when updating Lucide icons.
 
 - Connect a Git repository or work with files in a project.
 - Save the playbook, inventory, credentials and run options as a template.
@@ -154,6 +195,11 @@ and store the encryption key separately.
 
 ## Build container images
 
+Build from source with Go 1.26 or newer. The containers build with Go 1.27
+and Node 26. The API runs on Alpine 3.25. Keep the runner on Python 3.12
+while using ansible-core 2.20 and review its [controller support matrix](https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html)
+before changing Python.
+
 Rebuild both images from the updated source and recreate the API and runner
 containers. Keep the existing database, data directory and `APP_SECRET`.
 The API image embeds the web bundle. Rebuilding it picks up frontend updates
@@ -227,6 +273,11 @@ network requirements and troubleshooting.
 - [Report a security issue](SECURITY.md)
 
 ## Repository automation
+
+Grouped Dependabot proposals target `develop`. Review Go, web, image and
+Actions updates separately. Test xterm with its add-ons and CodeMirror with
+its language packages. Transfer approved changes to a documented maintenance
+commit and link the original proposals before closing them.
 
 To check the versions used for authentication and CSS processing, run the
 following commands from the repository root after installing the frontend

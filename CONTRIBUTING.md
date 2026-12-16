@@ -61,7 +61,11 @@ project that has requirements and keep the run page open during installation.
 
 ### Go and frontend builds
 
-Use Go 1.25 or newer on Linux. Run the checks for the layers you touched.
+Set `AUI_TEST_DATABASE_URL` to a disposable PostgreSQL database to run
+the account lifecycle tests. They create and remove an isolated schema.
+Run `go test -count=1 ./internal/store` to exercise concurrent admin updates.
+
+Use Go 1.26 or newer on Linux. Run the checks for the layers you touched.
 The web build runs TypeScript before Vite.
 
 ```bash

@@ -26,7 +26,7 @@ func (s *Store) TokenUser(ctx context.Context, tokenHash string) (*model.User, s
 	err := s.pool.QueryRow(ctx, `
 		SELECT u.id, u.username, u.email, u.role, u.created_at, t.id
 		FROM api_tokens t JOIN users u ON u.id = t.user_id
-		WHERE t.token_hash = $1 AND (t.expires_at IS NULL OR t.expires_at > now())`, tokenHash).
+		WHERE NOT u.suspended AND NOT u.must_change AND t.token_hash = $1 AND (t.expires_at IS NULL OR t.expires_at > now())`, tokenHash).
 		Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.CreatedAt, &tokenID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", ErrNotFound
