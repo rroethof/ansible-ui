@@ -2,13 +2,11 @@ package api
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"net/http"
 	"strings"
-	"time"
 
 	"golang.org/x/crypto/bcrypt"
 
@@ -38,7 +36,7 @@ func isPublicPath(method, path string) bool {
 		return method == http.MethodGet
 	case "/api/auth/saml/acs":
 		return method == http.MethodPost // IdP POSTs the SAMLResponse here
-	case "/api/auth/setup", "/api/auth/login":
+	case "/api/auth/setup", "/api/auth/login", "/api/auth/verify":
 		return method == http.MethodPost
 	}
 	return false
@@ -75,6 +73,10 @@ func (s *Server) authGuard(next http.Handler) http.Handler {
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey, u)))
 				return
 			}
+		}
+		if strings.Contains(r.URL.Path, "/2fa/") || strings.HasSuffix(r.URL.Path, "/2fa") {
+			writeErr(w, 401, "browser session required")
+			return
 		}
 		// Bearer API token (CI / automation).
 		if tok := bearerToken(r); tok != "" {
@@ -119,12 +121,15 @@ func (s *Server) handleAuthStatus(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	var user *model.User
 	if c, cerr := r.Cookie(sessionCookie); cerr == nil && c.Value != "" {
 		user, _ = s.store.SessionUser(r.Context(), c.Value)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"needsSetup":    n == 0,
+		"pendingFactor": s.pendingFactor(r),
+		"require2FA":    s.require2FA(r.Context()),
 		"authenticated": user != nil,
 		"user":          user,
 		"providers": map[string]bool{
@@ -167,9 +172,8 @@ func (s *Server) handleSetup(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	s.issueSession(w, r, u)
 	s.recordActivity(r.Context(), u.Username, "auth.setup", u.Username, "")
-	writeJSON(w, http.StatusCreated, u)
+	s.beginLogin(w, r, u, "setup", false)
 }
 
 // handleLogin verifies credentials and starts a session.
@@ -184,45 +188,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	// 1) Local account.
 	if u, hash, err := s.store.GetUserByUsername(r.Context(), username); err == nil {
 		if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) == nil {
-			// Two-factor gate: when enabled, the password is not enough — a valid
-			// TOTP code is required before a session is issued.
-			if u.TwoFactorEnabled {
-				if in.Code == "" {
-					writeJSON(w, http.StatusOK, map[string]bool{"twoFactorRequired": true})
-					return
-				}
-				blob, _, terr := s.store.GetUserTOTP(r.Context(), u.ID)
-				secret, derr := []byte(nil), error(nil)
-				if terr == nil && len(blob) > 0 {
-					secret, derr = s.cipher.Decrypt(blob)
-				}
-				if terr != nil || derr != nil || !validateTOTP(string(secret), in.Code) {
-					writeErr(w, http.StatusUnauthorized, "incorrect 2FA code")
-					return
-				}
-			} else if u.EmailOTPEnabled {
-				// Email second factor: first POST (no code) mails a single-use code;
-				// the client re-submits username/password + code.
-				if in.Code == "" {
-					code := newOTPCode()
-					_ = s.store.SetEmailOTP(r.Context(), u.ID, hashOTP(code), time.Now().Add(10*time.Minute))
-					if err := s.sendOTPEmail(r.Context(), u.Email, code); err != nil {
-						s.log.Warn("email-otp send failed", "user", u.Username, "err", err)
-						writeErr(w, http.StatusBadGateway, "could not send the login code email")
-						return
-					}
-					writeJSON(w, http.StatusOK, map[string]bool{"emailOtpRequired": true})
-					return
-				}
-				ok, cerr := s.store.ConsumeEmailOTP(r.Context(), u.ID, hashOTP(in.Code))
-				if cerr != nil || !ok {
-					writeErr(w, http.StatusUnauthorized, "incorrect or expired login code")
-					return
-				}
-			}
-			s.issueSession(w, r, u)
-			s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, "local")
-			writeJSON(w, http.StatusOK, u)
+			s.beginLogin(w, r, u, "local", false)
 			return
 		}
 	}
@@ -231,9 +197,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	// outage never locks out a local admin — this is the local-auth fallback.
 	if s.cfg.LDAP.Enabled {
 		if u, lerr := s.authenticateLDAP(r.Context(), username, in.Password); lerr == nil {
-			s.issueSession(w, r, u)
-			s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, "ldap")
-			writeJSON(w, http.StatusOK, u)
+			s.beginLogin(w, r, u, "ldap", false)
 			return
 		} else if errors.Is(lerr, errLDAPUnavailable) {
 			// Connectivity/config failure (not a bad password) — note that local
@@ -343,19 +307,4 @@ func (s *Server) createUserWithPassword(ctx context.Context, u *model.User, pass
 		return err
 	}
 	return s.store.CreateUser(ctx, u, string(hash))
-}
-
-func (s *Server) issueSession(w http.ResponseWriter, r *http.Request, u *model.User) {
-	tok := make([]byte, 32)
-	_, _ = rand.Read(tok)
-	token := hex.EncodeToString(tok)
-	expires := time.Now().Add(time.Duration(s.cfg.SessionTTL) * time.Hour)
-	if err := s.store.CreateSession(r.Context(), token, u.ID, expires); err != nil {
-		s.log.Error("create session failed", "err", err)
-		return
-	}
-	http.SetCookie(w, &http.Cookie{
-		Name: sessionCookie, Value: token, Path: "/", Expires: expires,
-		HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: s.cfg.CookieSecure,
-	})
 }

@@ -111,9 +111,7 @@ func (s *Server) oauthCallback(w http.ResponseWriter, r *http.Request, p *oauthP
 		s.handleStoreErr(w, err)
 		return
 	}
-	s.issueSession(w, r, u)
-	s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, p.name)
-	http.Redirect(w, r, "/", http.StatusFound)
+	s.beginLogin(w, r, u, p.name, true)
 }
 
 func fetchUserInfo(ctx context.Context, p *oauthProvider, tok *oauth2.Token) (map[string]any, error) {
@@ -139,8 +137,12 @@ func str(v any) string {
 }
 
 // route handlers
-func (s *Server) handleGitHubLogin(w http.ResponseWriter, r *http.Request)    { s.oauthLogin(w, r, s.github) }
-func (s *Server) handleGitHubCallback(w http.ResponseWriter, r *http.Request) { s.oauthCallback(w, r, s.github) }
+func (s *Server) handleGitHubLogin(w http.ResponseWriter, r *http.Request) {
+	s.oauthLogin(w, r, s.github)
+}
+func (s *Server) handleGitHubCallback(w http.ResponseWriter, r *http.Request) {
+	s.oauthCallback(w, r, s.github)
+}
 func (s *Server) handleBitbucketLogin(w http.ResponseWriter, r *http.Request) {
 	s.oauthLogin(w, r, s.bitbucket)
 }

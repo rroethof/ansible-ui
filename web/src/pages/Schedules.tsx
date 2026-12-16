@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { CalendarClock, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, Pencil, Plus, Trash2 } from "lucide-react";
 import { Page, PageHeader } from "../components/PageHeader";
 import { EmptyState, ErrorText, Field, Modal, Segmented, Spinner, Toggle } from "../components/ui";
 import { useConfirm } from "../components/feedback";
@@ -62,6 +62,7 @@ export function Schedules() {
 
 function ScheduleRow({ schedule }: { schedule: Schedule }) {
   const { t, lang } = usePrefs();
+  const [editing, setEditing] = useState(false);
   const confirm = useConfirm();
   const qc = useQueryClient();
   const toggle = useMutation({
@@ -88,11 +89,17 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
         </div>
         <div className="truncate text-xs text-ink-faint">
           {schedule.templateName}
-          {schedule.active && schedule.nextRunAt ? <> · {t("sched.next")} {fmtTime(schedule.nextRunAt)}</> : <> · {schedule.once ? t("sched.statusDone") : t("sched.statusPaused")}</>}
+          {schedule.active && schedule.nextRunAt ? <> · {t("sched.next")} {fmtTime(schedule.nextRunAt)}</> : <> · {schedule.once && schedule.lastRunAt && !schedule.nextRunAt ? t("sched.statusDone") : t("sched.statusPaused")}</>}
           {schedule.lastRunAt ? <> · {t("sched.last")} {fmtRelative(schedule.lastRunAt, lang)}</> : null}
         </div>
+        {toggle.error && <ErrorText>{toggle.error.message}</ErrorText>}
       </div>
+      {editing && <ScheduleForm schedule={schedule} onClose={() => setEditing(false)} />}
+      <button className="btn-ghost p-1.5" title={t("sched.edit")} aria-label={t("sched.edit")} onClick={() => setEditing(true)}>
+        <Pencil size={15} />
+      </button>
       <button
+        disabled={toggle.isPending}
         onClick={() => toggle.mutate()}
         className={clsx("text-xs", schedule.active ? "text-success" : "text-ink-faint")}
         title={schedule.active ? t("sched.pause") : t("sched.resume")}
@@ -110,30 +117,38 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
   );
 }
 
-function ScheduleForm({ onClose }: { onClose: () => void }) {
+function localDate(iso?: string | null) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+}
+
+function ScheduleForm({ schedule, onClose }: { schedule?: Schedule; onClose: () => void }) {
   const { t } = usePrefs();
   const qc = useQueryClient();
   const templates = useQuery({ queryKey: ["templates"], queryFn: () => api.listTemplates() });
   const workflows = useQuery({ queryKey: ["allWorkflows"], queryFn: api.listAllWorkflows });
-  const [target, setTarget] = useState<"template" | "workflow">("template");
-  const [templateId, setTemplateId] = useState("");
-  const [workflowId, setWorkflowId] = useState("");
-  const [name, setName] = useState("");
-  const [mode, setMode] = useState<"cron" | "once">("cron");
-  const [cron, setCron] = useState("0 2 * * *");
-  const [runAt, setRunAt] = useState("");
-  const [active, setActive] = useState(true);
+  const [target, setTarget] = useState<"template" | "workflow">(schedule?.workflowId ? "workflow" : "template");
+  const [templateId, setTemplateId] = useState(schedule?.templateId ?? "");
+  const [workflowId, setWorkflowId] = useState(schedule?.workflowId ?? "");
+  const [name, setName] = useState(schedule?.name ?? "");
+  const [mode, setMode] = useState<"cron" | "once">(schedule?.once ? "once" : "cron");
+  const [cron, setCron] = useState(schedule?.cron || "0 2 * * *");
+  const [runAt, setRunAt] = useState(schedule?.once ? localDate(schedule.nextRunAt) : "");
+  const [active, setActive] = useState(schedule?.active ?? true);
   const [error, setError] = useState("");
 
   const targetIds = target === "workflow" ? { workflowId } : { templateId };
   const targetSet = target === "workflow" ? !!workflowId : !!templateId;
   const create = useMutation({
     mutationFn: () => {
-      if (mode === "once") {
-        if (!runAt) throw new Error(t("sched.pickDate"));
-        return api.createSchedule({ ...targetIds, name, once: true, runAt: new Date(runAt).toISOString(), active });
-      }
-      return api.createSchedule({ ...targetIds, name, cron, active });
+      if (mode === "once" && !runAt) throw new Error(t("sched.pickDate"));
+      const time = mode === "once"
+        ? { once: true, runAt: schedule?.once && localDate(schedule.nextRunAt) === runAt
+            ? schedule.nextRunAt! : new Date(runAt).toISOString() }
+        : { once: false, cron };
+      const data = { ...targetIds, name, active, ...time };
+      return schedule ? api.updateSchedule(schedule.id, data) : api.createSchedule(data);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["schedules"] });
@@ -146,13 +161,13 @@ function ScheduleForm({ onClose }: { onClose: () => void }) {
     <Modal
       open
       onClose={onClose}
-      title={t("sched.new")}
+      title={t(schedule ? "sched.edit" : "sched.new")}
       subtitle={t("sched.cronHelp")}
       footer={
         <>
           <button className="btn-outline" onClick={onClose}>{t("common.cancel")}</button>
           <button className="btn-primary" onClick={() => { setError(""); create.mutate(); }} disabled={!targetSet || (mode === "cron" ? !cron : !runAt) || create.isPending}>
-            {create.isPending ? <Spinner /> : null} {t("common.create")}
+            {create.isPending ? <Spinner /> : null} {t(schedule ? "common.save" : "common.create")}
           </button>
         </>
       }
@@ -172,7 +187,7 @@ function ScheduleForm({ onClose }: { onClose: () => void }) {
               value={templateId}
               onChange={setTemplateId}
               placeholder={t("sched.selectTemplate")}
-              options={(templates.data ?? []).map((tpl) => ({ label: tpl.name, value: tpl.id }))}
+              options={(templates.data ?? []).filter(item => !schedule?.projectId || item.projectId === schedule.projectId).map((tpl) => ({ label: tpl.name, value: tpl.id }))}
             />
           </Field>
         ) : (
@@ -181,7 +196,7 @@ function ScheduleForm({ onClose }: { onClose: () => void }) {
               value={workflowId}
               onChange={setWorkflowId}
               placeholder={t("sched.selectWorkflow")}
-              options={(workflows.data ?? []).map((wf) => ({ label: wf.name, value: wf.id }))}
+              options={(workflows.data ?? []).filter(item => !schedule?.projectId || item.projectId === schedule.projectId).map((wf) => ({ label: wf.name, value: wf.id }))}
             />
           </Field>
         )}
@@ -211,7 +226,7 @@ function ScheduleForm({ onClose }: { onClose: () => void }) {
           </>
         ) : (
           <Field label={t("sched.runAt")} hint={t("sched.runAtHint")}>
-            <input className="input" type="datetime-local" value={runAt} onChange={(e) => setRunAt(e.target.value)} />
+            <input className="input" type="datetime-local" step="1" value={runAt} onChange={(e) => setRunAt(e.target.value)} />
           </Field>
         )}
         <Toggle checked={active} onChange={setActive} label={t("common.active")} />

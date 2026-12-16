@@ -7,6 +7,7 @@ import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { StatusBadge } from "../components/StatusBadge";
 import { api, type NotifyType } from "../lib/api";
+import { isDemo } from "../lib/demo";
 import { useAuth } from "../lib/auth";
 import { usePrefs } from "../lib/prefs";
 import { fmtRelative } from "../lib/format";
@@ -98,7 +99,7 @@ export function Settings() {
                     </div>
                     {u.twoFactorEnabled && <span className="chip text-success">2FA</span>}
                     <span className="chip capitalize">{u.role}</span>
-                    {u.twoFactorEnabled && u.id !== user?.id && <Reset2FA id={u.id} name={u.username} />}
+                    {(u.twoFactorEnabled || u.emailOtpEnabled) && u.id !== user?.id && <Reset2FA id={u.id} name={u.username} />}
                     {u.id !== user?.id && <DeleteUser id={u.id} name={u.username} />}
                   </div>
                 ))}
@@ -931,7 +932,8 @@ function SecretAccessLogCard() {
 
 function TwoFactorCard() {
   const { t } = usePrefs();
-  const { user, refresh } = useAuth();
+  const confirm = useConfirm();
+  const { user, refresh, require2FA } = useAuth();
   const toast = useToast();
   const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string; qrDataUri?: string } | null>(null);
   const [code, setCode] = useState("");
@@ -958,10 +960,23 @@ function TwoFactorCard() {
         <p className="text-xs text-ink-faint">{t("set.2faHint")}</p>
       </div>
       <div className="space-y-3 p-4">
+        {!isDemo() && <>
+          {user?.role === "admin" && <Toggle label="Require two-factor authentication for all users" checked={require2FA}
+            onChange={(next) => {
+              if (busy) return;
+              run(async () => {
+                if (!next && !await confirm("Allow users without a second factor to sign in with their primary credentials alone?")) return;
+                await api.setFactorPolicy(next);
+                await refresh();
+              });
+            }} />}
+          <p className="text-xs text-ink-dim">{require2FA ? "Two-factor authentication is required." : "Enrolled accounts still require a second factor."} Trusted browsers skip the code for up to 30 days.</p>
+          <button className="btn-outline" disabled={busy} onClick={() => run(() => api.forgetBrowsers(), "Browser trust revoked")}>Forget all trusted browsers</button>
+        </>}
         {enabled ? (
           <>
             <div className="flex items-center gap-1.5 text-sm text-success"><Shield size={16} /> {t("set.2faEnabled")}</div>
-            <div className="flex flex-wrap items-end gap-2">
+            {!require2FA && (<div className="flex flex-wrap items-end gap-2">
               <Field label={t("set.2faCode")}>
                 <input className="input w-36 text-center font-mono tracking-[0.3em]" value={code} onChange={(e) => onCode(e.target.value)} placeholder="000000" inputMode="numeric" />
               </Field>
@@ -969,7 +984,7 @@ function TwoFactorCard() {
                 onClick={() => run(async () => { await api.twoFactorDisable(code); setCode(""); await refresh(); }, t("set.2faOff"))}>
                 {t("set.2faDisable")}
               </button>
-            </div>
+            </div>)}
           </>
         ) : setup ? (
           <>
@@ -1003,7 +1018,7 @@ function TwoFactorCard() {
           <div className="mb-1 text-sm text-ink">{t("set.emailOtp")}</div>
           <p className="mb-2 text-xs text-ink-faint">{t("set.emailOtpHint")}</p>
           {user?.emailOtpEnabled ? (
-            <button className="btn-outline text-danger" disabled={busy}
+            <button className="btn-outline text-danger" disabled={busy || (require2FA && !enabled)}
               onClick={() => run(async () => { await api.disableEmailOTP(); await refresh(); }, t("set.emailOtpOff"))}>
               {t("set.emailOtpDisable")}
             </button>

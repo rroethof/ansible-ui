@@ -11,6 +11,8 @@ interface Providers {
 }
 
 interface AuthCtx {
+  pendingFactor: AuthStatus["pendingFactor"];
+  require2FA: boolean;
   user: User | null;
   needsSetup: boolean;
   loading: boolean;
@@ -22,7 +24,7 @@ interface AuthCtx {
 }
 
 const Ctx = createContext<AuthCtx>({
-  user: null,
+  user: null, pendingFactor: null, require2FA: true,
   needsSetup: false,
   loading: true,
   providers: { local: true, ldap: false, oidc: false },
@@ -35,6 +37,8 @@ const Ctx = createContext<AuthCtx>({
 export const useAuth = () => useContext(Ctx);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [pendingFactor, setPending] = useState<AuthStatus["pendingFactor"]>(null);
+  const [require2FA, setRequired] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -46,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const s: AuthStatus = await api.authStatus();
       setNeedsSetup(s.needsSetup);
+      setPending(s.pendingFactor);
+      setRequired(s.require2FA ?? false);
       setUser(s.user);
       if (s.providers) setProviders(s.providers);
       setOidcAutoLogin(!!s.oidcAutoLogin);
@@ -65,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh]);
 
   return (
-    <Ctx.Provider value={{ user, needsSetup, loading, providers, oidcAutoLogin, docsEnabled, refresh, setUser }}>
+    <Ctx.Provider value={{ user, pendingFactor, require2FA, needsSetup, loading, providers, oidcAutoLogin, docsEnabled, refresh, setUser }}>
       {children}
     </Ctx.Provider>
   );

@@ -39,9 +39,9 @@ func nilIfEmpty(s string) any {
 // UpdateSchedule updates editable fields.
 func (s *Store) UpdateSchedule(ctx context.Context, sc *model.Schedule) error {
 	ct, err := s.pool.Exec(ctx, `
-		UPDATE schedules SET name=$2, cron=$3, once=$4, active=$5, next_run_at=$6, updated_at=now()
+		UPDATE schedules SET name=$2, cron=$3, once=$4, active=$5, next_run_at=$6, template_id=$7, workflow_id=$8, updated_at=now()
 		WHERE id=$1`,
-		sc.ID, sc.Name, sc.Cron, sc.Once, sc.Active, sc.NextRunAt)
+		sc.ID, sc.Name, sc.Cron, sc.Once, sc.Active, sc.NextRunAt, nilIfEmpty(sc.TemplateID), nilIfEmpty(sc.WorkflowID))
 	if err != nil {
 		return err
 	}

@@ -4,6 +4,15 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-16
+
+### Changed
+
+- Require two-factor sign-in by default, including LDAP and SSO. Existing browser sessions expire on upgrade. Only admins can relax this policy.
+- Offer 30 days of browser trust after verification and a control to revoke it.
+- Edit recurring and one-time schedules in place, including the target and active state.
+- Remove the standalone Hosts page while keeping inventory and limit selection.
+
 ## 0.3.1 - 2026-12-16
 
 ### Changed
