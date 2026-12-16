@@ -17,8 +17,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Settings → System information** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.2.3** adds direct links to the live demo and releases above.
-See the [release notes](CHANGELOG.md#023---2026-12-15) and
+Version **0.3.0** introduces the Roethof and Classic themes.
+See the [release notes](CHANGELOG.md#030---2026-12-16) and
 [image rebuild instructions](#build-container-images).
 
 ## Working with playbooks
