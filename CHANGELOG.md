@@ -4,6 +4,13 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Dependencies
+
+- Migrate to lucide-react 1.91.0 and replace the removed GitHub brand icon in the empty repository view.
+- Update OAuth2, OIDC, SAML and PTY. Raise the Go minimum to 1.26.
+- Upgrade CodeMirror and xterm 6 with matching fit, web link and WebGL add-ons.
+- Build with Go 1.27 and Node 26, run the API on Alpine 3.25 and group weekly dependency proposals.
+
 ## 0.4.1 - 2026-12-16
 
 ### Added

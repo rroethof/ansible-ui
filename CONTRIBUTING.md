@@ -61,7 +61,7 @@ project that has requirements and keep the run page open during installation.
 
 ### Go and frontend builds
 
-Use Go 1.25 or newer on Linux. Run the checks for the layers you touched.
+Use Go 1.26 or newer on Linux. Run the checks for the layers you touched.
 The web build runs TypeScript before Vite.
 
 ```bash

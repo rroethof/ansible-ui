@@ -3,20 +3,44 @@ updates:
   - package-ecosystem: gomod
     directory: /
     target-branch: develop
+    groups:
+      go-modules:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     schedule:
       interval: weekly
   - package-ecosystem: npm
     directory: /web
     target-branch: develop
+    groups:
+      terminal:
+        patterns: ["@xterm/*"]
+      editor:
+        patterns: ["@codemirror/*"]
+      web:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     schedule:
       interval: weekly
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     schedule:
       interval: weekly
   - package-ecosystem: docker
     directory: /deploy
     target-branch: develop
+    groups:
+      images:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    # ansible-core 2.20 supports Python 3.12 through 3.14 on the controller.
+    ignore:
+      - dependency-name: "python"
+        versions: [">=3.15"]
     schedule:
       interval: weekly
