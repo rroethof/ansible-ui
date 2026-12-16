@@ -19,9 +19,17 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Settings → System information** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.4.0** adds schedule editing and requires two-factor authentication by default.
-See the [release notes](CHANGELOG.md#040---2026-12-16) and
+Version **0.4.1** lets you change authenticator apps while keeping two-factor authentication enabled.
+See the [release notes](CHANGELOG.md#041---2026-12-16) and
 [image rebuild instructions](#build-container-images).
+
+### Change authenticator apps
+
+In **Settings → Change authenticator**, enter a fresh code from your current app.
+Scan the QR code in the new app and confirm with its code within ten minutes.
+Cancel or let the request expire to keep the current app. Confirmation signs you
+out on every device and clears browser trust. Sign in using the next code from
+the new app. If you lost access, ask another administrator to reset your factor.
 
 ### Upgrading to 0.4.0
 

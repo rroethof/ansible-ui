@@ -64,7 +64,8 @@ export function Login() {
         </div>
 
         <form onSubmit={submit} className="card space-y-4 p-6">
-          {!pendingFactor && <>\n          <Field label={t("common.username")}>
+          {!pendingFactor && <>
+          <Field label={t("common.username")}>
             <input
               className="input"
               value={username}

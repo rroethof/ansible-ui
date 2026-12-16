@@ -491,6 +491,11 @@ CREATE TABLE IF NOT EXISTS login_challenges (
  attempts int NOT NULL DEFAULT 0, expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_challenges_expiry ON login_challenges(expires_at);
+CREATE TABLE IF NOT EXISTS factor_changes (
+ user_id text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ attempts int NOT NULL, expires_at timestamptz NOT NULL,
+ session_hash text, pending bytea, version bigint
+);
 CREATE TABLE IF NOT EXISTS trusted_browsers (
  token_hash text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  version bigint NOT NULL, expires_at timestamptz NOT NULL

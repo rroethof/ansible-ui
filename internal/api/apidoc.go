@@ -124,6 +124,7 @@ var apiCatalog = []EndpointDoc{
 	{Method: "POST", Path: "/api/auth/login", Group: "Auth", Summary: "Start sign-in. If setup or login returns twoFactorRequired, check pendingFactor on /api/auth/status and submit /api/auth/verify with the same cookies.",
 		Request: `{"username":"admin","password":"secret123"}`, Response: `{"twoFactorRequired":true,"method":"totp"}`},
 	{Method: "POST", Path: "/api/auth/verify", Group: "Auth", Summary: "Complete sign-in and optionally trust this browser for 30 days", Request: `{"code":"123456","remember":false}`},
+	{Method: "POST", Path: "/api/auth/2fa/change", Group: "Auth", Auth: true, Summary: "Replace authenticator in the same browser session. Send action start with current code, then confirm with new code, or cancel.", Request: `{"action":"start","code":"123456"}`},
 	{Method: "POST", Path: "/api/auth/2fa/forget", Group: "Auth", Auth: true, Summary: "Forget all trusted browsers"},
 	{Method: "PUT", Path: "/api/settings/2fa", Group: "Auth", Auth: true, Summary: "Set two-factor requirement (admin)", Request: `{"required":true}`},
 	{Method: "POST", Path: "/api/auth/logout", Group: "Auth", Auth: true, Summary: "Log out (clears the session)", Response: `{"ok":true}`},
