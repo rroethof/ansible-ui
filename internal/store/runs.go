@@ -224,6 +224,10 @@ func (s *Store) ListRuns(ctx context.Context, f RunFilter) ([]*model.Run, error)
 		}
 		where += clause + "$" + itoa(len(args))
 	}
+	if ids := VisibleIDs(ctx); ids != nil {
+		add("r.project_id=ANY(", ids)
+		where += "::text[])"
+	}
 	if f.ProjectID != "" {
 		add("r.project_id=", f.ProjectID)
 	}
@@ -253,7 +257,7 @@ func (s *Store) ListRuns(ctx context.Context, f RunFilter) ([]*model.Run, error)
 
 // CountRunsByStatus returns a status → count map across all runs.
 func (s *Store) CountRunsByStatus(ctx context.Context) (map[string]int, error) {
-	rows, err := s.pool.Query(ctx, `SELECT status, count(*) FROM runs GROUP BY status`)
+	rows, err := s.pool.Query(ctx, `SELECT status, count(*) FROM runs WHERE ($1::text[] IS NULL OR project_id=ANY($1)) GROUP BY status`, VisibleIDs(ctx))
 	if err != nil {
 		return nil, err
 	}

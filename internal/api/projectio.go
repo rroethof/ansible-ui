@@ -155,6 +155,7 @@ func (s *Server) handleImportProject(w http.ResponseWriter, r *http.Request) {
 	// afterwards for a git-backed one).
 	p.SourceType = "local"
 	p.Path = "projects/" + slug
+	p.Creator = currentUser(r).ID
 	if err := s.store.CreateProject(ctx, p); err != nil {
 		writeErr(w, http.StatusConflict, "create project (name may already exist): "+err.Error())
 		return

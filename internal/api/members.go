@@ -1,66 +1,29 @@
 package api
 
 import (
+	"github.com/rroethof/ansible-ui/internal/store"
 	"net/http"
 
 	"github.com/rroethof/ansible-ui/internal/model"
 )
 
-// effectiveProjectRole resolves a user's effective role in a project:
-// global admins are project admins; a project with no members is unrestricted
-// (treated as admin); otherwise the member role, defaulting to viewer.
-func (s *Server) effectiveProjectRole(r *http.Request, projectID string, u *model.User) string {
+func (s *Server) grant(r *http.Request, id string, u *model.User) store.Grant {
 	if u == nil {
-		return ""
+		return store.Grant{}
 	}
 	if u.Role == model.RoleAdmin {
-		return model.ProjectRoleAdmin
+		return store.ResolveGrant(true, "", "", "", nil)
 	}
-	if role, _ := s.store.GetProjectRole(r.Context(), projectID, u.ID); role != "" {
-		return role
+	a := store.AccessFor(r.Context())
+	if a == nil {
+		a, _ = s.store.Grants(r.Context(), u.ID)
 	}
-	if n, _ := s.store.ProjectMemberCount(r.Context(), projectID); n == 0 {
-		return model.ProjectRoleAdmin // unrestricted project — backward compatible
-	}
-	return model.ProjectRoleViewer
+	return a[id]
 }
-
-// projectCaps resolves the set of capabilities the user holds in a project.
-// Global admins and members of an unrestricted (memberless) project hold every
-// capability; a built-in role expands to its fixed cap set; a custom-role id
-// expands to that role's declared permissions.
-func (s *Server) projectCaps(r *http.Request, projectID string, u *model.User) map[string]bool {
+func (s *Server) projectCaps(r *http.Request, id string, u *model.User) map[string]bool {
 	caps := map[string]bool{}
-	if u == nil {
-		return caps
-	}
-	grantAll := func() map[string]bool {
-		for _, c := range model.AllCaps {
-			caps[c] = true
-		}
-		return caps
-	}
-	if u.Role == model.RoleAdmin {
-		return grantAll()
-	}
-	role, _ := s.store.GetProjectRole(r.Context(), projectID, u.ID)
-	if role == "" {
-		if n, _ := s.store.ProjectMemberCount(r.Context(), projectID); n == 0 {
-			return grantAll() // unrestricted project — backward compatible
-		}
-		role = model.ProjectRoleViewer
-	}
-	if bc := model.BuiltinRoleCaps(role); bc != nil {
-		for _, c := range bc {
-			caps[c] = true
-		}
-		return caps
-	}
-	// A custom role, referenced by id.
-	if cr, err := s.store.GetCustomRole(r.Context(), role); err == nil {
-		for _, c := range cr.Permissions {
-			caps[c] = true
-		}
+	for _, c := range s.grant(r, id, u).Caps {
+		caps[c] = true
 	}
 	return caps
 }

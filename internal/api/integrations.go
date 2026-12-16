@@ -34,7 +34,7 @@ func (s *Server) handleListIntegrations(w http.ResponseWriter, r *http.Request) 
 	for _, in := range ins {
 		hydrateIntegration(in)
 	}
-	writeJSON(w, http.StatusOK, ins)
+	writeJSON(w, http.StatusOK, visible(r, ins, func(x *model.Integration) string { return x.ProjectID }))
 }
 
 func (s *Server) handleCreateIntegration(w http.ResponseWriter, r *http.Request) {
@@ -52,16 +52,24 @@ func (s *Server) handleCreateIntegration(w http.ResponseWriter, r *http.Request)
 		writeErr(w, http.StatusBadRequest, "invalid body: "+err.Error())
 		return
 	}
-	if in.TemplateID == "" && in.WorkflowID == "" {
+	if (in.TemplateID == "") == (in.WorkflowID == "") {
 		writeErr(w, http.StatusBadRequest, "templateId or workflowId is required")
 		return
 	}
 	if in.WorkflowID != "" {
-		if _, err := s.store.GetWorkflow(r.Context(), in.WorkflowID); err != nil {
+		if wf, err := s.store.GetWorkflow(r.Context(), in.WorkflowID); err == nil {
+			if !s.requireProjectCap(w, r, wf.ProjectID, model.CapEdit) || !s.validateCrossProjectSteps(w, r, wf.ProjectID, wf.Steps) {
+				return
+			}
+		} else {
 			writeErr(w, http.StatusBadRequest, "workflow not found")
 			return
 		}
-	} else if _, err := s.store.GetTemplate(r.Context(), in.TemplateID); err != nil {
+	} else if t, err := s.store.GetTemplate(r.Context(), in.TemplateID); err == nil {
+		if !s.requireProjectCap(w, r, t.ProjectID, model.CapEdit) {
+			return
+		}
+	} else {
 		writeErr(w, http.StatusBadRequest, "template not found")
 		return
 	}

@@ -17,7 +17,7 @@ func (s *Server) handleListEnvironments(w http.ResponseWriter, r *http.Request) 
 	for _, e := range envs {
 		s.hydrateEnvForClient(e)
 	}
-	writeJSON(w, http.StatusOK, envs)
+	writeJSON(w, http.StatusOK, visible(r, envs, func(x *model.Environment) string { return nullableID(x.ProjectID) }))
 }
 
 func (s *Server) handleGetEnvironment(w http.ResponseWriter, r *http.Request) {
@@ -55,6 +55,9 @@ func (s *Server) handleCreateEnvironment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	e.SecretsBlob = blob
+	if pid := nullableID(e.ProjectID); pid != "" && !s.requireProjectCap(w, r, pid, model.CapEdit) {
+		return
+	}
 	if err := s.store.CreateEnvironment(r.Context(), &e); err != nil {
 		s.handleStoreErr(w, err)
 		return

@@ -87,6 +87,53 @@ Use the pencil on **Schedules** to change the name, template or workflow within
 the same project, timing and active state. One-time dates use your local time.
 The standalone Hosts page was removed. Inventory selection and run limits remain.
 
+## Project access and LDAP
+
+Open **Projects → Members** to see your effective permissions. New projects
+start Private and the creator gets a local administrator role. Global administrators
+can change visibility and configure LDAP project roles. Project managers can
+assign built-in or custom roles to individual users.
+
+| Visibility | Default for other signed-in users |
+| --- | --- |
+| Private | No project access |
+| Internal | Viewer |
+| Open | Project administrator, including managing members |
+
+On upgrade, projects with local members become Internal. Those without members
+become Open. **Review access** marks migrated projects until a global administrator
+saves the visibility. Removing the last local assignment never changes this setting.
+Review the default before removing a role. In an Open project removing a viewer
+assignment can give that user project administrator rights.
+
+Global administrators always have full access. Next come local project roles,
+the first matching LDAP rule and finally the visibility default. Roles do not
+stack. Viewer grants read access. Editor adds run and edit. Project administrator
+adds management. Custom roles use only their configured capabilities. Include
+`view` for users who need to browse the project.
+
+### Configure directory grants
+
+1. Configure the LDAP service account and search filter. Use LDAPS or StartTLS.
+   Verify the group attribute in **Administration → Authentication & roles**.
+   The default is `memberOf`. Existing global login rules are separate.
+2. In the project's Members tab, add an exact group value such as
+   `CN=Operations,OU=Groups,DC=example,DC=org`. Matching ignores case.
+   Order matters. Only groups returned by the directory are considered.
+3. Choose **Preview sync**. Check matched groups, local overrides, current
+   and proposed grants, conflicts and the effective capabilities. Historical
+   external accounts without a recorded LDAP login must sign in through LDAP
+   before appearing. The preview does not provision new directory users.
+4. Choose **Save rules and sync**. The server repeats the lookup and rejects
+   changed previews. A failed or ambiguous lookup cancels the entire operation.
+   An absent entry or no matching group removes the mapped grant. Removing all
+   rules and syncing clears mapped access without a directory lookup.
+5. Subsequent LDAP authentication refreshes that user's project grants.
+   For an immediate group change, preview and sync again. There is no background
+   polling. Role changes apply to new requests. Already running jobs and existing
+   streams are not terminated. Shared resources and global administrators remain
+   shared across projects. Use separate infrastructure for untrusted tenants.
+
 ## Monitoring and logging
 
 Open **Administration → Monitoring & Logging** to check runner availability,
@@ -102,7 +149,7 @@ and `LOG_HTTP_DESTINATIONS` on the API. See the [setup guide](docs/MONITORING.md
 ## Security and audit
 
 Open **Administration → Security** at `/admin/security` to review active accounts
-without MFA, known logins older than 90 days, projects without members and
+without MFA, known logins older than 90 days, Open projects and
 tokens expiring within 30 days. An unknown login date does not prove inactivity.
 
 Administrators can adjust session duration (1–720 hours), browser trust

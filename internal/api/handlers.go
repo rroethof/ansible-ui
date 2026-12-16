@@ -21,7 +21,7 @@ func (s *Server) handleListProjects(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, ps)
+	writeJSON(w, http.StatusOK, visible(r, ps, func(x *model.Project) string { return x.ID }))
 }
 
 func (s *Server) handleGetProject(w http.ResponseWriter, r *http.Request) {
@@ -32,7 +32,9 @@ func (s *Server) handleGetProject(w http.ResponseWriter, r *http.Request) {
 	}
 	p.Playbooks = s.listPlaybooks(s.projectDir(p))
 	p.InventoryFiles = s.listInventoryFiles(s.projectDir(p))
-	p.MyRole = s.effectiveProjectRole(r, p.ID, currentUser(r))
+	g := s.grant(r, p.ID, currentUser(r))
+	p.MyRole = g.Role
+	p.Caps = g.Caps
 	if p.RepositoryID != nil {
 		if repo, rerr := s.store.GetRepository(r.Context(), *p.RepositoryID); rerr == nil {
 			p.RepositoryName = repo.Name
@@ -75,7 +77,11 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 
 	if in.RepositoryID != "" {
 		// Repo-backed: files come from the git checkout — no local dir.
-		if _, err := s.store.GetRepository(r.Context(), in.RepositoryID); err != nil {
+		if repo, err := s.store.GetRepository(r.Context(), in.RepositoryID); err == nil {
+			if pid := nullableID(repo.ProjectID); pid != "" && !s.requireProjectCap(w, r, pid, model.CapEdit) {
+				return
+			}
+		} else {
 			writeErr(w, http.StatusBadRequest, "repository not found")
 			return
 		}
@@ -105,6 +111,7 @@ func (s *Server) handleCreateProject(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	p.Creator = currentUser(r).ID
 	if err := s.store.CreateProject(r.Context(), p); err != nil {
 		writeErr(w, http.StatusConflict, "create project (slug taken?): "+err.Error())
 		return
@@ -222,6 +229,9 @@ func (s *Server) handleCreateInventory(w http.ResponseWriter, r *http.Request) {
 		Provider: in.Provider, CredentialID: in.CredentialID, Region: in.Region, RunnerTag: strings.TrimSpace(in.RunnerTag),
 		ConnCredentialIDs: in.ConnCredentialIDs,
 	}
+	if !s.checkLinks(w, r, nil, "", append([]string{nullableID(inv.CredentialID)}, inv.ConnCredentialIDs...)) {
+		return
+	}
 	if err := s.store.CreateInventory(r.Context(), inv); err != nil {
 		s.handleStoreErr(w, err)
 		return
@@ -286,6 +296,9 @@ func (s *Server) handleUpdateInventory(w http.ResponseWriter, r *http.Request) {
 	if in.ConnCredentialIDs != nil {
 		inv.ConnCredentialIDs = *in.ConnCredentialIDs
 	}
+	if !s.checkLinks(w, r, nil, "", append([]string{nullableID(inv.CredentialID)}, inv.ConnCredentialIDs...)) {
+		return
+	}
 	if err := s.store.UpdateInventory(r.Context(), inv); err != nil {
 		s.handleStoreErr(w, err)
 		return
@@ -319,7 +332,7 @@ func (s *Server) handleProjectTemplates(w http.ResponseWriter, r *http.Request) 
 		s.handleStoreErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, ts)
+	writeJSON(w, http.StatusOK, visible(r, ts, func(x *model.Template) string { return x.ProjectID }))
 }
 
 func (s *Server) handleListTemplates(w http.ResponseWriter, r *http.Request) {
@@ -350,7 +363,7 @@ func (s *Server) handleListTemplates(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	writeJSON(w, http.StatusOK, ts)
+	writeJSON(w, http.StatusOK, visible(r, ts, func(x *model.Template) string { return x.ProjectID }))
 }
 
 func (s *Server) handleReorderTemplates(w http.ResponseWriter, r *http.Request) {
@@ -419,6 +432,9 @@ func (s *Server) handleCreateTemplate(w http.ResponseWriter, r *http.Request) {
 	if t.ExtraVars == nil {
 		t.ExtraVars = map[string]any{}
 	}
+	if !s.checkTemplateLinks(w, r, &t) {
+		return
+	}
 	if err := s.store.CreateTemplate(r.Context(), &t); err != nil {
 		s.handleStoreErr(w, err)
 		return
@@ -445,10 +461,12 @@ func (s *Server) handleUpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	if !s.requireProjectCap(w, r, t.ProjectID, model.CapEdit) {
 		return
 	}
+	owner := t.ProjectID
 	if err := decodeJSON(r, t); err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid body: "+err.Error())
+		writeErr(w, 400, "invalid body")
 		return
 	}
+	t.ProjectID = owner
 	t.ID = r.PathValue("id")
 	if t.ExtraVars == nil {
 		t.ExtraVars = map[string]any{}
@@ -458,6 +476,9 @@ func (s *Server) handleUpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 	if t.Type != model.TemplateTypeDeploy {
 		t.BuildTemplateID = nil
+	}
+	if !s.checkTemplateLinks(w, r, t) {
+		return
 	}
 	if err := s.store.UpdateTemplate(r.Context(), t); err != nil {
 		s.handleStoreErr(w, err)
@@ -500,6 +521,8 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	projects, _ := s.store.ListProjects(ctx)
 	templates, _ := s.store.ListTemplates(ctx, "")
+	projects = visible(r, projects, func(p *model.Project) string { return p.ID })
+	templates = visible(r, templates, func(t *model.Template) string { return t.ProjectID })
 	byStatus, _ := s.store.CountRunsByStatus(ctx)
 	recent, _ := s.store.ListRuns(ctx, store.RunFilter{Limit: 8})
 

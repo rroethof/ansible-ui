@@ -46,14 +46,18 @@ func IsScriptApp(app string) bool {
 
 // Project is a directory of Ansible content (playbooks, roles, inventories).
 type Project struct {
-	ID          string `json:"id"`
-	Slug        string `json:"slug"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Path        string `json:"path"` // relative to the data root (local projects)
-	SourceType  string `json:"sourceType"`
-	GitURL      string `json:"gitUrl,omitempty"`
-	GitBranch   string `json:"gitBranch,omitempty"`
+	Visibility  string   `json:"visibility"`
+	Review      bool     `json:"reviewAccess"`
+	Caps        []string `json:"capabilities,omitempty"`
+	Creator     string   `json:"-"`
+	ID          string   `json:"id"`
+	Slug        string   `json:"slug"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Path        string   `json:"path"` // relative to the data root (local projects)
+	SourceType  string   `json:"sourceType"`
+	GitURL      string   `json:"gitUrl,omitempty"`
+	GitBranch   string   `json:"gitBranch,omitempty"`
 	// Repo-backed projects: working dir = <repo checkout>/<subPath>.
 	RepositoryID *string   `json:"repositoryId,omitempty"`
 	SubPath      string    `json:"subPath"`
