@@ -21,6 +21,7 @@ import { Runners } from "./pages/Runners";
 import { Schedules } from "./pages/Schedules";
 import { Integrations } from "./pages/Integrations";
 import { Credentials } from "./pages/Credentials";
+import { Verify } from "./pages/Security";
 import { PasswordChange } from "./pages/AccountDetails";
 import { Administration, Settings } from "./pages/Settings";
 import { Runs } from "./pages/Runs";
@@ -54,6 +55,7 @@ function Gate() {
 
   return (
     <EventsProvider>
+      <Verify />
       <LauncherProvider>
         <Routes>
           {/* Bare full-page raw log (opened in a new tab) — no app chrome. */}

@@ -1,4 +1,4 @@
-import { Link, NavLink, Navigate, useParams } from "react-router-dom";
+import { Link, NavLink, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MonitorOff, Bell, CircleCheck, CircleX, Copy, Database, Download, ExternalLink, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
@@ -7,6 +7,7 @@ import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner, Toggle } from "
 import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { StatusBadge } from "../components/StatusBadge";
+import { Security, Recovery } from "./Security";
 import { AccountDetails, accountSource } from "./AccountDetails";
 import { api, type LoginDevice, type NotifyType } from "../lib/api";
 import { isDemo } from "../lib/demo";
@@ -39,6 +40,7 @@ export function Settings() {
         <Preferences />
 
         <TwoFactorCard />
+        {user?.twoFactorEnabled && !isDemo() && <Recovery />}
         {!isDemo() && <Devices />}
 
         <ApiTokens />
@@ -50,6 +52,7 @@ export function Settings() {
 
 const sections = {
   users: "Users",
+  security: "Security",
   access: "Authentication & roles",
   notifications: "Notifications",
   logging: "Logging",
@@ -70,6 +73,7 @@ export function Administration() {
         ))}
       </nav>
       {section === "users" && <UserDirectory />}
+      {section === "security" && <Security />}
       {section === "access" && <><FactorPolicy /><AuthMappingCard /><CustomRolesCard /></>}
       {section === "notifications" && <><NotificationsCard /><SMTPCard /><NotifyProxyCard /><NotificationLogCard /></>}
       {section === "logging" && <><SyslogCard /><SecretAccessLogCard /><RetentionCard /></>}
@@ -107,7 +111,8 @@ function UserDirectory() {
   const [role, setRole] = useState("");
   const [mfa, setMfa] = useState("");
   const [sort, setSort] = useState("name");
-  const [selected, setSelected] = useState("");
+  const [params, setParams] = useSearchParams();
+  const [selected, setSelected] = useState(params.get("account") || "");
   const account = users.data?.find(u => u.id === selected);
   const [status, setStatus] = useState("");
   const needle = query.trim().toLowerCase();
@@ -177,7 +182,7 @@ function UserDirectory() {
           </div>
         )}
       </div>
-      {account && <AccountDetails key={account.id} account={account} onClose={() => setSelected("")} />}
+      {account && <AccountDetails key={account.id} account={account} onClose={() => { setSelected(""); if (params.has("account")) setParams({}); }} />}
       {creating && <CreateUser onClose={() => setCreating(false)} />}
     </>
   );
@@ -1027,7 +1032,7 @@ function TwoFactorCard() {
       </div>
       <div className="space-y-3 p-4">
         {!isDemo() && <>
-          <p className="text-xs text-ink-dim">{require2FA ? "Two-factor authentication is required." : "Enrolled accounts still require a second factor."} Trusted browsers skip the code for up to 30 days.</p>
+          <p className="text-xs text-ink-dim">{require2FA ? "Two-factor authentication is required." : "Enrolled accounts still require a second factor."} Trusted browsers skip the sign-in code until trust expires.</p>
         </>}
         {enabled && !setup ? (
           <>

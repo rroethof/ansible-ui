@@ -19,7 +19,7 @@ type Device struct {
 }
 
 func (s *Store) Devices(ctx context.Context, user, session, trust string) ([]Device, error) {
-	rows, err := s.pool.Query(ctx, `SELECT b.public_id::text,'browser',b.device,b.peer,b.expires_at-interval '720 hours',b.expires_at,b.last_login,b.token_hash=$3
+	rows, err := s.pool.Query(ctx, `SELECT b.public_id::text,'browser',b.device,b.peer,COALESCE(b.trusted_at,b.expires_at-interval '720 hours'),b.expires_at,b.last_login,b.token_hash=$3
  FROM trusted_browsers b JOIN users u ON u.id=b.user_id
  WHERE b.user_id=$1 AND b.version=u.factor_version AND b.expires_at>now()
  UNION ALL

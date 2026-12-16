@@ -123,7 +123,7 @@ export interface Repository {
 }
 
 export interface AuthStatus {
-  pendingFactor?: { method: "totp" | "email" | "setup"; secret?: string; qrDataUri?: string } | null;
+  pendingFactor?: { method: "totp" | "email" | "setup"; trustDays?: string; secret?: string; qrDataUri?: string } | null;
   require2FA?: boolean;
   needsSetup: boolean;
   authenticated: boolean;
@@ -270,7 +270,17 @@ export interface Integration {
   projectId?: string;
 }
 
+export interface Policy { sessionHours: number; trustDays: number; attempts: number }
+export interface Finding { id: string; name: string; date?: string }
+export interface Overview {
+  findings: { active: number; unknown: number } & Record<"missing" | "stale" | "open" | "tokens", Finding[] | null>;
+  policy: Policy;
+}
+
 export interface Activity {
+  result?: string;
+  correlationId?: string;
+  projectId?: string;
   id: string;
   actor: string;
   action: string;
@@ -735,7 +745,10 @@ export function currentProjectId(): string {
   }
 }
 
-async function http<T>(method: string, path: string, body?: unknown): Promise<T> {
+export type Verification = (done: (success: boolean) => void) => void;
+export const protection: { verify?: Verification } = {};
+
+async function http<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const proj = currentProjectId();
@@ -746,6 +759,11 @@ async function http<T>(method: string, path: string, body?: unknown): Promise<T>
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
+  if (res.status === 428 && retry && protection.verify) {
+    const ok = await new Promise<boolean>(protection.verify);
+    if (!ok) throw new Error("Verification cancelled");
+    return http<T>(method, path, body, false);
+  }
   if (res.status === 401 && !path.startsWith("/api/auth/")) {
     window.dispatchEvent(new Event("auth:unauthorized"));
   }
@@ -959,7 +977,12 @@ export const api = {
   deleteIntegration: (id: string) => http<void>("DELETE", `/api/integrations/${id}`),
 
   // activity feed
-  listActivity: (limit = 100) => http<Activity[]>("GET", `/api/activity?limit=${limit}`),
+  listActivity: (limit = 100, filters = "") => http<Activity[]>("GET", `/api/activity?limit=${limit}&${filters}`),
+  overview: () => http<Overview>("GET", "/api/settings/security"),
+  savePolicy: (policy: Policy) => http<void>("PUT", "/api/settings/security", policy),
+  confirmAction: (code: string, send = false) => http<void>("POST", "/api/auth/2fa/confirm", { code, send }),
+  codeCount: () => http<{remaining: number}>("GET", "/api/auth/2fa/recovery"),
+  replaceCodes: (generate: boolean) => http<{codes: string[]}>(generate ? "POST" : "DELETE", "/api/auth/2fa/recovery", {}),
 
   // applications (execution backends)
   listApplications: () => http<Application[]>("GET", "/api/applications"),

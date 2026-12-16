@@ -13,55 +13,63 @@ func (s *Store) AddActivity(ctx context.Context, a *model.Activity) error {
 	if a.ID == "" {
 		a.ID = NewID("act")
 	}
+	sanitizeEvent(a)
+	if a.Result == "" {
+		a.Result = "success"
+	}
 	return s.pool.QueryRow(ctx, `
-		INSERT INTO activity (id, actor, action, target, detail)
-		VALUES ($1,$2,$3,$4,$5) RETURNING created_at`,
-		a.ID, a.Actor, a.Action, a.Target, a.Detail).Scan(&a.CreatedAt)
+		INSERT INTO activity (id, actor, action, target, detail,result,correlation_id,project_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING created_at`,
+		a.ID, a.Actor, a.Action, a.Target, a.Detail, a.Result, a.Correlation, a.Project).Scan(&a.CreatedAt)
 }
 
-// ListActivity returns the most recent activity events.
-func (s *Store) ListActivity(ctx context.Context, limit int) ([]*model.Activity, error) {
-	if limit <= 0 || limit > 500 {
-		limit = 100
-	}
-	rows, err := s.pool.Query(ctx, `
-		SELECT id, actor, action, target, detail, created_at
-		FROM activity ORDER BY created_at DESC LIMIT $1`, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []*model.Activity
-	for rows.Next() {
-		var a model.Activity
-		if err := rows.Scan(&a.ID, &a.Actor, &a.Action, &a.Target, &a.Detail, &a.CreatedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, &a)
-	}
-	return out, rows.Err()
+type ActivityFilter struct {
+	Actor, Project, Action, Result, Search, Category string
+	From, Until                                      *time.Time
 }
 
-// StreamActivity calls fn for every audit event (oldest first) — used by the CSV
-// export so the whole history can be written without buffering it all in memory.
-func (s *Store) StreamActivity(ctx context.Context, fn func(*model.Activity) error) error {
-	rows, err := s.pool.Query(ctx, `
-		SELECT id, actor, action, target, detail, created_at
-		FROM activity ORDER BY created_at`)
+// A zero limit streams the full filtered export.
+func (s *Store) FilterActivity(ctx context.Context, f ActivityFilter, limit int, fn func(*model.Activity) error) error {
+	rows, err := s.pool.Query(ctx, `SELECT id,actor,action,target,detail,created_at,result,correlation_id,project_id
+ FROM activity WHERE ($1='' OR actor=$1) AND ($2='' OR project_id=$2)
+ AND ($3='' OR action=$3) AND ($4='' OR result=$4)
+ AND ($5::timestamptz IS NULL OR created_at>=$5) AND ($6::timestamptz IS NULL OR created_at<$6)
+ AND ($7='' OR strpos(lower(actor||' '||CASE WHEN action IN ('syslog.updated','smtp.updated','token.created','token.revoked') THEN actor ELSE target END||' '||action||' '||correlation_id),lower($7))>0)
+ AND ($8='' OR split_part(action,'.',1)=$8)
+ ORDER BY created_at DESC LIMIT NULLIF($9,0)`, f.Actor, f.Project, f.Action, f.Result, f.From, f.Until, f.Search, f.Category, limit)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var a model.Activity
-		if err := rows.Scan(&a.ID, &a.Actor, &a.Action, &a.Target, &a.Detail, &a.CreatedAt); err != nil {
+		if err := rows.Scan(&a.ID, &a.Actor, &a.Action, &a.Target, &a.Detail, &a.CreatedAt, &a.Result, &a.Correlation, &a.Project); err != nil {
 			return err
 		}
+		sanitizeEvent(&a)
 		if err := fn(&a); err != nil {
 			return err
 		}
 	}
 	return rows.Err()
+}
+func (s *Store) StreamActivity(ctx context.Context, fn func(*model.Activity) error) error {
+	return s.FilterActivity(ctx, ActivityFilter{}, 0, fn)
+}
+
+// Only explicitly safe summaries survive storage and reads of older rows.
+func sanitizeEvent(a *model.Activity) {
+	switch a.Action {
+	case "auth.login", "auth.2faPolicy", "user.updated", "user.created", "member.set", "settings.security", "auth.trustRevoked":
+	default:
+		a.Detail = ""
+	}
+	if a.Action == "syslog.updated" || a.Action == "smtp.updated" || a.Action == "token.created" || a.Action == "token.revoked" {
+		a.Target = a.Actor
+	}
+	if a.Correlation == "" {
+		a.Correlation = a.ID
+	}
 }
 
 // DeleteActivityOlderThan removes audit events created before now-days. days > 0.
