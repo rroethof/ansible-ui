@@ -1,0 +1,259 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+  - uuid: 296a11a2a6644866b4f77da674d5fc41
+    name: Templates/Applications
+  templates:
+  - uuid: 4a5ae428bbc04387917e1f0772f7c25f
+    template: Ansible UI by HTTP
+    name: Ansible UI by HTTP
+    groups:
+    - name: Templates/Applications
+    items:
+    - uuid: 808cadc2a096416786582aa51e906acf
+      name: Control plane snapshot
+      type: HTTP_AGENT
+      key: aui.snapshot
+      delay: 1m
+      history: '0'
+      value_type: TEXT
+      trends: '0'
+      url: '{$AUI.URL}/metrics/zabbix'
+      headers:
+      - name: Authorization
+        value: Bearer {$AUI.TOKEN}
+      verify_peer: 'YES'
+      verify_host: 'YES'
+      follow_redirects: 'NO'
+      triggers:
+      - uuid: 625cf6b6fa3d4d2eb18b84729bebb2fa
+        name: Ansible UI is not reporting
+        expression: nodata(/Ansible UI by HTTP/aui.snapshot,{$AUI.NODATA})=1
+        priority: HIGH
+    - uuid: 698b44d1019147fc98e7f3a34f95ef68
+      type: DEPENDENT
+      name: Version
+      key: aui.version
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.version
+      value_type: CHAR
+      trends: '0'
+      triggers:
+      - uuid: 86fb0af0b0d14c1a8abea1b530e8139b
+        name: Version outside expected range
+        expression: change(/Ansible UI by HTTP/aui.version)<>0
+        priority: INFO
+    - uuid: c46fd143e3ed469b92a84e97bb99e8ed
+      type: DEPENDENT
+      name: Database available
+      key: aui.database
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.database
+      triggers:
+      - uuid: 70696f6c2e654e1b9996fecfbbb5df2f
+        name: Database available outside expected range
+        expression: last(/Ansible UI by HTTP/aui.database)=0
+        priority: HIGH
+    - uuid: e325106c0ee447b894cd145c455b2f8a
+      type: DEPENDENT
+      name: Online runners
+      key: aui.online
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.online
+      triggers:
+      - uuid: e05f635d771b45268e202ba18945db24
+        name: Online runners outside expected range
+        expression: max(/Ansible UI by HTTP/aui.online,3m)=0
+        priority: HIGH
+    - uuid: fe867bdf3b864389ad1156bbbdbcff9a
+      type: DEPENDENT
+      name: Queued runs
+      key: aui.queue
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.queue
+    - uuid: 650b1931a2094643ae33f08bc96a0aa5
+      type: DEPENDENT
+      name: Oldest queued run
+      key: aui.queueAge
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.queueAge
+      value_type: FLOAT
+      units: s
+      triggers:
+      - uuid: ec33cd8109504eafb201509f3ec16e46
+        name: Oldest queued run outside expected range
+        expression: last(/Ansible UI by HTTP/aui.queueAge)>{$AUI.QUEUE.SEC}
+        priority: WARNING
+    - uuid: 4a87dd0a006641dc99421754ebb39852
+      type: DEPENDENT
+      name: Mean duration in the last hour
+      key: aui.meanDuration
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.meanDuration
+      value_type: FLOAT
+      units: s
+    - uuid: 1edd15842b574ff7b69400507f30de4a
+      type: DEPENDENT
+      name: Failures in the last hour
+      key: aui.failedHour
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.failedHour
+      triggers:
+      - uuid: 9249a5e1f9d3489898382e8488d04b9d
+        name: Failures in the last hour outside expected range
+        expression: last(/Ansible UI by HTTP/aui.failedHour)>={$AUI.FAILURES}
+        priority: WARNING
+    - uuid: 9badd5534f6d44419365a5dcfe5a7bd0
+      type: DEPENDENT
+      name: Overdue schedules
+      key: aui.overdue
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.overdue
+      triggers:
+      - uuid: 734716afba314ff8b10d5613d61c5af3
+        name: Overdue schedules outside expected range
+        expression: last(/Ansible UI by HTTP/aui.overdue)>0
+        priority: WARNING
+    - uuid: d82a4d86b4944316a1844f408910145c
+      type: DEPENDENT
+      name: Local delivery failures
+      key: aui.deliveryFailures
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.deliveryFailures
+      triggers:
+      - uuid: 90c30717005b4daba03586673f21c81f
+        name: Local delivery failures outside expected range
+        expression: change(/Ansible UI by HTTP/aui.deliveryFailures)>0
+        priority: WARNING
+    discovery_rules:
+    - uuid: 2187014908404c3b97647406bbfca98a
+      name: Runner discovery
+      type: DEPENDENT
+      key: aui.runners.discovery
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.runners
+      lld_macro_paths:
+      - lld_macro: '{#ID}'
+        path: $.id
+      - lld_macro: '{#NAME}'
+        path: $.name
+      item_prototypes:
+      - uuid: 662779f0abf14ab9b99331e40d511867
+        type: DEPENDENT
+        name: Runner {#NAME} · Online
+        key: aui.runner.online[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].online.first()
+        trigger_prototypes:
+        - uuid: 8b6d6e2d6df44899bb5a1e4ffdeb9ce8
+          name: Runner {#NAME} · Online outside expected range
+          expression: max(/Ansible UI by HTTP/aui.runner.online[{#ID}],3m)=0
+          priority: WARNING
+      - uuid: 60743e29970f41cb8f4ce21dd24e0883
+        type: DEPENDENT
+        name: Runner {#NAME} · Running jobs
+        key: aui.runner.load[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].load.first()
+      - uuid: 7de8ad472fde46899b3fe57481d94c97
+        type: DEPENDENT
+        name: Runner {#NAME} · Slots (0 unlimited)
+        key: aui.runner.capacity[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].capacity.first()
+      - uuid: ce357e30e68a4df1bbadc12f22409cfd
+        type: DEPENDENT
+        name: Runner {#NAME} · Capacity used
+        key: aui.runner.percent[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].percent.first()
+        value_type: FLOAT
+        units: '%'
+        trigger_prototypes:
+        - uuid: f5a4a75077394b65ab2c1c4f46191648
+          name: Runner {#NAME} · Capacity used outside expected range
+          expression: min(/Ansible UI by HTTP/aui.runner.percent[{#ID}],5m)>{$AUI.CAPACITY}
+          priority: WARNING
+    macros:
+    - macro: '{$AUI.URL}'
+      value: https://ansible.example.org
+    - macro: '{$AUI.QUEUE.SEC}'
+      value: '300'
+    - macro: '{$AUI.FAILURES}'
+      value: '3'
+    - macro: '{$AUI.CAPACITY}'
+      value: '90'
+    - macro: '{$AUI.NODATA}'
+      value: 5m
+    - macro: '{$AUI.TOKEN}'
+      type: SECRET_TEXT

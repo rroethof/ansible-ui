@@ -783,7 +783,32 @@ async function http<T>(method: string, path: string, body?: unknown, retry = tru
   return (await res.text()) as unknown as T;
 }
 
+export type MonitorConfig = {
+ mode: "off" | "stdout" | "syslog";
+ groups: string[];
+ zabbix: boolean;
+ disablePrometheus: boolean;
+};
+export type MonitoringState = {
+ config: MonitorConfig;
+ tokenSet: boolean;
+ prometheus: number;
+ zabbix: number;
+ attempt: number;
+ written: number;
+ failed: number;
+ syslog: number;
+ snapshot: {
+   database: number; online: number; queue: number; queueAge: number;
+   failedHour: number; overdue: number; deliveryFailures: number;
+   runners: {id:string; name:string; online:number; load:number; capacity:number}[];
+ };
+};
+
 export const api = {
+  monitoring: () => http<MonitoringState>("GET", "/api/settings/monitoring"),
+  saveMonitoring: (config: MonitorConfig) => http<MonitoringState>("PUT", "/api/settings/monitoring", config),
+  testMonitoring: (kind: string) => http<MonitoringState>("POST", "/api/settings/monitoring/test", {kind}),
   stats: () => http<DashboardStats>("GET", "/api/stats"),
 
   // auth

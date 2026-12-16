@@ -79,6 +79,11 @@ func (s *Server) handleSetDocs(w http.ResponseWriter, r *http.Request) {
 var apiCatalog = []EndpointDoc{
 	// ---- Meta / health ----
 	{Method: "GET", Path: "/api/health", Group: "Meta", Summary: "Liveness probe", Response: `{"status":"ok","service":"api"}`},
+	{Method: "GET", Path: "/readyz", Group: "Meta", Summary: "Database readiness probe (503 when unavailable)"},
+	{Method: "GET", Path: "/metrics/zabbix", Group: "Meta", Summary: "Zabbix snapshot with registered runners. Requires METRICS_TOKEN and opt-in."},
+	{Method: "GET", Path: "/api/settings/monitoring", Group: "Meta", Admin: true, Auth: true, Summary: "Monitoring configuration and local delivery status"},
+	{Method: "PUT", Path: "/api/settings/monitoring", Group: "Meta", Admin: true, Auth: true, Summary: "Set Prometheus, Zabbix and Wazuh options"},
+	{Method: "POST", Path: "/api/settings/monitoring/test", Group: "Meta", Admin: true, Auth: true, Summary: "Test snapshot, syslog or wazuh output"},
 	{Method: "GET", Path: "/metrics", Group: "Meta", Summary: "Prometheus metrics (runs by status, active/queued/awaiting, runners + load). Public unless METRICS_TOKEN is set (then Bearer)."},
 	{Method: "POST", Path: "/api/mcp", Group: "Meta", Auth: true, Summary: "Model Context Protocol (MCP) server for AI agents — JSON-RPC 2.0 (initialize / tools/list / tools/call). Tools: list_projects, list_templates, run_template, get_run, list_runs. Auth via session or Bearer API token; tools act as that user (project capabilities enforced).", Request: `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_template","arguments":{"templateId":"tpl_…"}}}`},
 	{Method: "GET", Path: "/api/insights", Group: "Meta", Auth: true, Summary: "Run analytics over a recent window: per-day counts by outcome, success rate, avg duration + dispatch wait.",

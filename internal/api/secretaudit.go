@@ -16,6 +16,7 @@ func (s *Server) recordSecretAccess(ctx context.Context, actor, action, credID, 
 	if actor == "" {
 		actor = s.actor(ctx)
 	}
+	s.emitAudit(&model.Activity{Action: "secret.access", Actor: actor, Result: "recorded"})
 	l := &model.SecretAccessLog{
 		Actor: actor, Action: action, CredentialID: credID, CredentialName: credName, Detail: detail,
 	}

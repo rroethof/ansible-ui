@@ -168,6 +168,7 @@ func (s *Server) advanceFrom(ctx context.Context, wr *model.WorkflowRun, from in
 // afterRunTerminal is the single run-terminal hook (wired to manager.onTerminal):
 // advance any workflow this run belongs to, then forward the event to syslog.
 func (s *Server) afterRunTerminal(run *model.Run, status string) {
+	s.emitAudit(&model.Activity{Action: "run." + status, Actor: run.TriggeredBy, Result: status, Correlation: run.ID, Project: run.ProjectID})
 	s.advanceWorkflow(run, status)
 	s.forwardSyslog(run, status)
 	s.forwardHTTPLog(run, status)

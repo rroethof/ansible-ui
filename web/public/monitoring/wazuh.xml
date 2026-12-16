@@ -1,0 +1,115 @@
+<group name="ansible_ui,">
+  <rule id="110600" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^ansible-ui$</field>
+    <description>Ansible UI event $(event)</description>
+  </rule>
+  <rule id="110601" level="3">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]login$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Successful login ($(actor))</description>
+  </rule>
+  <rule id="110602" level="5">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]login$</field>
+    <field name="result">^failure$</field>
+    <description>Ansible UI - Failed login ($(actor))</description>
+  </rule>
+  <rule id="110603" level="10">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]login$</field>
+    <field name="result">^throttled$</field>
+    <description>Ansible UI - Login rate limit reached ($(actor))</description>
+  </rule>
+  <rule id="110604" level="8">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]2faReset$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Administrator reset a second factor ($(actor))</description>
+  </rule>
+  <rule id="110605" level="12">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]policyDisabled$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Mandatory two-factor authentication disabled ($(actor))</description>
+  </rule>
+  <rule id="110606" level="10">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^user[.]adminGranted$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Administrator role granted ($(actor))</description>
+  </rule>
+  <rule id="110607" level="5">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^token[.]created$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - API token created ($(actor))</description>
+  </rule>
+  <rule id="110608" level="6">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^secret[.]access$</field>
+    <field name="result">^recorded$</field>
+    <description>Ansible UI - Secret access recorded ($(actor))</description>
+  </rule>
+  <rule id="110609" level="5">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^run[.]failed$</field>
+    <field name="result">^failed$</field>
+    <description>Ansible UI - Playbook failed ($(actor))</description>
+  </rule>
+  <rule id="110610" level="10">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^settings[.]security$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Security policy changed ($(actor))</description>
+  </rule>
+  <rule id="110611" level="3">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^monitor[.]test$</field>
+    <field name="result">^test$</field>
+    <description>Ansible UI - Monitoring test ($(actor))</description>
+  </rule>
+  <rule id="110612" level="7">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^member[.]set$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Project membership changed ($(actor))</description>
+  </rule>
+  <rule id="110613" level="7">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]verify$</field>
+    <field name="result">^failure$</field>
+    <description>Ansible UI - Second factor failed ($(actor))</description>
+  </rule>
+  <rule id="110614" level="8">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]recoveryUsed$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Recovery code used ($(actor))</description>
+  </rule>
+  <rule id="110615" level="8">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^run[.]secretsRevealed$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Run secrets revealed ($(actor))</description>
+  </rule>
+  <rule id="110616" level="7">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^member[.]removed$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Project member removed ($(actor))</description>
+  </rule>
+  <rule id="110617" level="10">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]verify$</field>
+    <field name="result">^throttled$</field>
+    <description>Ansible UI - Second factor rate limit reached ($(actor))</description>
+  </rule>
+  <rule id="110618" level="8">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^auth[.]2faDisabled$</field>
+    <field name="result">^success$</field>
+    <description>Ansible UI - Second factor disabled ($(actor))</description>
+  </rule>
+</group>
