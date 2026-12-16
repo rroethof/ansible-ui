@@ -92,7 +92,10 @@ The standalone Hosts page was removed. Inventory selection and run limits remain
 Open **Administration → Monitoring & Logging** to check runner availability,
 queue age and recent delivery errors. Download the [Zabbix 7.0 template](web/public/monitoring/zabbix.yaml),
 [Wazuh rules](web/public/monitoring/wazuh.xml) and Prometheus examples there.
-Zabbix and Wazuh are opt-in. Set `METRICS_TOKEN` to protect both metrics endpoints.
+Zabbix and Wazuh are opt-in. Both metrics endpoints now require `METRICS_TOKEN`.
+Download the [runs](web/public/monitoring/grafana-runs.json) and
+[runners](web/public/monitoring/grafana-runners.json) dashboards for Grafana.
+The Diagnostics panel highlights rejected requests, missing scrapes and offline runners.
 Before upgrading existing log exporters, configure `SYSLOG_DESTINATIONS`
 and `LOG_HTTP_DESTINATIONS` on the API. See the [setup guide](docs/MONITORING.md).
 

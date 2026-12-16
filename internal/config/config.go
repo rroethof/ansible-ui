@@ -13,7 +13,7 @@ type Config struct {
 	RunnerURL    string // base ws/http URL of the built-in runner service
 	RunnerHTTP   string // base http URL of the runner service (git sync)
 	RunnerToken  string // shared secret runners present to register/heartbeat (empty = open)
-	MetricsToken string // optional bearer for GET /metrics (empty = open, network-restricted)
+	MetricsToken string // required for metrics access (empty denies all)
 	DataDir      string // root for project working directories
 	SeedDemo     bool   // seed the embedded demo project on first boot
 	AppSecret    string // key for encrypting secrets at rest

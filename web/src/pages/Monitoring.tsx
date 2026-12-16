@@ -35,6 +35,17 @@ export function Monitoring() {
   if (!data) return <Spinner />;
   const c = draft ?? data.config;
   const h = data.snapshot;
+  const issues: string[] = [];
+  const now = Math.floor(Date.now() / 1000);
+  if (!data.tokenSet) issues.push("Set METRICS_TOKEN on the API. Both metrics endpoints reject requests until it is configured.");
+  if (data.denied > Math.max(data.prometheus, data.zabbix)) issues.push("A scrape was rejected. Verify the bearer token and that your proxy forwards Authorization.");
+  if (data.tokenSet && !data.config.disablePrometheus && now - data.prometheus > 300)
+    issues.push(data.prometheus ? "No Prometheus scrape in five minutes. Check the target and scrape interval." : "No Prometheus scrape since startup. Check the ansible-ui job under Prometheus Targets.");
+  if (data.config.zabbix && now - data.zabbix > 300) issues.push("No recent Zabbix poll. Check the host URL and secret token macro.");
+  if (data.failed > Math.max(data.written, data.syslog)) issues.push("A delivery failed. Check destination allowlists, collector availability and protocol. Send a test after fixing the configuration.");
+  if (!h.database) issues.push("Database unavailable. Check /readyz before interpreting runner counts.");
+  else if (!h.runners.length) issues.push("No runners registered. Check runner registration and API connectivity.");
+  else if (h.online < h.runners.length) issues.push("Offline runners · " + h.runners.filter(r => !r.online).map(r => r.name || r.id).join(", "));
   const change = (patch: Partial<MonitorConfig>) => setDraft({ ...c, ...patch });
   const test = (kind: string, label: string) => <button className="btn-outline" disabled={action.isPending || !!draft} onClick={() => action.mutate(kind)}>{label}</button>;
   return <section className="card mb-4 space-y-5 p-4 text-sm">
@@ -54,6 +65,11 @@ export function Monitoring() {
           <div className="text-xs text-ink-dim">{label}</div><div className="mt-1 font-semibold tabular-nums">{value}</div>
         </div>)}
     </div>
+    <div className="rounded-lg border border-border p-4">
+      <h3 className="mb-2 font-semibold">Diagnostics</h3>
+      {issues.length ? <ul className="list-disc space-y-1 pl-5 text-xs">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul> : <p className="text-xs text-ink-dim">No local warnings.</p>}
+      <p className="mt-2 text-xs text-ink-dim">Last rejected scrape · {stamp(data.denied)} · Last delivery error · {stamp(data.failed)}</p>
+    </div>
     <div className="grid gap-4 md:grid-cols-2">
       <div className="space-y-3 rounded-lg border border-border p-4">
         <Toggle checked={!c.disablePrometheus} onChange={v => change({ disablePrometheus: !v })} label="Prometheus"/>
@@ -69,7 +85,15 @@ export function Monitoring() {
         <DownloadLink file="zabbix.yaml" label="Zabbix 7.0 template"/>
       </div>
     </div>
-    <p className={data.tokenSet ? "text-xs text-ink-dim" : "text-xs text-amber-500"}>{data.tokenSet ? "Bearer token configured for both endpoints." : "Set METRICS_TOKEN on the API to enable Zabbix. Prometheus is unprotected when enabled without this token."}</p>
+    <p className={data.tokenSet ? "text-xs text-ink-dim" : "text-xs text-amber-500"}>{data.tokenSet ? "Bearer token configured for both endpoints." : "Both metrics endpoints are locked."}</p>
+    <div className="space-y-3 border-t border-border pt-4">
+      <h3 className="font-semibold">Grafana dashboards</h3>
+      <p className="text-xs text-ink-dim">Import a dashboard in Grafana and select the Prometheus source that scrapes the ansible-ui job.</p>
+      <div className="flex flex-wrap gap-4">
+        <DownloadLink file="grafana-runs.json" label="Runs and queues"/>
+        <DownloadLink file="grafana-runners.json" label="Runners and delivery"/>
+      </div>
+    </div>
     <div className="space-y-3 border-t border-border pt-4">
       <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck size={16}/>Wazuh</h3>
       <div className="flex flex-wrap gap-2">
