@@ -4,6 +4,12 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Changed
+
+- Separate My account from Administration. Keep personal preferences, two-factor setup and tokens at `/settings`.
+- Group administrative settings by purpose and add user search, role and second-factor filters, and sorting.
+- Link the roadmap to GitHub milestones and acceptance criteria through v1.0.0.
+
 ### Dependencies
 
 - Migrate to lucide-react 1.91.0 and replace the removed GitHub brand icon in the empty repository view.

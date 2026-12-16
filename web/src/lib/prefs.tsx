@@ -119,7 +119,7 @@ const dict: Record<Lang, Record<string, string>> = {
     "ins.runsPerDay": "Runs per day",
     "ins.noRuns": "No runs in this window",
     "ins.other": "Other",
-    "nav.settings": "Settings",
+    "nav.settings": "My account",
     // Activity / audit action codes → human labels (act.<noun>.<verb>).
     "act.run.launched": "Run launched",
     "act.run.success": "Run succeeded",
@@ -807,8 +807,8 @@ const dict: Record<Lang, Record<string, string>> = {
     "audit.noneHint": "Launches, changes and sign-ins will appear here.",
     "audit.system": "system",
     // Settings
-    "set.title": "Settings",
-    "set.subtitle": "Account and team management",
+    "set.title": "My account",
+    "set.subtitle": "Profile, appearance, security and API tokens",
     "set.account": "Your account",
     "set.users": "Users",
     "set.addUser": "Add user",
