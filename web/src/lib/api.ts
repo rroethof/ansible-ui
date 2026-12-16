@@ -106,6 +106,8 @@ export interface Repository {
 }
 
 export interface AuthStatus {
+  pendingFactor?: { method: "totp" | "email" | "setup"; secret?: string; qrDataUri?: string } | null;
+  require2FA?: boolean;
   needsSetup: boolean;
   authenticated: boolean;
   user: User | null;
@@ -752,8 +754,12 @@ export const api = {
   // auth
   authStatus: () => http<AuthStatus>("GET", "/api/auth/status"),
   me: () => http<User>("GET", "/api/auth/me"),
-  login: (username: string, password: string, code?: string) =>
-    http<User | { twoFactorRequired: true } | { emailOtpRequired: true }>("POST", "/api/auth/login", { username, password, code }),
+  login: (username: string, password: string) =>
+    http<User | { twoFactorRequired: true }>("POST", "/api/auth/login", { username, password }),
+  verifyLogin: (code: string, remember: boolean) => http<User>("POST", "/api/auth/verify", { code, remember }),
+  cancelLogin: () => http<void>("POST", "/api/auth/verify", { cancel: true }),
+  forgetBrowsers: () => http<void>("POST", "/api/auth/2fa/forget", {}),
+  setFactorPolicy: (required: boolean) => http<{ required: boolean }>("PUT", "/api/settings/2fa", { required }),
   logout: () => http<{ ok: boolean }>("POST", "/api/auth/logout", {}),
   twoFactorSetup: () => http<{ secret: string; otpauthUrl: string; qrDataUri?: string }>("POST", "/api/auth/2fa/setup", {}),
   twoFactorEnable: (code: string) => http<{ enabled: boolean }>("POST", "/api/auth/2fa/enable", { code }),
@@ -770,7 +776,7 @@ export const api = {
   getAuthMapping: () => http<AuthMapping>("GET", "/api/settings/auth-mapping"),
   setAuthMapping: (b: AuthMapping) => http<AuthMapping>("PUT", "/api/settings/auth-mapping", b),
   setup: (b: { username: string; email?: string; password: string }) =>
-    http<User>("POST", "/api/auth/setup", b),
+    http<User | { twoFactorRequired: true }>("POST", "/api/auth/setup", b),
   listUsers: () => http<User[]>("GET", "/api/users"),
   createUser: (b: { username: string; email?: string; password: string; role?: string }) =>
     http<User>("POST", "/api/users", b),
@@ -891,7 +897,7 @@ export const api = {
     runAt?: string;
     active?: boolean;
   }) => http<Schedule>("POST", "/api/schedules", b),
-  updateSchedule: (id: string, b: Partial<Schedule>) =>
+  updateSchedule: (id: string, b: Partial<Schedule> & { runAt?: string }) =>
     http<Schedule>("PUT", `/api/schedules/${id}`, b),
   deleteSchedule: (id: string) => http<void>("DELETE", `/api/schedules/${id}`),
 

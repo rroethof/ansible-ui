@@ -481,6 +481,21 @@ ALTER TABLE templates ADD COLUMN IF NOT EXISTS requires_approval boolean NOT NUL
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret bytea;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS two_factor_enabled boolean NOT NULL DEFAULT false;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS email_otp_enabled boolean NOT NULL DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS factor_version bigint NOT NULL DEFAULT 1;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_totp_step bigint NOT NULL DEFAULT -1;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS factor_version bigint NOT NULL DEFAULT 0;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS verified boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS login_challenges (
+ token_hash text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ version bigint NOT NULL, provider text NOT NULL, kind text NOT NULL, secret bytea,
+ attempts int NOT NULL DEFAULT 0, expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS login_challenges_expiry ON login_challenges(expires_at);
+CREATE TABLE IF NOT EXISTS trusted_browsers (
+ token_hash text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ version bigint NOT NULL, expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS trusted_browsers_expiry ON trusted_browsers(expires_at);
 -- Single-use email-OTP login codes (hashed, short-lived).
 CREATE TABLE IF NOT EXISTS email_otps (
   user_id    text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

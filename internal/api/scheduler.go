@@ -91,6 +91,7 @@ func (s *Server) leadAndSchedule(ctx context.Context, lead *store.Leadership) {
 			// Retention sweep + stale-clone GC ~hourly.
 			if tick%120 == 0 {
 				s.evaluateRetention(ctx)
+				_ = s.store.PurgeExpiredSessions(ctx)
 				s.gcStaleRepoClones(ctx)
 			}
 		}

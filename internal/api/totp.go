@@ -43,18 +43,23 @@ func totpAt(secret string, counter uint64) string {
 // validateTOTP accepts the current code plus the adjacent windows (±30s clock
 // skew). Constant-time compare.
 func validateTOTP(secret, code string) bool {
+	_, ok := matchingStep(secret, code)
+	return ok
+}
+
+func matchingStep(secret, code string) (int64, bool) {
 	code = strings.TrimSpace(code)
 	if len(code) != 6 || secret == "" {
-		return false
+		return -1, false
 	}
 	counter := uint64(time.Now().Unix()) / 30
 	for _, d := range []int64{0, -1, 1} {
 		want := totpAt(secret, uint64(int64(counter)+d))
 		if want != "" && hmac.Equal([]byte(want), []byte(code)) {
-			return true
+			return int64(counter) + d, true
 		}
 	}
-	return false
+	return -1, false
 }
 
 // otpauthURL is the provisioning URI an authenticator app scans / imports.

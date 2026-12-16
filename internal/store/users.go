@@ -104,13 +104,14 @@ func (s *Store) ListUsers(ctx context.Context) ([]*model.User, error) {
 // SetUserTOTP stores (encrypted) the TOTP secret + enabled flag for a user.
 func (s *Store) SetUserTOTP(ctx context.Context, userID string, secret []byte, enabled bool) error {
 	_, err := s.pool.Exec(ctx,
-		`UPDATE users SET totp_secret=$2, two_factor_enabled=$3 WHERE id=$1`, userID, secret, enabled)
+		`UPDATE users SET totp_secret=$2, two_factor_enabled=$3, factor_version=factor_version+CASE WHEN $3 OR $2 IS NULL THEN 1 ELSE 0 END,
+        last_totp_step=-1 WHERE id=$1 AND ($2 IS NULL OR NOT two_factor_enabled)`, userID, secret, enabled)
 	return err
 }
 
 // SetUserEmailOTP toggles email-OTP login for a user (clears any pending code on disable).
 func (s *Store) SetUserEmailOTP(ctx context.Context, userID string, enabled bool) error {
-	_, err := s.pool.Exec(ctx, `UPDATE users SET email_otp_enabled=$2 WHERE id=$1`, userID, enabled)
+	_, err := s.pool.Exec(ctx, `UPDATE users SET email_otp_enabled=$2, factor_version=factor_version+1 WHERE id=$1`, userID, enabled)
 	if err == nil && !enabled {
 		_, _ = s.pool.Exec(ctx, `DELETE FROM email_otps WHERE user_id=$1`, userID)
 	}
@@ -157,7 +158,7 @@ func (s *Store) CountUsers(ctx context.Context) (int, error) {
 
 // UpdateUserPassword sets a new password hash.
 func (s *Store) UpdateUserPassword(ctx context.Context, id, hash string) error {
-	ct, err := s.pool.Exec(ctx, `UPDATE users SET password_hash=$2 WHERE id=$1`, id, hash)
+	ct, err := s.pool.Exec(ctx, `UPDATE users SET password_hash=$2, factor_version=factor_version+1 WHERE id=$1`, id, hash)
 	if err != nil {
 		return err
 	}
@@ -187,21 +188,16 @@ func (s *Store) DeleteUser(ctx context.Context, id string) error {
 
 // ---- sessions ----------------------------------------------------------
 
-// CreateSession persists an opaque session token.
-func (s *Store) CreateSession(ctx context.Context, token, userID string, expires time.Time) error {
-	_, err := s.pool.Exec(ctx, `INSERT INTO sessions (token, user_id, expires_at) VALUES ($1,$2,$3)`,
-		token, userID, expires)
-	return err
-}
-
 // SessionUser returns the user for a valid (unexpired) session token.
 func (s *Store) SessionUser(ctx context.Context, token string) (*model.User, error) {
 	var u model.User
 	err := s.pool.QueryRow(ctx, `
-		SELECT u.id, u.username, u.email, u.role, u.created_at
+		SELECT u.id, u.username, u.email, u.role, u.created_at, u.two_factor_enabled, u.email_otp_enabled
 		FROM sessions s JOIN users u ON u.id = s.user_id
-		WHERE s.token=$1 AND s.expires_at > now()`, token).
-		Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.CreatedAt)
+		WHERE s.token=$1 AND s.expires_at > now() AND s.factor_version=u.factor_version
+        AND (s.verified OR (NOT u.two_factor_enabled AND NOT u.email_otp_enabled AND
+        EXISTS(SELECT 1 FROM app_settings WHERE key='auth.require2fa' AND value='false')))`, token).
+		Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.CreatedAt, &u.TwoFactorEnabled, &u.EmailOTPEnabled)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -216,6 +212,6 @@ func (s *Store) DeleteSession(ctx context.Context, token string) error {
 
 // PurgeExpiredSessions drops stale sessions.
 func (s *Store) PurgeExpiredSessions(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at < now()`)
+	_, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at < now(); DELETE FROM login_challenges WHERE expires_at<=now(); DELETE FROM trusted_browsers WHERE expires_at<=now()`)
 	return err
 }

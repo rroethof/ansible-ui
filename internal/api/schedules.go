@@ -36,74 +36,14 @@ func (s *Server) handleGetSchedule(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCreateSchedule(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		TemplateID string  `json:"templateId"`
-		WorkflowID string  `json:"workflowId"`
-		Name       string  `json:"name"`
-		Cron       string  `json:"cron"`
-		Once       bool    `json:"once"`
-		RunAt      *string `json:"runAt"` // RFC3339, for one-time schedules
-		Active     *bool   `json:"active"`
-	}
+	var in scheduleInput
 	if err := decodeJSON(r, &in); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body: "+err.Error())
 		return
 	}
-	if in.TemplateID == "" && in.WorkflowID == "" {
-		writeErr(w, http.StatusBadRequest, "templateId or workflowId is required")
+	sc := &model.Schedule{}
+	if !s.applySchedule(w, r, sc, in) {
 		return
-	}
-	// Resolve the owning project (for RBAC) from the template or workflow.
-	var projectID string
-	if in.WorkflowID != "" {
-		wf, err := s.store.GetWorkflow(r.Context(), in.WorkflowID)
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "workflow not found")
-			return
-		}
-		projectID = wf.ProjectID
-	} else {
-		tpl, err := s.store.GetTemplate(r.Context(), in.TemplateID)
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "template not found")
-			return
-		}
-		projectID = tpl.ProjectID
-	}
-	if !s.requireProjectCap(w, r, projectID, model.CapEdit) {
-		return
-	}
-	active := true
-	if in.Active != nil {
-		active = *in.Active
-	}
-	sc := &model.Schedule{TemplateID: in.TemplateID, WorkflowID: in.WorkflowID, Name: in.Name, Active: active}
-
-	if in.Once {
-		if in.RunAt == nil || *in.RunAt == "" {
-			writeErr(w, http.StatusBadRequest, "runAt is required for a one-time schedule")
-			return
-		}
-		at, perr := time.Parse(time.RFC3339, *in.RunAt)
-		if perr != nil {
-			writeErr(w, http.StatusBadRequest, "runAt must be an RFC3339 timestamp")
-			return
-		}
-		sc.Once = true
-		sc.NextRunAt = &at
-	} else {
-		if in.Cron == "" {
-			writeErr(w, http.StatusBadRequest, "cron is required (or set once + runAt)")
-			return
-		}
-		sched, err := parseCron(in.Cron)
-		if err != nil {
-			writeErr(w, http.StatusBadRequest, "invalid cron expression (use 5 fields: min hour dom month dow)")
-			return
-		}
-		next := sched.Next(time.Now())
-		sc.Cron = in.Cron
-		sc.NextRunAt = &next
 	}
 	if err := s.store.CreateSchedule(r.Context(), sc); err != nil {
 		s.handleStoreErr(w, err)
@@ -122,31 +62,46 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 	if !s.requireProjectCap(w, r, sc.ProjectID, model.CapEdit) {
 		return
 	}
-	var in struct {
-		Name   *string `json:"name"`
-		Cron   *string `json:"cron"`
-		Active *bool   `json:"active"`
+	var change struct {
+		Name, Cron, RunAt, TemplateID, WorkflowID *string
+		Active, Once                              *bool
 	}
-	if err := decodeJSON(r, &in); err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid body: "+err.Error())
+	if err := decodeJSON(r, &change); err != nil {
+		writeErr(w, 400, "invalid schedule")
 		return
 	}
-	if in.Name != nil {
-		sc.Name = *in.Name
-	}
-	if in.Cron != nil {
-		if _, err := parseCron(*in.Cron); err != nil {
-			writeErr(w, http.StatusBadRequest, "invalid cron expression")
-			return
+	in := scheduleInput{TemplateID: sc.TemplateID, WorkflowID: sc.WorkflowID, Name: sc.Name, Cron: sc.Cron, Once: sc.Once, Active: &sc.Active, RunAt: change.RunAt}
+	if change.TemplateID != nil || change.WorkflowID != nil {
+		in.TemplateID, in.WorkflowID = "", ""
+		if change.TemplateID != nil {
+			in.TemplateID = *change.TemplateID
 		}
-		sc.Cron = *in.Cron
+		if change.WorkflowID != nil {
+			in.WorkflowID = *change.WorkflowID
+		}
 	}
-	if in.Active != nil {
-		sc.Active = *in.Active
+	if change.Name != nil {
+		in.Name = *change.Name
 	}
-	if sched, err := parseCron(sc.Cron); err == nil {
-		next := sched.Next(time.Now())
-		sc.NextRunAt = &next
+	if change.Active != nil {
+		in.Active = change.Active
+	}
+	if change.Once != nil {
+		in.Once = *change.Once
+	}
+	if change.Cron != nil {
+		in.Cron = *change.Cron
+	}
+	if in.Once && change.Cron != nil || !in.Once && change.RunAt != nil {
+		writeErr(w, 400, "incompatible schedule fields")
+		return
+	}
+	if in.Once && sc.Once && change.RunAt == nil && sc.NextRunAt != nil {
+		at := sc.NextRunAt.Format(time.RFC3339Nano)
+		in.RunAt = &at
+	}
+	if !s.applySchedule(w, r, sc, in) {
+		return
 	}
 	if err := s.store.UpdateSchedule(r.Context(), sc); err != nil {
 		s.handleStoreErr(w, err)
@@ -171,4 +126,82 @@ func (s *Server) handleDeleteSchedule(w http.ResponseWriter, r *http.Request) {
 	}
 	s.recordActivity(r.Context(), "", "schedule.deleted", name, "")
 	w.WriteHeader(http.StatusNoContent)
+}
+
+type scheduleInput struct {
+	TemplateID string  `json:"templateId"`
+	WorkflowID string  `json:"workflowId"`
+	Name       string  `json:"name"`
+	Cron       string  `json:"cron"`
+	Once       bool    `json:"once"`
+	RunAt      *string `json:"runAt"` // RFC3339, for one-time schedules
+	Active     *bool   `json:"active"`
+}
+
+func (s *Server) applySchedule(w http.ResponseWriter, r *http.Request, sc *model.Schedule, in scheduleInput) bool {
+	if (in.TemplateID == "") == (in.WorkflowID == "") {
+		writeErr(w, http.StatusBadRequest, "templateId or workflowId is required")
+		return false
+	}
+	// Resolve the owning project (for RBAC) from the template or workflow.
+	var projectID string
+	if in.WorkflowID != "" {
+		wf, err := s.store.GetWorkflow(r.Context(), in.WorkflowID)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "workflow not found")
+			return false
+		}
+		projectID, sc.TemplateName = wf.ProjectID, wf.Name
+	} else {
+		tpl, err := s.store.GetTemplate(r.Context(), in.TemplateID)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "template not found")
+			return false
+		}
+		projectID, sc.TemplateName = tpl.ProjectID, tpl.Name
+	}
+	if !s.requireProjectCap(w, r, projectID, model.CapEdit) {
+		return false
+	}
+	active := true
+	if in.Active != nil {
+		active = *in.Active
+	}
+	if sc.ID != "" && sc.ProjectID != projectID {
+		writeErr(w, 400, "choose a target in the same project")
+		return false
+	}
+	sc.ProjectID, sc.TemplateID, sc.WorkflowID, sc.Name, sc.Active = projectID, in.TemplateID, in.WorkflowID, in.Name, active
+	sc.Once, sc.Cron = false, ""
+	if in.Once {
+		if in.RunAt == nil || *in.RunAt == "" {
+			writeErr(w, http.StatusBadRequest, "runAt is required for a one-time schedule")
+			return false
+		}
+		at, perr := time.Parse(time.RFC3339, *in.RunAt)
+		if perr != nil || !at.After(time.Now()) {
+			writeErr(w, http.StatusBadRequest, "choose a future RFC3339 timestamp")
+			return false
+		}
+		sc.Once = true
+		sc.NextRunAt = &at
+	} else {
+		if in.Cron == "" {
+			writeErr(w, http.StatusBadRequest, "cron is required (or set once + runAt)")
+			return false
+		}
+		sched, err := parseCron(in.Cron)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid cron expression (use 5 fields: min hour dom month dow)")
+			return false
+		}
+		next := sched.Next(time.Now())
+		if next.IsZero() {
+			writeErr(w, 400, "cron has no next occurrence")
+			return false
+		}
+		sc.Cron = in.Cron
+		sc.NextRunAt = &next
+	}
+	return true
 }

@@ -139,6 +139,10 @@ func (s *Server) handleDisableEmailOTP(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, "not signed in")
 		return
 	}
+	if s.require2FA(r.Context()) && !u.TwoFactorEnabled {
+		writeErr(w, 403, "2FA is required by the administrator")
+		return
+	}
 	if err := s.store.SetUserEmailOTP(r.Context(), u.ID, false); err != nil {
 		s.handleStoreErr(w, err)
 		return

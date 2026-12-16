@@ -19,9 +19,27 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Settings → System information** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.3.1** brings muted copper buttons and the toolbox fox to the Roethof theme.
-See the [release notes](CHANGELOG.md#031---2026-12-16) and
+Version **0.4.0** adds schedule editing and requires two-factor authentication by default.
+See the [release notes](CHANGELOG.md#040---2026-12-16) and
 [image rebuild instructions](#build-container-images).
+
+### Upgrading to 0.4.0
+
+Back up PostgreSQL and the application secret first. Existing browser sessions expire.
+Local, LDAP and single sign-on users without a second factor scan a QR code with an
+authenticator at their next login. Existing authenticator and email codes still work.
+Complete verification within ten minutes (five attempts per challenge). Keep a second
+administrator available to reset a lost factor. Only administrators can switch off the
+requirement in Settings. Enrolled users still need their second factor afterwards.
+
+After a valid code, you can trust a private browser for 30 days. Signing out keeps
+that choice. Use Settings to forget all trusted browsers. Set `COOKIE_SECURE=true`
+behind HTTPS. Automation can continue to use API tokens. Factor management requires
+a browser session.
+
+Use the pencil on **Schedules** to change the name, template or workflow within
+the same project, timing and active state. One-time dates use your local time.
+The standalone Hosts page was removed. Inventory selection and run limits remain.
 
 ## Working with playbooks
 

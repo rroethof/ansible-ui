@@ -10,7 +10,8 @@ API="${API:-http://localhost:8090}"
 WEB="${WEB:-http://localhost:8080}"
 PY="$(command -v python3 || command -v python)"
 export PYTHONIOENCODING=utf-8
-JAR=/tmp/aui.cookies
+JAR=$(mktemp) || exit 1
+trap 'rm -f "$JAR"' EXIT
 
 jqget() { "$PY" -c "import sys,json;print(json.load(sys.stdin)$1)" 2>/dev/null; }
 c() { curl -s -b "$JAR" "$@"; }
@@ -33,6 +34,17 @@ else
   curl -s -c "$JAR" -X POST "$API/api/auth/login" -H 'Content-Type: application/json' \
     -d '{"username":"admin","password":"admin123"}' >/dev/null
   pass "logged in"
+fi
+# Only use a fresh disposable demo stack or a dedicated test authenticator.
+if c "$API/api/auth/status" | "$PY" -c 'import json,sys;sys.exit(not json.load(sys.stdin).get("pendingFactor"))'; then
+  c "$API/api/auth/status" | "$PY" -c '
+import base64,hmac,json,os,sys,time
+pending=json.load(sys.stdin)["pendingFactor"]
+key=pending.get("secret") or os.environ["SMOKE_TOTP_SECRET"]
+digest=hmac.digest(base64.b32decode(key+"="*(-len(key)%8)),int(time.time()//30).to_bytes(8,"big"),"sha1")
+i=digest[-1]&15
+print(json.dumps({"code":"%06d"%((int.from_bytes(digest[i:i+4],"big")&2147483647)%1000000)}))
+' | c -f -c "$JAR" -H 'Content-Type: application/json' --data-binary @- "$API/api/auth/verify" >/dev/null || fail "two-factor verification failed"
 fi
 code=$(c -o /dev/null -w '%{http_code}' "$API/api/projects") ; [ "$code" = 200 ] && pass "authenticated access OK" || fail "auth failed ($code)"
 

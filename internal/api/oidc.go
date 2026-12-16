@@ -146,9 +146,7 @@ func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	// Group → role mapping from the configured groups claim.
 	s.applyGroupRole(r.Context(), u, claimStrings(claims, s.oidcGroupsClaim(r.Context())), s.oidc.defaultRole)
-	s.issueSession(w, r, u)
-	s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, "oidc")
-	http.Redirect(w, r, "/", http.StatusFound)
+	s.beginLogin(w, r, u, "oidc", true)
 }
 
 // handleOIDCLogout clears the session and, if the IdP supports RP-initiated

@@ -17,10 +17,6 @@ func qrDataURI(text string) string {
 	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
 }
 
-// Two-factor auth (TOTP) for local accounts. Opt-in: a user enables it for their
-// own account; password-only accounts are unaffected. The shared secret is
-// AES-encrypted at rest and never returned after setup.
-
 // handle2FASetup generates a fresh secret (pending, not yet enabled) and returns
 // it + the provisioning URI for the user to add to an authenticator app.
 func (s *Server) handle2FASetup(w http.ResponseWriter, r *http.Request) {
@@ -29,6 +25,11 @@ func (s *Server) handle2FASetup(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, "not signed in")
 		return
 	}
+	if u.TwoFactorEnabled {
+		writeErr(w, 409, "authenticator already enabled")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
 	secret := generateTOTPSecret()
 	blob, err := s.cipher.Encrypt([]byte(secret))
 	if err != nil {
@@ -93,6 +94,10 @@ func (s *Server) handle2FADisable(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid body")
 		return
 	}
+	if s.require2FA(r.Context()) {
+		writeErr(w, 403, "2FA is required by the administrator")
+		return
+	}
 	blob, enabled, err := s.store.GetUserTOTP(r.Context(), u.ID)
 	if err == nil && enabled && len(blob) > 0 {
 		secret, derr := s.cipher.Decrypt(blob)
@@ -115,16 +120,20 @@ func (s *Server) handleAdminReset2FA(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := r.PathValue("id")
+	if id == currentUser(r).ID {
+		writeErr(w, 403, "ask another administrator to reset your factor")
+		return
+	}
 	target, err := s.store.GetUser(r.Context(), id)
 	if err != nil {
 		s.handleStoreErr(w, err)
 		return
 	}
-	if err := s.store.SetUserTOTP(r.Context(), id, nil, false); err != nil {
+	if err := s.store.ResetFactors(r.Context(), id); err != nil {
 		s.handleStoreErr(w, err)
 		return
 	}
-	_ = s.store.SetUserEmailOTP(r.Context(), id, false) // clear email-OTP too
+
 	s.recordActivity(r.Context(), s.actor(r.Context()), "auth.2faReset", target.Username, "admin reset")
 	writeJSON(w, http.StatusOK, map[string]bool{"enabled": false})
 }

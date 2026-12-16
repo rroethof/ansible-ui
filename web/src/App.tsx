@@ -31,7 +31,6 @@ import { Audit } from "./pages/Audit";
 import { Insights } from "./pages/Insights";
 import { Workflows } from "./pages/Workflows";
 import { Cluster } from "./pages/Cluster";
-import { Hosts } from "./pages/Hosts";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -70,7 +69,6 @@ function Gate() {
             <Route path="integrations" element={<Integrations />} />
             <Route path="credentials" element={<Credentials />} />
             <Route path="runners" element={<Runners />} />
-            <Route path="hosts" element={<Hosts />} />
             <Route path="runs" element={<Runs />} />
             <Route path="runs/:id" element={<RunDetail />} />
             <Route path="api" element={<ApiExplorer />} />

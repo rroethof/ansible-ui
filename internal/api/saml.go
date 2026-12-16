@@ -185,9 +185,7 @@ func (s *Server) handleSAMLACS(w http.ResponseWriter, r *http.Request) {
 	// Group → role mapping from SAML group attributes (groups / Role / memberOf).
 	groups := append(append(samlAttrAll(assertion, "groups"), samlAttrAll(assertion, "Role")...), samlAttrAll(assertion, "memberOf")...)
 	s.applyGroupRole(r.Context(), u, groups, s.saml.defaultRole)
-	s.issueSession(w, r, u)
-	s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, "saml")
-	http.Redirect(w, r, "/", http.StatusFound)
+	s.beginLogin(w, r, u, "saml", true)
 }
 
 // samlAttributes flattens the assertion's attribute statements to name→first-value
