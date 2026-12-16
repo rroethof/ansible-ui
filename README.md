@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.6.1** adds Grafana dashboards, monitoring diagnostics and mandatory metrics authentication.
-See the [release notes](CHANGELOG.md#061---2026-12-16) and
+Version **0.7.0** adds project visibility, effective permissions and LDAP group mapping.
+See the [release notes](CHANGELOG.md#070---2026-12-16) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers
