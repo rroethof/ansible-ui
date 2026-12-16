@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-16
+
 ### Added
 
 - Open a username to inspect project access, token metadata, security and recent activity. Record the last successful login and provider from this upgrade onward.

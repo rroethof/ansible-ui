@@ -11,11 +11,11 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
-### Account and administration on develop
+### Account and administration
 
 The [v0.5.0 milestone](https://github.com/rroethof/ansible-ui/milestone/1)
-tracks the new navigation. In v0.4.1 these controls are still under Settings.
-On develop, **My account** keeps the existing `/settings` URL. Administrators
+covers account management and browser trust.
+**My account** keeps the existing `/settings` URL. Administrators
 can open **Administration → Users** at `/admin` to search by username or
 email, filter by role, status and second factor, and sort by name or creation date.
 
@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.4.1** lets you change authenticator apps while keeping two-factor authentication enabled.
-See the [release notes](CHANGELOG.md#041---2026-12-16) and
+Version **0.5.0** adds account administration, browser trust and session management.
+See the [release notes](CHANGELOG.md#050---2026-12-16) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers
