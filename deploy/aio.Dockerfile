@@ -3,14 +3,14 @@
 # For production use docker-compose or the Helm chart (separate, scalable services).
 
 # 1. Build the SPA, then the api binary (with the SPA embedded).
-FROM node:20-alpine AS web
+FROM node:26-alpine AS web
 WORKDIR /web
 COPY web/package*.json ./
 RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.25-alpine AS gobuild
+FROM golang:1.27-alpine AS gobuild
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

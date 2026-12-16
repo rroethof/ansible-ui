@@ -154,6 +154,11 @@ and store the encryption key separately.
 
 ## Build container images
 
+Build from source with Go 1.26 or newer. The containers build with Go 1.27
+and Node 26. The API runs on Alpine 3.25. Keep the runner on Python 3.12
+while using ansible-core 2.20 and review its [controller support matrix](https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html)
+before changing Python.
+
 Rebuild both images from the updated source and recreate the API and runner
 containers. Keep the existing database, data directory and `APP_SECRET`.
 The API image embeds the web bundle. Rebuilding it picks up frontend updates
@@ -227,6 +232,11 @@ network requirements and troubleshooting.
 - [Report a security issue](SECURITY.md)
 
 ## Repository automation
+
+Grouped Dependabot proposals target `develop`. Review Go, web, image and
+Actions updates separately. Test xterm with its add-ons and CodeMirror with
+its language packages. Transfer approved changes to a documented maintenance
+commit and link the original proposals before closing them.
 
 To check the versions used for authentication and CSS processing, run the
 following commands from the repository root after installing the frontend
