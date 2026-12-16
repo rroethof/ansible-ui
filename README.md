@@ -31,6 +31,20 @@ Version **0.4.1** lets you change authenticator apps while keeping two-factor au
 See the [release notes](CHANGELOG.md#041---2026-12-16) and
 [image rebuild instructions](#build-container-images).
 
+### Sessions and trusted browsers
+
+In **My account**, review active sessions and trusted browsers. **End session**
+signs out one session and leaves browser trust intact. **Forget** removes trust
+and ends all sessions linked to that browser. **Forget all trusted browsers**
+does this for the entire account. Administrators can use the monitor icon in
+**Administration → Users** to forget another user's browsers without resetting
+their authenticator.
+
+Browser and OS labels are estimates. The connection IP is the direct peer and
+may identify a reverse proxy. Last login records use of browser trust, not
+background requests. Older records may lack metadata. End sessions created
+before tracking separately. Revocation applies on the next authenticated request.
+
 ### Change authenticator apps
 
 In **My account → Change authenticator**, enter a fresh code from your current app.
