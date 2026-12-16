@@ -92,7 +92,7 @@ function FactorPolicy() {
     <Toggle label="Require two-factor authentication for all users" checked={require2FA}
       onChange={async next => {
         if (policy.isPending) return;
-        if (!next && !await confirm("Allow users without a second factor to sign in with their primary credentials alone?")) return;
+        if (!next && !await confirm({ title: "Allow users without a second factor to sign in with their primary credentials alone?", confirmLabel: "Make 2FA optional" })) return;
         policy.mutate(next);
       }} />
   </div>;
@@ -1191,7 +1191,7 @@ function Reset2FA({ id, name }: { id: string; name: string }) {
     <button
       className="btn-ghost p-1.5"
       title={t("set.2faReset")}
-      onClick={() => confirm({ title: t("set.2faReset"), body: t("set.2faResetBody").replace("{user}", name) }).then((ok) => ok && reset.mutate())}
+      onClick={() => confirm({ title: t("set.2faReset"), confirmLabel: "Reset 2FA", body: t("set.2faResetBody").replace("{user}", name) }).then((ok) => ok && reset.mutate())}
     >
       <ShieldOff size={15} />
     </button>
@@ -1384,7 +1384,7 @@ function ForgetUserBrowsers({ id, name }: { id: string; name: string }) {
   const title = "Forget trusted browsers for " + name;
   return <button className="btn-ghost p-1.5" title={title} aria-label={title} disabled={revoke.isPending}
     onClick={async () => {
-      if (await confirm({ title, body: "All linked sessions will end. The authenticator stays active." })) revoke.mutate();
+      if (await confirm({ title, confirmLabel: "Forget browsers", body: "All linked sessions will end. The authenticator stays active." })) revoke.mutate();
     }}><MonitorOff size={16} /></button>;
 }
 
@@ -1405,6 +1405,7 @@ function Devices() {
     const session = device?.kind === "session";
     if (await confirm({
       title: session ? "End session?" : device ? "Forget this browser?" : "Forget all trusted browsers?",
+      confirmLabel: session ? "End session" : device ? "Forget browser" : "Forget all browsers",
       body: session ? "This signs the session out. Browser trust is unchanged."
         : "Linked sessions will end, including your own if linked. The next sign-in requires a second factor.",
     })) revoke.mutate(device);

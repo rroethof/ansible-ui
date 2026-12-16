@@ -33,7 +33,7 @@ export function AccountDetails({ account, onClose }: { account: User; onClose: (
   });
   const change = async (action: string, values: Parameters<typeof api.editAccount>[1]) => {
     const revoke = values.suspended || values.reset;
-    if (await confirm({ title: action + " · " + account.username,
+    if (await confirm({ title: action + " · " + account.username, confirmLabel: action,
       body: revoke ? "End sessions, forget browsers and permanently revoke all API tokens?" :
         values.suspended === false ? "Access will resume. Revoked tokens stay invalid." : "This ends existing sessions and clears browser trust." })) {
       update.mutate(values);

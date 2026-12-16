@@ -24,7 +24,7 @@ the most recent sign-in recorded since upgrading. Local accounts support email
 and role edits. Email used for verification is locked. Directory profiles and
 roles remain externally managed. Administrators cannot modify their own access.
 
-Suspend a user to preserve their history and deny new sign-ins across providers.
+Choose **Suspend** in the account details and confirm with **Suspend** to preserve their history and deny new sign-ins across providers.
 Suspension and forced password changes invalidate sessions, browser trust and
 API tokens. Reactivation does not restore tokens. Other profile edits end sessions
 and browser trust. Existing connections are checked on their next authenticated
