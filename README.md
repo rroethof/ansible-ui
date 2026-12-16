@@ -307,6 +307,9 @@ network requirements and troubleshooting.
 
 ## Repository automation
 
+CI starts a temporary PostgreSQL 16 cluster on the GitHub runner for database
+tests. It listens on loopback with a random password and stops after the tests.
+
 Grouped Dependabot proposals target `develop`. Review Go, web, image and
 Actions updates separately. Test xterm with its add-ons and CodeMirror with
 its language packages. Transfer approved changes to a documented maintenance
