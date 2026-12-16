@@ -1,5 +1,7 @@
 # Ansible UI
 
+`Build it. Secure it. Automate it. Own it.`
+
 [**Try the live demo**](https://rroethof.github.io/ansible-ui/) · [Releases](https://github.com/rroethof/ansible-ui/releases)
 
 Ansible UI is a self-hosted web application for running Ansible playbooks.
@@ -17,8 +19,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Settings → System information** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.3.0** introduces the Roethof and Classic themes.
-See the [release notes](CHANGELOG.md#030---2026-12-16) and
+Version **0.3.1** brings muted copper buttons and the toolbox fox to the Roethof theme.
+See the [release notes](CHANGELOG.md#031---2026-12-16) and
 [image rebuild instructions](#build-container-images).
 
 ## Working with playbooks

@@ -1,4 +1,4 @@
-import { AnsibleMark } from "../components/Brand";
+import { AnsibleMark, Motto } from "../components/Brand";
 import { useAuth } from "../lib/auth";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -68,7 +68,7 @@ export function Dashboard() {
         <>
         {skin === "roethof" && (
           <section className="fox-banner">
-            <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#ffb36b]">
+            <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#d99460]">
               <AnsibleMark size={20} /> Ansible UI
             </div>
             <h2 className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -77,6 +77,7 @@ export function Dashboard() {
             <p className="mt-2 text-sm text-slate-200">
               {d ? `${t("dash.activeNow")}: ${d.active} · ${t("dash.totalRuns")}: ${d.runsTotal}` : t("dash.subtitle")}
             </p>
+            <Motto />
           </section>
         )}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
