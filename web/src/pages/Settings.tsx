@@ -938,6 +938,7 @@ function TwoFactorCard() {
   const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string; qrDataUri?: string } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [changing, setChanging] = useState(false);
   const enabled = user?.twoFactorEnabled;
   const onCode = (v: string) => setCode(v.replace(/\D/g, "").slice(0, 6));
 
@@ -973,10 +974,22 @@ function TwoFactorCard() {
           <p className="text-xs text-ink-dim">{require2FA ? "Two-factor authentication is required." : "Enrolled accounts still require a second factor."} Trusted browsers skip the code for up to 30 days.</p>
           <button className="btn-outline" disabled={busy} onClick={() => run(() => api.forgetBrowsers(), "Browser trust revoked")}>Forget all trusted browsers</button>
         </>}
-        {enabled ? (
+        {enabled && !setup ? (
           <>
             <div className="flex items-center gap-1.5 text-sm text-success"><Shield size={16} /> {t("set.2faEnabled")}</div>
-            {!require2FA && (<div className="flex flex-wrap items-end gap-2">
+            {!isDemo() && (changing ? (
+              <div className="space-y-2">
+                <Field label="Current authenticator code" hint="If you just signed in, wait for the next code.">
+                  <input className="input w-36 font-mono" autoFocus autoComplete="one-time-code" inputMode="numeric" value={code} onChange={(e) => onCode(e.target.value)} />
+                </Field>
+                <button className="btn-primary" disabled={busy || code.length !== 6} onClick={() => run(async () => {
+                  setSetup(await api.startFactorChange(code));
+                  setCode("");
+                })}>Continue</button>
+                <button className="btn-ghost" disabled={busy} onClick={() => { setChanging(false); setCode(""); }}>{t("common.cancel")}</button>
+              </div>
+            ) : <button className="btn-outline" disabled={busy} onClick={() => { setChanging(true); setCode(""); }}>Change authenticator</button>)}
+            {!require2FA && !changing && (<div className="flex flex-wrap items-end gap-2">
               <Field label={t("set.2faCode")}>
                 <input className="input w-36 text-center font-mono tracking-[0.3em]" value={code} onChange={(e) => onCode(e.target.value)} placeholder="000000" inputMode="numeric" />
               </Field>
@@ -988,7 +1001,7 @@ function TwoFactorCard() {
           </>
         ) : setup ? (
           <>
-            <p className="text-xs text-ink-dim">{t("set.2faScan")}</p>
+            <p className="text-xs text-ink-dim">{changing ? "Scan with your new app within 10 minutes. Your current app works until you confirm. Confirmation signs you out everywhere and clears browser trust. Use the next code to sign back in." : t("set.2faScan")}</p>
             {setup.qrDataUri && (
               <img src={setup.qrDataUri} alt="2FA QR code" width={200} height={200}
                 className="rounded-lg border border-border bg-white p-2" />
@@ -998,14 +1011,20 @@ function TwoFactorCard() {
               <div className="select-all break-all font-mono text-base tracking-wider text-ink">{setup.secret}</div>
             </div>
             <div className="flex flex-wrap items-end gap-2">
-              <Field label={t("set.2faCode")} hint={t("set.2faCodeHint")}>
+              <Field label={changing ? "New authenticator code" : t("set.2faCode")} hint={t("set.2faCodeHint")}>
                 <input className="input w-36 text-center font-mono tracking-[0.3em]" value={code} onChange={(e) => onCode(e.target.value)} placeholder="000000" inputMode="numeric" autoFocus />
               </Field>
               <button className="btn-primary" disabled={busy || code.length !== 6}
-                onClick={() => run(async () => { await api.twoFactorEnable(code); setSetup(null); setCode(""); await refresh(); }, t("set.2faOn"))}>
+                onClick={() => run(async () => { if (changing) await api.endFactorChange("confirm", code);
+                  else await api.twoFactorEnable(code);
+                  setSetup(null); setChanging(false); setCode(""); await refresh();
+                }, changing ? "Authenticator changed. Sign in with the next code." : t("set.2faOn"))}>
                 {t("set.2faVerify")}
               </button>
-              <button className="btn-ghost text-sm" onClick={() => { setSetup(null); setCode(""); }}>{t("common.cancel")}</button>
+              <button className="btn-ghost text-sm" disabled={busy} onClick={() => run(async () => {
+                if (changing) await api.endFactorChange("cancel");
+                setSetup(null); setChanging(false); setCode("");
+              })}>{t("common.cancel")}</button>
             </div>
           </>
         ) : (

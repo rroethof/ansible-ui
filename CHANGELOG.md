@@ -4,6 +4,16 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.4.1 - 2026-12-16
+
+### Added
+
+- Switch authenticator apps in Settings by verifying both apps. The old app remains active until confirmation. A successful switch invalidates all sessions and trusted browsers for that account.
+
+### Fixed
+
+- Remove stray text above the username field on the sign-in page.
+
 ## 0.4.0 - 2026-12-16
 
 ### Changed

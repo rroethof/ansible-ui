@@ -149,6 +149,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/auth/setup", s.handleSetup)
 	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
 	mux.HandleFunc("POST /api/auth/verify", s.verifyLogin)
+	mux.HandleFunc("POST /api/auth/2fa/change", s.changeAuthenticator)
 	mux.HandleFunc("POST /api/auth/2fa/forget", s.forgetBrowsers)
 	mux.HandleFunc("PUT /api/settings/2fa", s.factorPolicy)
 	mux.HandleFunc("POST /api/auth/logout", s.handleLogout)
