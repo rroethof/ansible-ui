@@ -5,6 +5,8 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
+	"github.com/jackc/pgx/v5"
 	"net/http"
 	"time"
 
@@ -90,6 +92,10 @@ func (s *Server) beginLogin(w http.ResponseWriter, r *http.Request, u *model.Use
 	ctx := r.Context()
 	w.Header().Set("Cache-Control", "no-store")
 	c, trusted, err := s.store.FactorState(ctx, u.ID, cookieHash(r, trustCookie))
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeErr(w, 401, "Invalid credentials or inactive account")
+		return
+	}
 	if err != nil {
 		s.handleStoreErr(w, err)
 		return

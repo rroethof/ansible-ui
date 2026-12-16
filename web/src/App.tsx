@@ -21,6 +21,7 @@ import { Runners } from "./pages/Runners";
 import { Schedules } from "./pages/Schedules";
 import { Integrations } from "./pages/Integrations";
 import { Credentials } from "./pages/Credentials";
+import { PasswordChange } from "./pages/AccountDetails";
 import { Administration, Settings } from "./pages/Settings";
 import { Runs } from "./pages/Runs";
 import { RunDetail } from "./pages/RunDetail";
@@ -49,6 +50,7 @@ function Gate() {
     );
   }
   if (!user) return <Login />;
+  if (user.mustChange) return <PasswordChange />;
 
   return (
     <EventsProvider>

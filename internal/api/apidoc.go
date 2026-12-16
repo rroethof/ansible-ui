@@ -149,6 +149,9 @@ var apiCatalog = []EndpointDoc{
 	{Method: "GET", Path: "/api/auth/bitbucket/callback", Group: "Auth", Summary: "Bitbucket OAuth callback (redirect)"},
 
 	// ---- Users & tokens ----
+	{Method: "GET", Path: "/api/users/{id}", Group: "Auth", Auth: true, Admin: true, Summary: "View account access, token metadata and recent activity"},
+	{Method: "PATCH", Path: "/api/users/{id}", Group: "Auth", Auth: true, Admin: true, Summary: "Edit local email or role, require password change, or suspend access", Request: `{"revision":0,"suspended":true}`},
+	{Method: "POST", Path: "/api/auth/password", Group: "Auth", Auth: true, Summary: "Complete a required local password change with current and next passwords"},
 	{Method: "GET", Path: "/api/users", Group: "Users & Tokens", Auth: true, Summary: "List users"},
 	{Method: "POST", Path: "/api/users", Group: "Users & Tokens", Auth: true, Admin: true, Summary: "Create a user",
 		Request: `{"username":"deploy","email":"d@x.io","password":"secret123","role":"user"}`},

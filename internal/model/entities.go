@@ -365,13 +365,19 @@ type CustomRole struct {
 
 // User is a local account.
 type User struct {
-	ID               string    `json:"id"`
-	Username         string    `json:"username"`
-	Email            string    `json:"email"`
-	Role             string    `json:"role"`
-	TwoFactorEnabled bool      `json:"twoFactorEnabled"`
-	EmailOTPEnabled  bool      `json:"emailOtpEnabled"`
-	CreatedAt        time.Time `json:"createdAt"`
+	Suspended        bool       `json:"suspended"`
+	MustChange       bool       `json:"mustChange"`
+	External         bool       `json:"external"`
+	LastLogin        *time.Time `json:"lastLogin,omitempty"`
+	LastProvider     string     `json:"lastProvider,omitempty"`
+	Revision         int64      `json:"revision"`
+	ID               string     `json:"id"`
+	Username         string     `json:"username"`
+	Email            string     `json:"email"`
+	Role             string     `json:"role"`
+	TwoFactorEnabled bool       `json:"twoFactorEnabled"`
+	EmailOTPEnabled  bool       `json:"emailOtpEnabled"`
+	CreatedAt        time.Time  `json:"createdAt"`
 }
 
 // ProjectMember is a user's role within a project (per-project RBAC).

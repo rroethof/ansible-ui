@@ -17,7 +17,23 @@ The [v0.5.0 milestone](https://github.com/rroethof/ansible-ui/milestone/1)
 tracks the new navigation. In v0.4.1 these controls are still under Settings.
 On develop, **My account** keeps the existing `/settings` URL. Administrators
 can open **Administration → Users** at `/admin` to search by username or
-email, filter by role and second factor, and sort by name or creation date.
+email, filter by role, status and second factor, and sort by name or creation date.
+
+Select a username to review project roles, token metadata, recent activity and
+the most recent sign-in recorded since upgrading. Local accounts support email
+and role edits. Email used for verification is locked. Directory profiles and
+roles remain externally managed. Administrators cannot modify their own access.
+
+Choose **Suspend** in the account details and confirm with **Suspend** to preserve their history and deny new sign-ins across providers.
+Suspension and forced password changes invalidate sessions, browser trust and
+API tokens. Reactivation does not restore tokens. Other profile edits end sessions
+and browser trust. Existing connections are checked on their next authenticated
+request. Removing a directory account does not prevent automatic provisioning.
+
+A required password change applies to local users who know their current password.
+After sign-in and any second factor, only password change and logout are available.
+Choose a different password (12–72 bytes) and sign in again. Account details and
+changes require a browser session. The static demo does not perform these actions.
 
 Choose **Roethof** (default) or **Classic** under **My account → Preferences → Theme**.
 Appearance follows your system unless you choose Light or Dark. The sidebar

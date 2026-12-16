@@ -6,11 +6,14 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ### Added
 
+- Open a username to inspect project access, token metadata, security and recent activity. Record the last successful login and provider from this upgrade onward.
+- Edit local profiles, require a password change or suspend an account across login providers. Protect the last administrator and reject stale edits.
 - List active sessions and trusted browsers in My account. End one session, forget one browser and its linked sessions, or revoke all browser trust for an account.
 - Audit browser revocation and session termination. Record browser family, OS and connection IP for new sign-ins.
 
 ### Changed
 
+- Label account confirmations with the selected action, including suspension, reactivation and browser revocation.
 - Separate My account from Administration. Keep personal preferences, two-factor setup and tokens at `/settings`.
 - Group administrative settings by purpose and add user search, role and second-factor filters, and sorting.
 - Link the roadmap to GitHub milestones and acceptance criteria through v1.0.0.

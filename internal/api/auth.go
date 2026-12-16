@@ -70,11 +70,15 @@ func (s *Server) authGuard(next http.Handler) http.Handler {
 		}
 		if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
 			if u, serr := s.store.SessionUser(r.Context(), c.Value); serr == nil {
+				if u.MustChange && p != "/api/auth/password" && p != "/api/auth/logout" {
+					writeErr(w, 403, "Change your password first")
+					return
+				}
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey, u)))
 				return
 			}
 		}
-		if strings.Contains(r.URL.Path, "/2fa/") || strings.HasSuffix(r.URL.Path, "/2fa") {
+		if p == "/api/auth/password" || strings.HasPrefix(p, "/api/users/") || strings.Contains(r.URL.Path, "/2fa/") || strings.HasSuffix(r.URL.Path, "/2fa") {
 			writeErr(w, 401, "browser session required")
 			return
 		}
@@ -291,7 +295,7 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 	if u, err := s.store.GetUser(r.Context(), id); err == nil {
 		name = u.Username
 	}
-	if err := s.store.DeleteUser(r.Context(), id); err != nil {
+	if err := s.store.DeleteUser(r.Context(), currentUser(r).ID, id); err != nil {
 		s.handleStoreErr(w, err)
 		return
 	}
