@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.6.1 - 2026-12-16
+
 ### Added
 
 - Import two Grafana dashboards for runs, queues, runner capacity and event delivery. Review stale polls, rejected scrapes and offline runners in Monitoring & Logging.
