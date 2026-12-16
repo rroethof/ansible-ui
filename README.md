@@ -1,5 +1,7 @@
 # Ansible UI
 
+`Build it. Secure it. Automate it. Own it.`
+
 [**Try the live demo**](https://rroethof.github.io/ansible-ui/) · [Releases](https://github.com/rroethof/ansible-ui/releases)
 
 Ansible UI is a self-hosted web application for running Ansible playbooks.

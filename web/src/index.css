@@ -79,7 +79,7 @@
     --c-ink: 244 242 238;
     --c-ink-dim: 167 182 200;
     --c-ink-faint: 142 160 185;
-    --c-accent: 255 179 107;
+    --c-accent: 217 148 96;
     --c-accent-dim: 78 46 23;
     --c-success: 73 217 168;
     --c-info: 133 189 255;
@@ -96,7 +96,7 @@
     --c-ink: 30 40 57;
     --c-ink-dim: 84 99 119;
     --c-ink-faint: 93 105 121;
-    --c-accent: 174 70 12;
+    --c-accent: 146 76 37;
     --c-accent-dim: 255 232 211;
     --c-success: 6 114 89;
     --c-info: 34 96 175;
@@ -192,9 +192,22 @@
   background-color: transparent !important;
 }
 
-[data-skin="roethof"] .btn-primary:hover {
-  background: color-mix(in srgb, rgb(var(--c-accent)) 88%, rgb(var(--c-ink)));
+/* Copper surfaces need a darker shade than links and selected tabs. */
+[data-skin="roethof"] .btn-primary {
+  background-color: #99552e;
+  color: #fff;
 }
+[data-skin="roethof"] .btn-primary:hover { background-color: #a55c31; }
+[data-skin="roethof"] .btn-primary:active { background-color: #804220; }
+
+.brand-motto {
+  font: 400 .8125rem/1.65 "JetBrains Mono", ui-monospace, monospace;
+  color: #bfa08a;
+  text-wrap: balance;
+}
+.fox-form .brand-motto { margin-top: 1.25rem; text-align: center; }
+[data-theme="light"] .fox-form .brand-motto { color: #795644; }
+.fox-banner .brand-motto { margin-top: .75rem; }
 
 .fox-banner {
   margin-bottom: 1rem;
@@ -202,8 +215,20 @@
   min-height: 11rem;
   border-radius: .875rem;
   color: #faf3ea;
-  background: linear-gradient(90deg, #0d1828 0%, #0d1828 58%, transparent 79%),
-    url("./assets/fox.webp") right 66% / auto 154% no-repeat, #0d1828;
+  background: #0d1828;
+  position: relative;
+  overflow: hidden;
+}
+.fox-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  aspect-ratio: 1;
+  max-width: 40%;
+  background: url("./assets/fox-tools.webp") center / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 23%);
+  pointer-events: none;
 }
 .fox-login {
   display: grid;
@@ -226,11 +251,14 @@
   .fox-login::after { min-height: 10rem; background-position: right 68%; }
   .fox-form { padding: 1.25rem 1rem; width: 100%; }
 }
-@media (max-width: 640px) {
-  .fox-banner {
-    padding: 1.25rem 1.25rem 8rem;
-    background: linear-gradient(#0d1828 0%, #0d1828 40%, transparent 72%),
-      url("./assets/fox.webp") right bottom / auto 86% no-repeat, #080b10;
+@media (max-width: 640px), (min-width: 768px) and (max-width: 860px) {
+  .fox-banner { padding: 1.25rem 1.25rem 11rem; }
+  .fox-banner::after {
+    inset: auto 0 0;
+    height: 11rem;
+    margin-inline: auto;
+    max-width: 100%;
+    mask-image: radial-gradient(ellipse 52% 85% at 50% 65%, black 67%, transparent 100%);
   }
 }
 
@@ -239,6 +267,6 @@
 }
 @media (forced-colors: active) {
   .fox-banner, .fox-login::after { background: none; }
-  .fox-login::after { display: none; }
+  .fox-login::after, .fox-banner::after { display: none; }
   .fox-banner { padding: 1rem; min-height: auto; }
 }

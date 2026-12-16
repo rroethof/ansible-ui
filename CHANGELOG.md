@@ -4,6 +4,10 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Changed
+
+- Soften Roethof buttons, links and navigation with copper tones. Add the motto to the sign-in screen and dashboard, with the toolbox fox on the dashboard.
+
 ## 0.3.0 - 2026-12-16
 
 ### Added

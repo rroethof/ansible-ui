@@ -1,4 +1,4 @@
-import { AnsibleMark } from "../components/Brand";
+import { AnsibleMark, Motto } from "../components/Brand";
 import { useEffect, useState } from "react";
 import { Terminal } from "lucide-react";
 import { api } from "../lib/api";
@@ -149,6 +149,7 @@ export function Login() {
             <p className="text-center text-xs text-ink-faint">{t("login.ldapNote")}</p>
           )}
         </form>
+        {skin === "roethof" && <Motto />}
       </div>
     </div>
   );
