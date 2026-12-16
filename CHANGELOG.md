@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-16
+
 ### Added
 
 - Review MFA coverage, stale accounts, unrestricted projects and expiring tokens in Administration → Security.
