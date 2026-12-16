@@ -1,13 +1,13 @@
 import { Link, NavLink, Navigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleCheck, CircleX, Copy, Database, Download, ExternalLink, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
+import { MonitorOff, Bell, CircleCheck, CircleX, Copy, Database, Download, ExternalLink, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
 import { Page, PageHeader } from "../components/PageHeader";
 import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner, Toggle } from "../components/ui";
 import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { StatusBadge } from "../components/StatusBadge";
-import { api, type NotifyType } from "../lib/api";
+import { api, type LoginDevice, type NotifyType } from "../lib/api";
 import { isDemo } from "../lib/demo";
 import { useAuth } from "../lib/auth";
 import { usePrefs } from "../lib/prefs";
@@ -38,6 +38,7 @@ export function Settings() {
         <Preferences />
 
         <TwoFactorCard />
+        {!isDemo() && <Devices />}
 
         <ApiTokens />
         {user?.role === "admin" && <Link className="btn-outline" to="/admin">Administration</Link>}
@@ -154,6 +155,7 @@ function UserDirectory() {
                 <span className={factor(u) === "None" ? "chip text-ink-faint" : "chip text-success"}>{factor(u) === "None" ? "No 2FA" : factor(u)}</span>
                 <span className="chip capitalize">{u.role}</span>
                 {(u.twoFactorEnabled || u.emailOtpEnabled) && u.id !== user?.id && <Reset2FA id={u.id} name={u.username} />}
+                {!isDemo() && u.id !== user?.id && <ForgetUserBrowsers id={u.id} name={u.username} />}
                 {u.id !== user?.id && <DeleteUser id={u.id} name={u.username} />}
               </div>
             ))}
@@ -1014,7 +1016,6 @@ function TwoFactorCard() {
       <div className="space-y-3 p-4">
         {!isDemo() && <>
           <p className="text-xs text-ink-dim">{require2FA ? "Two-factor authentication is required." : "Enrolled accounts still require a second factor."} Trusted browsers skip the code for up to 30 days.</p>
-          <button className="btn-outline" disabled={busy} onClick={() => run(() => api.forgetBrowsers(), "Browser trust revoked")}>Forget all trusted browsers</button>
         </>}
         {enabled && !setup ? (
           <>
@@ -1358,4 +1359,71 @@ function CreateTokenDialog({ onClose }: { onClose: () => void }) {
       )}
     </Modal>
   );
+}
+
+function ForgetUserBrowsers({ id, name }: { id: string; name: string }) {
+  const confirm = useConfirm();
+  const toast = useToast();
+  const revoke = useMutation({
+    mutationFn: () => api.forgetUserBrowsers(id),
+    onSuccess: () => toast.success("Browser trust revoked"),
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const title = "Forget trusted browsers for " + name;
+  return <button className="btn-ghost p-1.5" title={title} aria-label={title} disabled={revoke.isPending}
+    onClick={async () => {
+      if (await confirm({ title, body: "All linked sessions will end. The authenticator stays active." })) revoke.mutate();
+    }}><MonitorOff size={16} /></button>;
+}
+
+function Devices() {
+  const { user, refresh } = useAuth();
+  const confirm = useConfirm();
+  const toast = useToast();
+  const devices = useQuery({ queryKey: ["login-devices", user?.id], queryFn: api.loginDevices, gcTime: 0 });
+  const revoke = useMutation({
+    mutationFn: (device: LoginDevice | null) => device ? api.revokeDevice(device) : api.forgetBrowsers(),
+    onSuccess: async () => {
+      await refresh();
+      if (devices.isFetched) await devices.refetch();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const remove = async (device: LoginDevice | null) => {
+    const session = device?.kind === "session";
+    if (await confirm({
+      title: session ? "End session?" : device ? "Forget this browser?" : "Forget all trusted browsers?",
+      body: session ? "This signs the session out. Browser trust is unchanged."
+        : "Linked sessions will end, including your own if linked. The next sign-in requires a second factor.",
+    })) revoke.mutate(device);
+  };
+  if (devices.isLoading) return <Spinner />;
+  if (devices.isError) return <p role="alert" className="mb-4 text-danger">Could not load sessions and browsers.</p>;
+  const date = (value: string) => new Date(value).toLocaleString();
+  return <section className="card mb-4 divide-y divide-border">
+    {(["browser", "session"] as const).map(kind => {
+      const rows = devices.data?.filter(d => d.kind === kind) ?? [];
+      return <div key={kind} className="p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-ink">{kind === "browser" ? "Trusted browsers" : "Active sessions"} ({rows.length})</h2>
+          {kind === "browser" && rows.length > 0 && <button className="btn-outline" disabled={revoke.isPending}
+            onClick={() => remove(null)}>Forget all trusted browsers</button>}
+        </div>
+        {!rows.length && <p className="text-xs text-ink-dim">No trusted browsers.</p>}
+        {rows.map(d => <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 text-sm text-ink">{d.device || "Unknown browser"}
+              {d.current && <span className="chip text-success">Current</span>}
+            </div>
+            <p className="text-xs text-ink-dim">{kind === "browser" ? "Trusted" : "Started"} {date(d.created)} · Expires {date(d.expires)}</p>
+            <p className="break-all text-xs text-ink-faint">{d.lastLogin && "Last login " + date(d.lastLogin) + " · "}Connection IP {d.peer || "unknown"}</p>
+          </div>
+          <button className="btn-outline" disabled={revoke.isPending} onClick={() => remove(d)}>
+            {kind === "browser" ? "Forget" : "End session"}
+          </button>
+        </div>)}
+      </div>;
+    })}
+    <p className="p-4 text-xs text-ink-faint">The connection IP may belong to a proxy. Sessions created before browser tracking must be ended separately.</p>
+  </section>;
 }

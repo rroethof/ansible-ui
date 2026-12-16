@@ -68,8 +68,12 @@ func (s *Server) finishLogin(w http.ResponseWriter, r *http.Request, c store.Cha
 		trust = loginToken()
 		trustHash = hashToken(trust)
 	}
+	if hash == "" && c.Kind != "password" {
+		trustHash = cookieHash(r, trustCookie)
+	}
+	device, peer := loginDevice(r)
 	ttl := time.Duration(s.cfg.SessionTTL) * time.Hour
-	if err := s.store.CompleteLogin(r.Context(), c, hash, token, trustHash, time.Now().Add(ttl), step); err != nil {
+	if err := s.store.CompleteLogin(r.Context(), c, hash, token, trustHash, device, peer, time.Now().Add(ttl), step); err != nil {
 		writeErr(w, 401, "Login expired or code already used. Try a new code.")
 		return false
 	}
@@ -226,14 +230,4 @@ func (s *Server) verifyLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, c.Provider)
 	writeJSON(w, 200, u)
-}
-
-func (s *Server) forgetBrowsers(w http.ResponseWriter, r *http.Request) {
-	u := currentUser(r)
-	if err := s.store.RevokeBrowsers(r.Context(), u.ID); err != nil {
-		s.handleStoreErr(w, err)
-		return
-	}
-	s.loginCookie(w, r, trustCookie, "", -1)
-	w.WriteHeader(204)
 }

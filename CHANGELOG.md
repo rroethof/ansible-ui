@@ -4,6 +4,11 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- List active sessions and trusted browsers in My account. End one session, forget one browser and its linked sessions, or revoke all browser trust for an account.
+- Audit browser revocation and session termination. Record browser family, OS and connection IP for new sign-ins.
+
 ### Changed
 
 - Separate My account from Administration. Keep personal preferences, two-factor setup and tokens at `/settings`.

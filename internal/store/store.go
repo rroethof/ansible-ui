@@ -500,6 +500,17 @@ CREATE TABLE IF NOT EXISTS trusted_browsers (
  token_hash text PRIMARY KEY, user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
  version bigint NOT NULL, expires_at timestamptz NOT NULL
 );
+ALTER TABLE trusted_browsers ADD COLUMN IF NOT EXISTS public_id uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS trusted_public_id ON trusted_browsers(public_id);
+ALTER TABLE trusted_browsers ADD COLUMN IF NOT EXISTS device text NOT NULL DEFAULT '';
+ALTER TABLE trusted_browsers ADD COLUMN IF NOT EXISTS peer text NOT NULL DEFAULT '';
+ALTER TABLE trusted_browsers ADD COLUMN IF NOT EXISTS last_login timestamptz;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS public_id uuid NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS session_public_id ON sessions(public_id);
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS browser_id uuid REFERENCES trusted_browsers(public_id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS session_browser_idx ON sessions(browser_id);
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device text NOT NULL DEFAULT '';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS peer text NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS trusted_browsers_expiry ON trusted_browsers(expires_at);
 -- Single-use email-OTP login codes (hashed, short-lived).
 CREATE TABLE IF NOT EXISTS email_otps (

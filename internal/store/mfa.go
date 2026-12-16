@@ -47,7 +47,7 @@ func (s *Store) CancelChallenge(ctx context.Context, hash string) error {
 
 // CompleteLogin binds session and browser trust to the same factor generation.
 // One challenge can create only one session, even across API replicas.
-func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, trustHash string, expires time.Time, step int64) error {
+func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, trustHash, device, peer string, expires time.Time, step int64) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if hash != "" {
 			ct, err := tx.Exec(ctx, `DELETE FROM login_challenges WHERE token_hash=$1 AND user_id=$2 AND version=$3 AND expires_at>now()`, hash, c.UserID, c.Version)
@@ -72,15 +72,32 @@ func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, tru
 					return ErrNotFound
 				}
 			}
-			if trustHash != "" {
-				_, err = tx.Exec(ctx, `INSERT INTO trusted_browsers(token_hash,user_id,version,expires_at) VALUES($1,$2,$3,now()+interval '720 hours')`, trustHash, c.UserID, c.Version)
+		}
+		var browserID *string
+		if trustHash != "" {
+			var id string
+			if hash != "" {
+				err := tx.QueryRow(ctx, `INSERT INTO trusted_browsers(token_hash,user_id,version,expires_at,device,peer,last_login)
+                    VALUES($1,$2,$3,now()+interval '720 hours',$4,$5,now()) RETURNING public_id::text`,
+					trustHash, c.UserID, c.Version, device, peer).Scan(&id)
+				if err != nil {
+					return err
+				}
+			} else {
+				// Check trust again under a row lock so revocation cannot race a login.
+				err := tx.QueryRow(ctx, `UPDATE trusted_browsers SET device=$4,peer=$5,last_login=now()
+                    WHERE token_hash=$1 AND user_id=$2 AND version=$3 AND expires_at>now() RETURNING public_id::text`,
+					trustHash, c.UserID, c.Version, device, peer).Scan(&id)
 				if err != nil {
 					return err
 				}
 			}
+			browserID = &id
+		} else if hash == "" && c.Kind != "password" {
+			return ErrNotFound
 		}
-		ct, err := tx.Exec(ctx, `INSERT INTO sessions(token,user_id,expires_at,factor_version,verified)
-     SELECT $1,id,$3,factor_version,$5 FROM users WHERE id=$2 AND factor_version=$4`, token, c.UserID, expires, c.Version, c.Kind != "password")
+		ct, err := tx.Exec(ctx, `INSERT INTO sessions(token,user_id,expires_at,factor_version,verified,browser_id,device,peer)
+     SELECT $1,id,$3,factor_version,$5,$6,$7,$8 FROM users WHERE id=$2 AND factor_version=$4`, token, c.UserID, expires, c.Version, c.Kind != "password", browserID, device, peer)
 		if err != nil {
 			return err
 		}
@@ -89,11 +106,6 @@ func (s *Store) CompleteLogin(ctx context.Context, c Challenge, hash, token, tru
 		}
 		return nil
 	})
-}
-
-func (s *Store) RevokeBrowsers(ctx context.Context, id string) error {
-	_, err := s.pool.Exec(ctx, "DELETE FROM trusted_browsers WHERE user_id=$1", id)
-	return err
 }
 
 func (s *Store) ResetFactors(ctx context.Context, id string) error {
