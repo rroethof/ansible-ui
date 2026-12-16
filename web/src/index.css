@@ -69,6 +69,40 @@
     --scrollbar: 203 210 222;
   }
 
+  :root[data-skin="roethof"][data-theme="dark"] {
+    --c-bg: 11 16 25;
+    --c-surface: 13 21 32;
+    --c-panel: 18 27 40;
+    --c-panel2: 25 37 54;
+    --c-border: 37 50 69;
+    --c-border-strong: 65 84 108;
+    --c-ink: 244 242 238;
+    --c-ink-dim: 167 182 200;
+    --c-ink-faint: 142 160 185;
+    --c-accent: 255 179 107;
+    --c-accent-dim: 78 46 23;
+    --c-success: 73 217 168;
+    --c-info: 133 189 255;
+    --c-running: 195 166 255;
+  }
+
+  :root[data-skin="roethof"][data-theme="light"] {
+    --c-bg: 244 242 238;
+    --c-surface: 255 252 246;
+    --c-panel: 255 253 250;
+    --c-panel2: 240 236 229;
+    --c-border: 222 219 213;
+    --c-border-strong: 173 166 157;
+    --c-ink: 30 40 57;
+    --c-ink-dim: 84 99 119;
+    --c-ink-faint: 93 105 121;
+    --c-accent: 174 70 12;
+    --c-accent-dim: 255 232 211;
+    --c-success: 6 114 89;
+    --c-info: 34 96 175;
+    --c-running: 115 73 173;
+  }
+
   html,
   body,
   #root {
@@ -156,4 +190,55 @@
 }
 .xterm .xterm-viewport {
   background-color: transparent !important;
+}
+
+[data-skin="roethof"] .btn-primary:hover {
+  background: color-mix(in srgb, rgb(var(--c-accent)) 88%, rgb(var(--c-ink)));
+}
+
+.fox-banner {
+  margin-bottom: 1rem;
+  padding: 2rem 40% 2rem 1.75rem;
+  min-height: 11rem;
+  border-radius: .875rem;
+  color: #faf3ea;
+  background: linear-gradient(90deg, #0d1828 0%, #0d1828 58%, transparent 79%),
+    url("./assets/fox.webp") right 66% / auto 154% no-repeat, #0d1828;
+}
+.fox-login {
+  display: grid;
+  grid-template-columns: minmax(22rem, 42%) 1fr;
+  width: min(calc(100% - 2rem), 64rem);
+  margin: max(1rem, (100svh - 34rem) / 2) auto 1rem;
+  border: 1px solid rgb(var(--c-border));
+  border-radius: 1rem;
+  overflow: hidden;
+  background: rgb(var(--c-surface));
+}
+.fox-form { padding: 2rem; align-self: center; }
+.fox-login::after {
+  content: "";
+  background: #080b10 url("./assets/fox.webp") 95% bottom / cover no-repeat;
+  min-height: 32rem;
+}
+@media (max-width: 760px) {
+  .fox-login { display: flex; flex-direction: column-reverse; max-width: 26rem; margin-top: 1rem; }
+  .fox-login::after { min-height: 10rem; background-position: right 68%; }
+  .fox-form { padding: 1.25rem 1rem; width: 100%; }
+}
+@media (max-width: 640px) {
+  .fox-banner {
+    padding: 1.25rem 1.25rem 8rem;
+    background: linear-gradient(#0d1828 0%, #0d1828 40%, transparent 72%),
+      url("./assets/fox.webp") right bottom / auto 86% no-repeat, #080b10;
+  }
+}
+
+[data-skin="roethof"] .day-segment {
+  background-image: repeating-linear-gradient(to top, transparent 0 6px, rgb(var(--c-panel) / .45) 6px 8px);
+}
+@media (forced-colors: active) {
+  .fox-banner, .fox-login::after { background: none; }
+  .fox-login::after { display: none; }
+  .fox-banner { padding: 1rem; min-height: auto; }
 }

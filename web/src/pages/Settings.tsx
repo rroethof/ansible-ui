@@ -117,7 +117,7 @@ export function Settings() {
 }
 
 function Preferences() {
-  const { t, theme, setTheme, tz, setTz, clock, setClock } = usePrefs();
+  const { t, skin, setSkin, appearance, setAppearance, tz, setTz, clock, setClock } = usePrefs();
   const detected = (() => {
     try {
       return Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -150,9 +150,16 @@ function Preferences() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label={t("settings.theme")}>
           <Select
-            value={theme}
-            onChange={(v) => setTheme(v as "dark" | "light")}
-            options={[{ label: t("theme.dark"), value: "dark" }, { label: t("theme.light"), value: "light" }]}
+            value={skin}
+            onChange={(v) => setSkin(v as typeof skin)}
+            options={[{ label: "Roethof", value: "roethof" }, { label: "Classic", value: "classic" }]}
+          />
+        </Field>
+        <Field label="Appearance">
+          <Select
+            value={appearance}
+            onChange={(v) => setAppearance(v as typeof appearance)}
+            options={[{ label: "System", value: "system" }, { label: t("theme.dark"), value: "dark" }, { label: t("theme.light"), value: "light" }]}
           />
         </Field>
         <Field label={t("settings.clock")}>

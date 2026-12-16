@@ -1,15 +1,20 @@
-// App preferences: theme (dark/light), and a timezone override
+// App preferences: skin, appearance, and a timezone override
 // used for run timestamps. Persisted to localStorage; theme is applied to
 // <html data-theme>. The browserTimezone() helper in api.ts reads "aui.tz".
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from "react";
 
 export type Theme = "dark" | "light";
+export type Skin = "roethof" | "classic";
+export type Appearance = Theme | "system";
 export type Lang = "en";
 export type Clock = "12h" | "24h";
 
 interface Prefs {
   theme: Theme;
-  setTheme: (t: Theme) => void;
+  skin: Skin;
+  setSkin: (s: Skin) => void;
+  appearance: Appearance;
+  setAppearance: (a: Appearance) => void;
   toggleTheme: () => void;
   lang: Lang;
   tz: string; // "" = use the browser's timezone
@@ -1032,16 +1037,33 @@ const dict: Record<Lang, Record<string, string>> = {
 };
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(
-    () => (localStorage.getItem("aui.theme") as Theme) || "dark",
+  const [skin, setSkin] = useState<Skin>(() =>
+    localStorage.getItem("aui.skin") === "classic" ? "classic" : "roethof",
   );
+  const [appearance, setAppearance] = useState<Appearance>(() => {
+    const saved = localStorage.getItem("aui.theme");
+    return saved === "dark" || saved === "light" ? saved : "system";
+  });
+  const [media] = useState(() => window.matchMedia("(prefers-color-scheme: dark)"));
+  const [systemDark, setSystemDark] = useState(media.matches);
+  const theme = appearance === "system" ? (systemDark ? "dark" : "light") : appearance;
+
+  useLayoutEffect(() => {
+    const sync = () => setSystemDark(media.matches);
+    media.addEventListener("change", sync);
+    sync();
+    return () => media.removeEventListener("change", sync);
+  }, [media]);
+
   const [tz, setTzState] = useState<string>(() => localStorage.getItem("aui.tz") || "");
   const [clock, setClockState] = useState<Clock>(() => (localStorage.getItem("aui.clock") as Clock) || "24h");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("aui.theme", theme);
-  }, [theme]);
+    document.documentElement.dataset.skin = skin;
+    localStorage.setItem("aui.skin", skin);
+    localStorage.setItem("aui.theme", appearance);
+  }, [theme, skin, appearance]);
 
   const setTz = useCallback((s: string) => {
     setTzState(s);
@@ -1063,8 +1085,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{
         theme,
-        setTheme: setThemeState,
-        toggleTheme: () => setThemeState((p) => (p === "dark" ? "light" : "dark")),
+        skin,
+        setSkin,
+        appearance,
+        setAppearance,
+        toggleTheme: () => setAppearance(theme === "dark" ? "light" : "dark"),
         lang: "en",
         tz,
         setTz,

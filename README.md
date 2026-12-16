@@ -9,6 +9,11 @@ hosts changed or failed.
 
 Maintained by [Ronny Roethof](https://github.com/rroethof).
 
+Choose **Roethof** (default) or **Classic** under **Settings → Preferences → Theme**.
+Appearance follows your system unless you choose Light or Dark. The sidebar
+toggle saves a manual override. Select System to follow your device again.
+Preferences stay in this browser, including an existing light or dark choice.
+
 Open **Settings → System information** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 

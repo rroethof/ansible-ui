@@ -4,6 +4,11 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Introduce Roethof as the default theme with pixel icons, an illustrated login and dashboard, and a Classic option for the previous design.
+- Follow the system colour scheme by default and preserve existing light or dark preferences. Add a mobile shortcut to Settings.
+
 ## 0.2.3 - 2026-12-15
 
 ### Added
