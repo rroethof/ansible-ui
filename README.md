@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.5.0** adds account administration, browser trust and session management.
-See the [release notes](CHANGELOG.md#050---2026-12-16) and
+Version **0.5.1** adds security findings, recovery codes and filtered audit exports.
+See the [release notes](CHANGELOG.md#051---2026-12-16) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers
@@ -86,6 +86,30 @@ a browser session.
 Use the pencil on **Schedules** to change the name, template or workflow within
 the same project, timing and active state. One-time dates use your local time.
 The standalone Hosts page was removed. Inventory selection and run limits remain.
+
+## Security and audit
+
+Open **Administration → Security** at `/admin/security` to review active accounts
+without MFA, known logins older than 90 days, projects without members and
+tokens expiring within 30 days. An unknown login date does not prove inactivity.
+
+Administrators can adjust session duration (1–720 hours), browser trust
+(1–30 days) and the failed attempt limit (3–30 per ten minutes). Duration
+changes apply to new sessions and trust grants. Sensitive changes to users,
+roles, memberships, tokens, settings and recovery codes require a browser
+session verified within five minutes. A trusted browser alone does not count.
+
+With an authenticator enabled, open **Settings** to generate eight single-use
+recovery codes. Save them offline when displayed. Generating a new set revokes
+the old one. After the first login step, use a code to start authenticator
+replacement. Cancelling consumes that code but keeps the existing authenticator.
+Confirm the new authenticator to finish, then generate fresh recovery codes.
+
+In **Audit**, filter by actor, project, time, event and result. Administrators
+can download the full filtered CSV beyond the 500-row display limit.
+Other users see only their own activity. Correlate requests using
+`X-Request-ID` and run events using the run ID. Older records fall back to
+their event ID and may lack project information.
 
 ## Working with playbooks
 

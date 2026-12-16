@@ -4,6 +4,19 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-16
+
+### Added
+
+- Review MFA coverage, stale accounts, unrestricted projects and expiring tokens in Administration → Security.
+- Configure session duration, browser trust and login throttling. Generate and revoke single-use authenticator recovery codes.
+- Filter audit events and CSV exports by actor, project, time, event and result. Trace related events with correlation IDs.
+
+### Changed
+
+- Sensitive changes require recent browser verification. Personal API tokens cannot perform these changes.
+- Limit non-admin activity feeds to the signed-in user and redact sensitive event details before storage and export.
+
 ## 0.5.0 - 2026-12-16
 
 ### Added

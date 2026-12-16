@@ -8,6 +8,7 @@ import (
 	"errors"
 	"github.com/jackc/pgx/v5"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/rroethof/ansible-ui/internal/model"
@@ -74,15 +75,16 @@ func (s *Server) finishLogin(w http.ResponseWriter, r *http.Request, c store.Cha
 		trustHash = cookieHash(r, trustCookie)
 	}
 	device, peer := loginDevice(r)
-	ttl := time.Duration(s.cfg.SessionTTL) * time.Hour
-	if err := s.store.CompleteLogin(r.Context(), c, hash, token, trustHash, device, peer, time.Now().Add(ttl), step); err != nil {
+	policy := s.policy(r.Context())
+	ttl := time.Duration(policy.SessionHours) * time.Hour
+	if err := s.store.CompleteLogin(r.Context(), c, hash, token, trustHash, device, peer, policy.TrustDays, time.Now().Add(ttl), step); err != nil {
 		writeErr(w, 401, "Login expired or code already used. Try a new code.")
 		return false
 	}
 	s.loginCookie(w, r, challengeCookie, "", -1)
 	s.loginCookie(w, r, sessionCookie, token, ttl)
 	if trust != "" {
-		s.loginCookie(w, r, trustCookie, trust, trustLifetime)
+		s.loginCookie(w, r, trustCookie, trust, time.Duration(policy.TrustDays)*24*time.Hour)
 	}
 	return true
 }
@@ -158,8 +160,11 @@ func (s *Server) pendingFactor(r *http.Request) map[string]string {
 	if err != nil {
 		return nil
 	}
-	out := map[string]string{"method": c.Kind}
-	if c.Kind == "setup" {
+	out := map[string]string{"method": c.Kind, "trustDays": strconv.Itoa(s.policy(r.Context()).TrustDays)}
+	if c.Kind == "recovery" {
+		out["method"] = "setup"
+	}
+	if c.Kind == "setup" || c.Kind == "recovery" {
 		u, err := s.store.GetUser(r.Context(), c.UserID)
 		if err != nil {
 			return nil
@@ -199,12 +204,22 @@ func (s *Server) verifyLogin(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 401, "Verification expired. Sign in again.")
 		return
 	}
+	if user, e := s.store.GetUser(r.Context(), c.UserID); e == nil {
+		setAuditActor(r, user.Username)
+	}
+	if !s.allowAttempt(w, r, "factor:"+c.UserID) {
+		return
+	}
+	if c.Kind == "totp" && len(in.Code) > 6 {
+		s.recoverFactor(w, r, c, hash, in.Code)
+		return
+	}
 	step := int64(-1)
 	valid := false
 	switch c.Kind {
 	case "email":
 		valid = hmac.Equal(c.Secret, []byte(hashOTP(in.Code)))
-	case "totp", "setup":
+	case "totp", "setup", "recovery":
 		blob := c.Secret
 		if c.Kind == "totp" {
 			var enabled bool
@@ -226,12 +241,13 @@ func (s *Server) verifyLogin(w http.ResponseWriter, r *http.Request) {
 	if !s.finishLogin(w, r, c, hash, in.Remember, step) {
 		return
 	}
+	s.store.ClearAttempts(r.Context(), hashToken("factor:"+c.UserID))
 	u, err := s.store.GetUser(r.Context(), c.UserID)
 	if err != nil {
 		s.handleStoreErr(w, err)
 		return
 	}
-	if c.Kind == "setup" {
+	if c.Kind == "setup" || c.Kind == "recovery" {
 		s.recordActivity(r.Context(), u.Username, "auth.2faEnabled", u.Username, "")
 	}
 	s.recordActivity(r.Context(), u.Username, "auth.login", u.Username, c.Provider)

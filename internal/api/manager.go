@@ -365,9 +365,9 @@ func buildPreamble(run *model.Run, spec model.ExecSpec, args []string) string {
 // shared by finish() (executed runs) and the dispatch helpers (failRun /
 // cancelQueued) so a run that never started still audits + alerts consistently.
 func (m *Manager) recordTerminal(ctx context.Context, run *model.Run, status string) {
-	act := &model.Activity{Actor: run.TriggeredBy, Action: "run." + status, Target: run.Name, Detail: run.App}
+	act := &model.Activity{Project: run.ProjectID, Correlation: run.ID, Result: status, Actor: run.TriggeredBy, Action: "run." + status, Target: run.Name, Detail: run.App}
 	if err := m.store.AddActivity(ctx, act); err == nil {
-		m.events.Publish(map[string]any{"type": "activity", "activity": act})
+		m.events.Publish(map[string]any{"type": "activity"})
 	}
 	go m.dispatchNotifications(run, status)
 	// Advance any workflow this run belongs to (no-op for ordinary runs).

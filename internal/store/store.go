@@ -516,6 +516,19 @@ ALTER TABLE sessions ADD COLUMN IF NOT EXISTS browser_id uuid REFERENCES trusted
 CREATE INDEX IF NOT EXISTS session_browser_idx ON sessions(browser_id);
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device text NOT NULL DEFAULT '';
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS peer text NOT NULL DEFAULT '';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS confirmed_at timestamptz;
+ALTER TABLE trusted_browsers ADD COLUMN IF NOT EXISTS trusted_at timestamptz;
+CREATE TABLE IF NOT EXISTS login_limits (
+ key_hash text PRIMARY KEY, attempts integer NOT NULL, expires_at timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS recovery_codes (
+ user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ version bigint NOT NULL, digest text NOT NULL, PRIMARY KEY(user_id,digest)
+);
+ALTER TABLE activity ADD COLUMN IF NOT EXISTS result text NOT NULL DEFAULT 'unknown';
+ALTER TABLE activity ADD COLUMN IF NOT EXISTS correlation_id text NOT NULL DEFAULT '';
+ALTER TABLE activity ADD COLUMN IF NOT EXISTS project_id text NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS activity_project_time ON activity(project_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS trusted_browsers_expiry ON trusted_browsers(expires_at);
 -- Single-use email-OTP login codes (hashed, short-lived).
 CREATE TABLE IF NOT EXISTS email_otps (

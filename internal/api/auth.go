@@ -70,21 +70,27 @@ func (s *Server) authGuard(next http.Handler) http.Handler {
 		}
 		if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
 			if u, serr := s.store.SessionUser(r.Context(), c.Value); serr == nil {
+				setAuditActor(r, u.Username)
 				if u.MustChange && p != "/api/auth/password" && p != "/api/auth/logout" {
 					writeErr(w, 403, "Change your password first")
+					return
+				}
+				if sensitive(r.Method, p) && !s.store.FreshSession(r.Context(), c.Value) {
+					writeErr(w, 428, "Verify your identity before continuing.")
 					return
 				}
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey, u)))
 				return
 			}
 		}
-		if p == "/api/auth/password" || strings.HasPrefix(p, "/api/users/") || strings.Contains(r.URL.Path, "/2fa/") || strings.HasSuffix(r.URL.Path, "/2fa") {
+		if sensitive(r.Method, p) || p == "/api/auth/password" || strings.HasPrefix(p, "/api/users/") || strings.Contains(r.URL.Path, "/2fa/") || strings.HasSuffix(r.URL.Path, "/2fa") {
 			writeErr(w, 401, "browser session required")
 			return
 		}
 		// Bearer API token (CI / automation).
 		if tok := bearerToken(r); tok != "" {
 			if u, tid, terr := s.store.TokenUser(r.Context(), hashToken(tok)); terr == nil {
+				setAuditActor(r, u.Username)
 				go s.store.TouchToken(context.Background(), tid)
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey, u)))
 				return
@@ -189,9 +195,17 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	username := strings.TrimSpace(in.Username)
 
+	key := "login:" + strings.ToLower(username)
+	if !s.allowAttempt(w, r, key) {
+		return
+	}
 	// 1) Local account.
 	if u, hash, err := s.store.GetUserByUsername(r.Context(), username); err == nil {
+		if a, ok := r.Context().Value(auditKey{}).(*auditContext); ok {
+			a.target = u.Username
+		}
 		if bcrypt.CompareHashAndPassword([]byte(hash), []byte(in.Password)) == nil {
+			s.store.ClearAttempts(r.Context(), hashToken(key))
 			s.beginLogin(w, r, u, "local", false)
 			return
 		}
@@ -201,6 +215,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	// outage never locks out a local admin — this is the local-auth fallback.
 	if s.cfg.LDAP.Enabled {
 		if u, lerr := s.authenticateLDAP(r.Context(), username, in.Password); lerr == nil {
+			s.store.ClearAttempts(r.Context(), hashToken(key))
 			s.beginLogin(w, r, u, "ldap", false)
 			return
 		} else if errors.Is(lerr, errLDAPUnavailable) {

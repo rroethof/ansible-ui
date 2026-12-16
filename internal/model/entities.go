@@ -295,12 +295,15 @@ const (
 
 // Activity is one audit/activity-feed entry.
 type Activity struct {
-	ID        string    `json:"id"`
-	Actor     string    `json:"actor"`
-	Action    string    `json:"action"`
-	Target    string    `json:"target"`
-	Detail    string    `json:"detail"`
-	CreatedAt time.Time `json:"createdAt"`
+	Result      string    `json:"result"`
+	Correlation string    `json:"correlationId"`
+	Project     string    `json:"projectId"`
+	ID          string    `json:"id"`
+	Actor       string    `json:"actor"`
+	Action      string    `json:"action"`
+	Target      string    `json:"target"`
+	Detail      string    `json:"detail"`
+	CreatedAt   time.Time `json:"createdAt"`
 }
 
 // User roles.

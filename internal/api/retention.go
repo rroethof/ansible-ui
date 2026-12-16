@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/rroethof/ansible-ui/internal/model"
@@ -200,17 +201,33 @@ func (s *Server) handleSetRetention(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleExportAudit streams the full audit log as CSV (admin, for compliance).
+func safeCell(v string) string {
+	clean := strings.TrimSpace(v)
+	if clean != "" && strings.ContainsAny(clean[:1], "=+-@") {
+		return "'" + v
+	}
+	return v
+}
 func (s *Server) handleExportAudit(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAdmin(w, r) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	filter, err := activityFilter(r)
+	if err != nil {
+		writeErr(w, 400, "Invalid time range")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Disposition", `attachment; filename="audit-`+time.Now().Format("20060102")+`.csv"`)
 	cw := csv.NewWriter(w)
-	_ = cw.Write([]string{"time", "actor", "action", "target", "detail"})
-	_ = s.store.StreamActivity(r.Context(), func(a *model.Activity) error {
-		return cw.Write([]string{a.CreatedAt.Format(time.RFC3339), a.Actor, a.Action, a.Target, a.Detail})
+	_ = cw.Write([]string{"time", "actor", "action", "target", "detail", "result", "project", "correlation"})
+	err = s.store.FilterActivity(r.Context(), filter, 0, func(a *model.Activity) error {
+		return cw.Write([]string{a.CreatedAt.Format(time.RFC3339), safeCell(a.Actor), safeCell(a.Action), safeCell(a.Target), safeCell(a.Detail), safeCell(a.Result), safeCell(a.Project), safeCell(a.Correlation)})
 	})
+	if err != nil {
+		s.log.Warn("audit export incomplete")
+	}
 	cw.Flush()
 }
 

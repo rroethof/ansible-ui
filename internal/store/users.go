@@ -182,6 +182,6 @@ func (s *Store) DeleteSession(ctx context.Context, token string) error {
 
 // PurgeExpiredSessions drops stale sessions.
 func (s *Store) PurgeExpiredSessions(ctx context.Context) error {
-	_, err := s.pool.Exec(ctx, `DELETE FROM sessions WHERE expires_at < now(); DELETE FROM factor_changes WHERE expires_at<=now(); DELETE FROM login_challenges WHERE expires_at<=now(); DELETE FROM trusted_browsers WHERE expires_at<=now()`)
+	_, err := s.pool.Exec(ctx, `DELETE FROM login_limits WHERE expires_at<=now(); DELETE FROM recovery_codes c USING users u WHERE u.id=c.user_id AND c.version<>u.factor_version; DELETE FROM sessions WHERE expires_at < now(); DELETE FROM factor_changes WHERE expires_at<=now(); DELETE FROM login_challenges WHERE expires_at<=now(); DELETE FROM trusted_browsers WHERE expires_at<=now()`)
 	return err
 }

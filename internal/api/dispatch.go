@@ -66,7 +66,7 @@ func (s *Server) enqueueRun(ctx context.Context, run *model.Run, env launchEnvel
 	if err := s.persistEnvelope(ctx, run.ID, env); err != nil {
 		return err
 	}
-	s.recordActivity(ctx, run.TriggeredBy, "run.launched", run.Name, run.App)
+	s.recordActivity(withRun(ctx, run), run.TriggeredBy, "run.launched", run.Name, run.App)
 	s.events.Publish(map[string]any{"type": "run.updated", "run": run})
 	s.nudgeDrainer()
 	return nil
@@ -84,7 +84,7 @@ func (s *Server) holdForApproval(ctx context.Context, run *model.Run, env launch
 	if err := s.persistEnvelope(ctx, run.ID, env); err != nil {
 		return err
 	}
-	s.recordActivity(ctx, run.TriggeredBy, "run.awaiting", run.Name, run.App)
+	s.recordActivity(withRun(ctx, run), run.TriggeredBy, "run.awaiting", run.Name, run.App)
 	s.events.Publish(map[string]any{"type": "run.updated", "run": run})
 	return nil
 }
