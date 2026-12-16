@@ -1,9 +1,11 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/rroethof/ansible-ui/internal/model"
 	"github.com/rroethof/ansible-ui/internal/version"
@@ -22,11 +24,38 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, "metrics token required")
 		return
 	}
-	ctx := r.Context()
-	byStatus, _ := s.store.CountRunsByStatus(ctx)
-	projects, _ := s.store.ListProjects(ctx)
-	templates, _ := s.store.ListTemplates(ctx, "")
-	runners, _ := s.store.ListRunners(ctx)
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	cfg, err := s.monitorConfig(ctx)
+	if err != nil {
+		http.Error(w, "ansibleui_database_up 0", 503)
+		return
+	}
+	if cfg.DisablePrometheus {
+		writeErr(w, 404, "disabled")
+		return
+	}
+
+	byStatus, err := s.store.CountRunsByStatus(ctx)
+	if err != nil {
+		http.Error(w, "ansibleui_database_up 0", 503)
+		return
+	}
+	projects, err := s.store.ListProjects(ctx)
+	if err != nil {
+		http.Error(w, "ansibleui_database_up 0", 503)
+		return
+	}
+	templates, err := s.store.ListTemplates(ctx, "")
+	if err != nil {
+		http.Error(w, "ansibleui_database_up 0", 503)
+		return
+	}
+	runners, err := s.store.ListRunners(ctx)
+	if err != nil {
+		http.Error(w, "ansibleui_database_up 0", 503)
+		return
+	}
 
 	online, offline := 0, 0
 	name := map[string]string{}
@@ -43,7 +72,11 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	// (HA: there is no in-memory dispatch state).
 	queueDepth := byStatus[model.StatusQueued]
 	awaiting := byStatus[model.StatusAwaiting]
-	load, _ := s.store.CountActiveRunsByRunner(ctx)
+	load, err := s.store.CountActiveRunsByRunner(ctx)
+	if err != nil {
+		http.Error(w, "ansibleui_database_up 0", 503)
+		return
+	}
 
 	var b strings.Builder
 	help(&b, "ansibleui_build_info", "gauge", "Build information.")
@@ -77,6 +110,28 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		line(&b, "ansibleui_runner_load", map[string]string{"runner": name[id], "runner_id": id}, float64(v))
 	}
 
+	h, err := s.store.HealthStats(ctx)
+	if err != nil {
+		http.Error(w, "ansibleui_database_up 0", 503)
+		return
+	}
+	line(&b, "ansibleui_database_up", nil, 1)
+	line(&b, "ansibleui_queue_oldest_seconds", nil, h.QueueAge)
+	line(&b, "ansibleui_run_duration_mean_seconds_1h", nil, h.MeanDuration)
+	line(&b, "ansibleui_runs_failed_1h", nil, float64(h.Failed))
+	line(&b, "ansibleui_schedules_overdue", nil, float64(h.Overdue))
+	help(&b, "ansibleui_delivery_failures_total", "counter", "Local log delivery errors and drops since startup.")
+	line(&b, "ansibleui_delivery_failures_total", nil, float64(s.monitor.failures.Load()))
+	for _, r := range runners {
+		labels := map[string]string{"runner_id": r.ID}
+		line(&b, "ansibleui_runner_capacity", labels, float64(r.MaxConcurrent))
+		online := 0.0
+		if runnerStatus(r) == "online" {
+			online = 1
+		}
+		line(&b, "ansibleui_runner_online", labels, online)
+	}
+	s.monitor.prometheus.Store(time.Now().Unix())
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
 	_, _ = w.Write([]byte(b.String()))
 }

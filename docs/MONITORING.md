@@ -1,0 +1,107 @@
+# Monitoring and logging
+
+Open **Administration → Monitoring & Logging** at `/admin/logging`. Only administrators
+can change collection and delivery. A recent browser verification is required to
+save settings or send a test. Test collection queries PostgreSQL locally. The poll
+times show actual requests served by this API instance. They reset at restart.
+
+## Upgrade and configuration
+
+Pass these environment variables to the **API**. The supplied Compose file
+reads them from the deployment environment. Recreate the API after changing them.
+Existing custom Compose files also need the corresponding environment entries.
+
+| Variable | Purpose |
+| --- | --- |
+| `METRICS_TOKEN` | Long random bearer secret shared by Prometheus and Zabbix. Store it outside Git. |
+| `SYSLOG_DESTINATIONS` | Comma-separated exact `host:port` values for run syslog and Wazuh syslog. |
+| `LOG_HTTP_DESTINATIONS` | Comma-separated exact HTTPS collector URLs without credentials, query or fragment. Redirects are blocked. |
+
+**Before upgrading existing log exporters**, allow their destinations. Empty
+lists block forwarding, including previously saved destinations. Saving a different
+HTTP URL or disabling HTTP clears its old token. With the same URL leave the field
+blank to keep the current token. Limit access to the settings database and backups.
+Allow only trusted destinations and restrict outgoing connections at the network layer.
+
+## Zabbix 7.0
+
+1. Set `METRICS_TOKEN` and pass it to the API. Use HTTPS with a trusted certificate
+   and allow only the monitoring server or proxy to reach the metrics endpoints.
+   Update any existing Prometheus client at the same time.
+2. Enable **Zabbix by HTTP** and save monitoring. Download
+   [zabbix.yaml](../web/public/monitoring/zabbix.yaml) and import it under
+   **Data collection → Templates**. The template uses the Templates/Applications group.
+3. Link **Ansible UI by HTTP** to a host. Set host macro `{$AUI.URL}` to the base URL
+   without a trailing slash. Set `{$AUI.TOKEN}` as secret text containing only the token.
+4. Check **Latest data** for the database and version, then allow two or three
+   one-minute polls for runner discovery. Verify the last poll in Administration.
+   Stop a disposable test runner to check the offline trigger. The built-in runner
+   follows the control plane and has no independent heartbeat.
+
+The [dependent items](https://www.zabbix.com/documentation/7.0/en/manual/config/items/itemtypes/dependent_items)
+and runner discovery share one HTTP master item at `/metrics/zabbix`. The raw
+snapshot has no history. Capacity 0 means unlimited and utilization reports 0.
+Adjust `{$AUI.QUEUE.SEC}` (300 seconds), `{$AUI.FAILURES}` (3 in the last hour),
+`{$AUI.CAPACITY}` (90 percent for five minutes) and `{$AUI.NODATA}` (5m).
+The template also checks version changes, offline runners, database state, overdue
+schedules and local log delivery failures. HTTP 401 means missing or invalid token.
+HTTP 404 with a valid token means Zabbix collection is disabled.
+
+## Wazuh
+
+Select the event categories and one output. Wazuh is off by default. Only the
+integration name, time, actor, event, category, result, project ID and correlation
+ID are exported. Correlate with local Audit for details. Usernames are personal
+data. Restrict log access and configure retention on the receiver.
+
+- **Container output** emits one JSON line per event. Route only the JSON payload
+  with `integration=ansible-ui` through your log driver or collector to an
+  agent-readable file. Strip Docker wrappers. Do not mount the Docker socket
+  in the application. For example, configure the Wazuh agent as follows.
+
+```xml
+<localfile>
+  <location>/var/log/ansible-ui/events.jsonl</location>
+  <log_format>json</log_format>
+</localfile>
+```
+
+- **Syslog** uses the saved, enabled run syslog endpoint. Configure and save it
+  first. This also sends the existing human-readable run summaries. These include
+  run names and are separate from the filtered JSON audit stream. Prefer container
+  output if you only want selected events. TCP and UDP are plaintext. Use a local
+  relay with encrypted forwarding across networks. Select TCP for newline framing.
+
+On the manager, check for conflicting rule IDs 110600–110618. Copy
+[wazuh.xml](../web/public/monitoring/wazuh.xml) to
+`/var/ossec/etc/rules/ansible_ui.xml`. For syslog also copy
+[decoder.xml](../web/public/monitoring/decoder.xml) to
+`/var/ossec/etc/decoders/ansible_ui.xml`. Preserve local file ownership conventions.
+Run `/var/ossec/bin/wazuh-logtest < samples.jsonl` using the
+[sample events](../web/public/monitoring/samples.jsonl) before restarting the manager.
+The first sample should match 110601 and the failed run should match 110609.
+Send **Test Wazuh** from the UI and verify rule 110611 at the receiver.
+Test saved syslog sends a synthetic event even when Wazuh forwarding is off.
+
+Local write success cannot confirm remote ingestion. At most 32 automatic Wazuh
+writes run concurrently per API instance. Excess messages are dropped and counted.
+There is no persistent queue or automatic retry. Keep local audit retention enabled
+for investigation. Use a durable relay when forwarding must survive outages.
+
+## Prometheus and health
+
+`/api/health` checks process liveness. `/readyz` returns 503 when PostgreSQL
+does not respond within two seconds. Runner availability is separate so operators
+can still administer a system without runners.
+
+`/metrics` remains enabled by default and is public unless `METRICS_TOKEN` is
+set or the reverse proxy restricts access. See [scrape configuration](../web/public/monitoring/prometheus.yml)
+and [alerts](../web/public/monitoring/alerts.yml). Replace the example hostname and
+mount a read-only token file. Test with `promtool check config prometheus.yml`.
+
+Run counts describe retained history and can decrease after cleanup. Duration and
+failures cover finished runs in the last hour. Queue age starts at run creation.
+Overdue counts active schedules more than one minute late, not historical skips.
+Runner labels scale with registered runners. No labels include run IDs, usernames
+or playbooks. Delivery failures count local log errors and drops since startup.
+Monitor each replica independently for scrape times and errors.

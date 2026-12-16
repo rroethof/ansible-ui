@@ -1,0 +1,8 @@
+<decoder name="json">
+  <program_name>^ansible-ui$</program_name>
+  <plugin_decoder>JSON_Decoder</plugin_decoder>
+</decoder>
+<decoder name="json">
+  <prematch type="pcre2">^\x3c134\x3e.{15} ansible-ui ansible-ui: </prematch>
+  <plugin_decoder offset="after_prematch">JSON_Decoder</plugin_decoder>
+</decoder>
