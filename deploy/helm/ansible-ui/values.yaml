@@ -118,9 +118,7 @@ ingress:
 runners:
   token: ""
 
-# Prometheus metrics at GET /metrics (outside /api, so the session guard does not
-# apply). Leave the token empty to keep it open (restrict at the network/ingress
-# level) or set it to require an `Authorization: Bearer <token>` header.
+# Both metrics endpoints require a bearer token. Empty denies all scrapes.
 metrics:
   token: ""
 

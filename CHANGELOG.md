@@ -4,6 +4,15 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Import two Grafana dashboards for runs, queues, runner capacity and event delivery. Review stale polls, rejected scrapes and offline runners in Monitoring & Logging.
+- Report idle runners with zero load and expose the sample count for mean run duration.
+
+### Upgrade notes
+
+- Prometheus and Zabbix now require a bearer token. Set `METRICS_TOKEN` on the API and configure collectors before upgrading. An empty value disables access to both endpoints.
+
 ## 0.6.0 - 2026-12-16
 
 ### Added

@@ -94,8 +94,11 @@ for investigation. Use a durable relay when forwarding must survive outages.
 does not respond within two seconds. Runner availability is separate so operators
 can still administer a system without runners.
 
-`/metrics` remains enabled by default and is public unless `METRICS_TOKEN` is
-set or the reverse proxy restricts access. See [scrape configuration](../web/public/monitoring/prometheus.yml)
+Both metrics endpoints require a bearer token, even with an active browser session.
+An empty token denies all scrapes. Before upgrading, generate a random secret
+(for example with `openssl rand -hex 32`), set `METRICS_TOKEN` in the protected
+API environment, update both collectors and recreate the API. Keep the token out
+of URLs, dashboard JSON and Git. Rotate it by repeating these steps. See [scrape configuration](../web/public/monitoring/prometheus.yml)
 and [alerts](../web/public/monitoring/alerts.yml). Replace the example hostname and
 mount a read-only token file. Test with `promtool check config prometheus.yml`.
 
@@ -105,3 +108,32 @@ Overdue counts active schedules more than one minute late, not historical skips.
 Runner labels scale with registered runners. No labels include run IDs, usernames
 or playbooks. Delivery failures count local log errors and drops since startup.
 Monitor each replica independently for scrape times and errors.
+
+## Grafana dashboards
+
+1. Configure the [Prometheus scrape job](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
+   using the supplied example and a token file readable only by the collector.
+   Check that the job named `ansible-ui` reports UP. Use a separate target for each replica.
+2. In Grafana, [import a dashboard](https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/import-dashboards/)
+   from **Dashboards → New → Import**. Upload [Runs and queues](../web/public/monitoring/grafana-runs.json)
+   and then [Runners and delivery](../web/public/monitoring/grafana-runners.json).
+   Select your Prometheus data source for each import. Grafana never needs the API token.
+3. Choose a time range. Both dashboards default to six hours. Failures and mean
+   duration use a rolling hour at each point. No duration samples produce a gap.
+   Offline runners report zero connectivity. Missing series produce gaps.
+   Zero capacity means unlimited slots. Delivery errors show a five-minute increase.
+
+## Troubleshooting
+
+Open **Administration → Monitoring & Logging → Diagnostics**. The five-minute
+warning assumes frequent collection. Local timestamps reset when the API restarts.
+
+| Symptom | Check |
+| --- | --- |
+| HTTP 401 | Compare the API secret with the collector configuration privately. Forward exactly one Authorization header through the proxy. The rejection timestamp covers both endpoints. |
+| HTTP 404 with valid credentials | Enable the corresponding integration and verify the proxy path. |
+| No scrape or no graph | Check Prometheus Targets, TLS trust and DNS from the collector. Query `up{job="ansible-ui"}` in Explore. Verify the data source and widen the time range. |
+| HTTP 503 | Check `/readyz`, PostgreSQL connectivity and API logs. |
+| Runner offline | Check registration, heartbeat connectivity and runner logs. An idle runner still reports zero load. |
+| Delivery errors | Check the exact destination allowlist, receiver port and protocol. Compare the last error with the last local write. |
+| Local test succeeds without a Wazuh alert | Follow the test event through the relay. Remove container wrappers, verify the decoder and run wazuh-logtest on the received line. Check rule 110611 and manager alert thresholds. |
