@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,8 +23,8 @@ const (
 	settingSyslogProtocol = "syslog.protocol" // udp | tcp
 	settingSyslogTag      = "syslog.tag"      // APP-NAME field
 	settingLogHTTPEnabled = "logexport.http_enabled"
-	settingLogHTTPURL     = "logexport.http_url"   // e.g. a Splunk HEC / Elasticsearch _doc URL
-	settingLogHTTPToken   = "logexport.http_token" // auth token (format-dependent)
+	settingLogHTTPURL     = "logexport.http_url"    // e.g. a Splunk HEC / Elasticsearch _doc URL
+	settingLogHTTPToken   = "logexport.http_token"  // auth token (format-dependent)
 	settingLogHTTPFormat  = "logexport.http_format" // splunk | elasticsearch | generic
 )
 
@@ -37,7 +39,8 @@ func (s *Server) forwardSyslog(run *model.Run, status string) {
 	}
 	addr, _, _ := s.store.GetSetting(ctx, settingSyslogAddress)
 	addr = strings.TrimSpace(addr)
-	if addr == "" {
+	if !allowedSyslog(addr) {
+		s.deliveryFailed()
 		return
 	}
 	proto, _, _ := s.store.GetSetting(ctx, settingSyslogProtocol)
@@ -76,13 +79,20 @@ func (s *Server) forwardSyslog(run *model.Run, status string) {
 
 	conn, err := net.DialTimeout(proto, addr, 5*time.Second)
 	if err != nil {
+		s.deliveryFailed()
 		s.log.Warn("syslog forward failed", "addr", addr, "err", err)
 		return
 	}
 	defer conn.Close()
 	_ = conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+	if proto == "tcp" {
+		line += "\n"
+	}
 	if _, err := conn.Write([]byte(line)); err != nil {
+		s.deliveryFailed()
 		s.log.Warn("syslog write failed", "addr", addr, "err", err)
+	} else {
+		s.monitor.syslog.Store(time.Now().Unix())
 	}
 }
 
@@ -96,7 +106,8 @@ func (s *Server) forwardHTTPLog(run *model.Run, status string) {
 	}
 	url, _, _ := s.store.GetSetting(ctx, settingLogHTTPURL)
 	url = strings.TrimSpace(url)
-	if url == "" {
+	if !allowedLogURL(url) {
+		s.deliveryFailed()
 		return
 	}
 	exit := 0
@@ -136,12 +147,20 @@ func (s *Server) forwardHTTPLog(run *model.Run, status string) {
 	if authHeader != "" {
 		req.Header.Set("Authorization", authHeader)
 	}
-	resp, err := (&http.Client{Timeout: 5 * time.Second}).Do(req)
+	resp, err := (&http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}).Do(req)
 	if err != nil {
-		s.log.Warn("http log export failed", "url", url, "err", err)
+		s.deliveryFailed()
 		return
 	}
 	_ = resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		s.deliveryFailed()
+	}
+}
+
+func allowedLogURL(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && u.RawQuery == "" && u.Fragment == "" && slices.Contains(strings.Split(os.Getenv("LOG_HTTP_DESTINATIONS"), ","), raw)
 }
 
 type syslogConfig struct {
@@ -169,14 +188,16 @@ func (s *Server) handleGetSyslog(w http.ResponseWriter, r *http.Request) {
 		tag = "ansible-ui"
 	}
 	httpURL, _, _ := s.store.GetSetting(r.Context(), settingLogHTTPURL)
-	httpTok, _, _ := s.store.GetSetting(r.Context(), settingLogHTTPToken)
+	if !allowedLogURL(httpURL) {
+		httpURL = ""
+	}
 	httpFmt, _, _ := s.store.GetSetting(r.Context(), settingLogHTTPFormat)
 	if httpFmt == "" {
 		httpFmt = "splunk"
 	}
 	writeJSON(w, http.StatusOK, syslogConfig{
 		Enabled: s.boolSetting(r.Context(), settingSyslogEnabled), Address: addr, Protocol: proto, Tag: tag,
-		HTTPEnabled: s.boolSetting(r.Context(), settingLogHTTPEnabled), HTTPURL: httpURL, HTTPToken: httpTok, HTTPFormat: httpFmt,
+		HTTPEnabled: s.boolSetting(r.Context(), settingLogHTTPEnabled), HTTPURL: httpURL, HTTPFormat: httpFmt,
 	})
 }
 
@@ -195,17 +216,37 @@ func (s *Server) handleSetSyslog(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(in.Tag) == "" {
 		in.Tag = "ansible-ui"
 	}
-	_ = s.store.SetSetting(r.Context(), settingSyslogEnabled, boolStr(in.Enabled))
-	_ = s.store.SetSetting(r.Context(), settingSyslogAddress, strings.TrimSpace(in.Address))
-	_ = s.store.SetSetting(r.Context(), settingSyslogProtocol, in.Protocol)
-	_ = s.store.SetSetting(r.Context(), settingSyslogTag, strings.TrimSpace(in.Tag))
-	_ = s.store.SetSetting(r.Context(), settingLogHTTPEnabled, boolStr(in.HTTPEnabled))
-	_ = s.store.SetSetting(r.Context(), settingLogHTTPURL, strings.TrimSpace(in.HTTPURL))
-	_ = s.store.SetSetting(r.Context(), settingLogHTTPToken, strings.TrimSpace(in.HTTPToken))
+	in.Address = strings.TrimSpace(in.Address)
+	in.HTTPURL = strings.TrimSpace(in.HTTPURL)
+	if in.Enabled && !allowedSyslog(in.Address) {
+		writeErr(w, 400, "Allow host:port in SYSLOG_DESTINATIONS first")
+		return
+	}
+	if in.HTTPEnabled && !allowedLogURL(in.HTTPURL) {
+		writeErr(w, 400, "Allow the exact HTTPS URL in LOG_HTTP_DESTINATIONS first")
+		return
+	}
+	if len(in.Tag) > 48 || strings.ContainsAny(in.Tag, " \r\n\t") {
+		writeErr(w, 400, "Invalid syslog tag")
+		return
+	}
 	if in.HTTPFormat == "" {
 		in.HTTPFormat = "splunk"
 	}
-	_ = s.store.SetSetting(r.Context(), settingLogHTTPFormat, in.HTTPFormat)
+	values := map[string]string{settingSyslogEnabled: boolStr(in.Enabled), settingSyslogAddress: in.Address, settingSyslogProtocol: in.Protocol, settingSyslogTag: in.Tag, settingLogHTTPEnabled: boolStr(in.HTTPEnabled), settingLogHTTPURL: in.HTTPURL, settingLogHTTPFormat: in.HTTPFormat}
+	old, _, err := s.store.GetSetting(r.Context(), settingLogHTTPURL)
+	if err != nil {
+		s.handleStoreErr(w, err)
+		return
+	}
+	if old != in.HTTPURL || in.HTTPToken != "" || !in.HTTPEnabled {
+		values[settingLogHTTPToken] = strings.TrimSpace(in.HTTPToken)
+	}
+	if err = s.store.SaveSettings(r.Context(), values); err != nil {
+		s.handleStoreErr(w, err)
+		return
+	}
+	in.HTTPToken = ""
 	s.recordActivity(r.Context(), s.actor(r.Context()), "syslog.updated",
 		fmt.Sprintf("syslog=%v http=%v", in.Enabled, in.HTTPEnabled), "")
 	writeJSON(w, http.StatusOK, in)

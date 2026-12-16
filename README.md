@@ -87,6 +87,15 @@ Use the pencil on **Schedules** to change the name, template or workflow within
 the same project, timing and active state. One-time dates use your local time.
 The standalone Hosts page was removed. Inventory selection and run limits remain.
 
+## Monitoring and logging
+
+Open **Administration → Monitoring & Logging** to check runner availability,
+queue age and recent delivery errors. Download the [Zabbix 7.0 template](web/public/monitoring/zabbix.yaml),
+[Wazuh rules](web/public/monitoring/wazuh.xml) and Prometheus examples there.
+Zabbix and Wazuh are opt-in. Set `METRICS_TOKEN` to protect both metrics endpoints.
+Before upgrading existing log exporters, configure `SYSLOG_DESTINATIONS`
+and `LOG_HTTP_DESTINATIONS` on the API. See the [setup guide](docs/MONITORING.md).
+
 ## Security and audit
 
 Open **Administration → Security** at `/admin/security` to review active accounts
@@ -297,6 +306,9 @@ network requirements and troubleshooting.
 - [Report a security issue](SECURITY.md)
 
 ## Repository automation
+
+CI starts a temporary PostgreSQL 16 cluster on the GitHub runner for database
+tests. It listens on loopback with a random password and stops after the tests.
 
 Grouped Dependabot proposals target `develop`. Review Go, web, image and
 Actions updates separately. Test xterm with its add-ons and CodeMirror with

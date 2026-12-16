@@ -60,6 +60,9 @@ services:
       RUNNER_HTTP: http://runner:8081
       DATA_DIR: /data
       APP_SECRET: "${APP_SECRET:?Set a persistent application secret}"
+      METRICS_TOKEN: "${METRICS_TOKEN:-}"
+      LOG_HTTP_DESTINATIONS: "${LOG_HTTP_DESTINATIONS:-}"
+      SYSLOG_DESTINATIONS: "${SYSLOG_DESTINATIONS:-}"
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"
       SEED_DEMO: "${SEED_DEMO:-false}"
     ports:

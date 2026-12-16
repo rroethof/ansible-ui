@@ -1,0 +1,17 @@
+groups:
+  - name: ansible-ui
+    rules:
+      - alert: AnsibleUIUnavailable
+        expr: up{job="ansible-ui"} == 0 or ansibleui_database_up{job="ansible-ui"} == 0
+        for: 2m
+        labels:
+          severity: critical
+      - alert: AnsibleUIQueueDelayed
+        expr: ansibleui_queue_oldest_seconds{job="ansible-ui"} > 300
+        for: 1m
+        labels:
+          severity: warning
+      - alert: AnsibleUILogDeliveryFailure
+        expr: increase(ansibleui_delivery_failures_total{job="ansible-ui"}[5m]) > 0
+        labels:
+          severity: warning

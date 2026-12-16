@@ -1,0 +1,11 @@
+global:
+  scrape_interval: 30s
+rule_files:
+  - alerts.yml
+scrape_configs:
+  - job_name: ansible-ui
+    scheme: https
+    authorization:
+      credentials_file: /etc/prometheus/ansible-ui.token
+    static_configs:
+      - targets: ['ansible.example.org:443']

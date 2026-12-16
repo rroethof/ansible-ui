@@ -160,5 +160,6 @@ func (s *Server) saveEvent(ctx context.Context, actor, action, target, detail, r
 		s.log.Warn("activity record failed", "action", action)
 		return
 	}
+	s.emitAudit(a)
 	s.events.Publish(map[string]any{"type": "activity"})
 }

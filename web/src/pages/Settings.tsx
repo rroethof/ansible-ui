@@ -7,6 +7,7 @@ import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner, Toggle } from "
 import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { StatusBadge } from "../components/StatusBadge";
+import { Monitoring } from "./Monitoring";
 import { Security, Recovery } from "./Security";
 import { AccountDetails, accountSource } from "./AccountDetails";
 import { api, type LoginDevice, type NotifyType } from "../lib/api";
@@ -55,7 +56,7 @@ const sections = {
   security: "Security",
   access: "Authentication & roles",
   notifications: "Notifications",
-  logging: "Logging",
+  logging: "Monitoring & Logging",
   system: "System",
 };
 
@@ -76,7 +77,7 @@ export function Administration() {
       {section === "security" && <Security />}
       {section === "access" && <><FactorPolicy /><AuthMappingCard /><CustomRolesCard /></>}
       {section === "notifications" && <><NotificationsCard /><SMTPCard /><NotifyProxyCard /><NotificationLogCard /></>}
-      {section === "logging" && <><SyslogCard /><SecretAccessLogCard /><RetentionCard /></>}
+      {section === "logging" && <><Monitoring />{!isDemo() && <SyslogCard />}<SecretAccessLogCard /><RetentionCard /></>}
       {section === "system" && <><SystemInfoCard /><DocsToggleCard /><FlagsCard /><TaskSettingsCard /><GalaxyCard /></>}
     </Page>
   </>;
@@ -489,18 +490,18 @@ function SyslogCard() {
   useEffect(() => {
     if (cfg.data) {
       setEnabled(cfg.data.enabled); setAddress(cfg.data.address); setProtocol(cfg.data.protocol || "udp"); setTag(cfg.data.tag || "ansible-ui");
-      setHttpEnabled(cfg.data.httpEnabled); setHttpUrl(cfg.data.httpUrl || ""); setHttpToken(cfg.data.httpToken || ""); setHttpFormat(cfg.data.httpFormat || "splunk");
+      setHttpEnabled(cfg.data.httpEnabled); setHttpUrl(cfg.data.httpUrl || ""); setHttpToken(""); setHttpFormat(cfg.data.httpFormat || "splunk");
     }
   }, [cfg.data]);
   const save = useMutation({
     mutationFn: () => api.setSyslog({ enabled, address: address.trim(), protocol, tag: tag.trim(), httpEnabled, httpUrl: httpUrl.trim(), httpToken: httpToken.trim(), httpFormat }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["syslog"] }); toast.success(t("set.saved")); },
+    onSuccess: () => { setHttpToken(""); qc.invalidateQueries({ queryKey: ["syslog"] }); toast.success(t("set.saved")); },
     onError: (e) => toast.error((e as Error).message),
   });
   return (
     <div className="card mb-4 p-4">
       <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink"><Database size={15} /> {t("set.syslog")}</h2>
-      <p className="mb-3 text-xs text-ink-faint">{t("set.syslogHint")}</p>
+      <p className="mb-3 text-xs text-ink-faint">{t("set.syslogHint")} Allow destinations with SYSLOG_DESTINATIONS and LOG_HTTP_DESTINATIONS. Leave the token blank to keep it for the same URL. Disabling HTTP clears it.</p>
       <div className="mb-3"><Toggle checked={enabled} onChange={setEnabled} label={enabled ? t("common.enabled") : t("common.disabled")} /></div>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={t("set.syslogAddress")}>
@@ -527,7 +528,7 @@ function SyslogCard() {
             <input className="input font-mono text-xs" value={httpUrl} onChange={(e) => setHttpUrl(e.target.value)} placeholder={httpFormat === "elasticsearch" ? "https://es:9200/ansible-ui/_doc" : "https://splunk:8088/services/collector"} />
           </Field>
           <Field label={t("set.httpSinkToken")}>
-            <input className="input font-mono text-xs" type="password" value={httpToken} onChange={(e) => setHttpToken(e.target.value)} placeholder={httpFormat === "splunk" ? "HEC token" : "ApiKey … / Bearer …"} />
+            <input className="input font-mono text-xs" type="password" value={httpToken} onChange={(e) => setHttpToken(e.target.value)} placeholder="Write only · enter to replace" />
           </Field>
         </div>
       </div>

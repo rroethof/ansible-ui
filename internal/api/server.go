@@ -23,6 +23,7 @@ import (
 
 // Server wires the store, run manager and HTTP routes together.
 type Server struct {
+	monitor   monitoringState
 	cfg       config.Config
 	store     *store.Store
 	log       *slog.Logger
@@ -128,6 +129,11 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/health", s.handleHealth)
 	mux.HandleFunc("GET /api/stats", s.handleStats)
 	mux.HandleFunc("GET /api/insights", s.handleInsights)
+	mux.HandleFunc("GET /readyz", s.readiness)
+	mux.HandleFunc("GET /metrics/zabbix", s.zabbix)
+	mux.HandleFunc("GET /api/settings/monitoring", s.monitoring)
+	mux.HandleFunc("PUT /api/settings/monitoring", s.monitoring)
+	mux.HandleFunc("POST /api/settings/monitoring/test", s.monitoring)
 	mux.HandleFunc("GET /metrics", s.handleMetrics) // Prometheus (outside /api → no session guard)
 	mux.HandleFunc("POST /api/mcp", s.handleMCP)    // MCP server for AI agents (auth-gated via authGuard)
 	mux.HandleFunc("GET /api/settings/retention", s.handleGetRetention)

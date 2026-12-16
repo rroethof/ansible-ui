@@ -4,6 +4,21 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Monitor runner capacity, queue age, run duration, overdue schedules and log delivery errors in Administration and Prometheus. Check database readiness at `/readyz`.
+- Import the Zabbix 7.0 HTTP template with runner discovery and configurable alerts. Enable the protected JSON endpoint from Administration.
+- Forward selected audit events to container output or syslog with Wazuh rules, a syslog decoder, samples and a test action.
+
+### Changed
+
+- Run database tests in an isolated PostgreSQL 16 cluster on the CI runner to avoid Docker Hub authentication failures.
+
+### Upgrade notes
+
+- Set `SYSLOG_DESTINATIONS` and `LOG_HTTP_DESTINATIONS` on the API before upgrading existing exporters. Empty lists block log forwarding. HTTP collectors require HTTPS and their tokens are write-only.
+- Configure `METRICS_TOKEN` before enabling Zabbix. Prometheus clients must send that bearer token once configured.
+
 ## 0.5.1 - 2026-12-16
 
 ### Added
