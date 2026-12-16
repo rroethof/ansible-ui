@@ -114,6 +114,8 @@ function ProjectCard({ project }: { project: Project }) {
           <div className="flex items-center gap-2">
             <FolderGit2 size={16} className="shrink-0 text-accent" />
             <h3 className="truncate font-medium text-ink">{project.name}</h3>
+            <span className="text-xs capitalize text-ink-dim">{project.visibility}</span>
+            {project.reviewAccess && <span className="text-xs text-amber-500">Review access</span>}
           </div>
           <p className="mt-1.5 line-clamp-2 min-h-[2.5rem] text-sm text-ink-dim">
             {project.description || <span className="text-ink-faint/60">{t("proj.noDescription")}</span>}

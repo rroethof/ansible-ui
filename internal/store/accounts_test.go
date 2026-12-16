@@ -12,7 +12,8 @@ import (
 
 // Run against a disposable PostgreSQL instance. Isolate all tables in a
 // per-test schema and use separate connections for competing transactions.
-func TestAccountLifecycle(t *testing.T) {
+func isolatedStore(t *testing.T) *Store {
+	t.Helper()
 	url := os.Getenv("AUI_TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("set AUI_TEST_DATABASE_URL to run account integration tests")
@@ -28,15 +29,21 @@ func TestAccountLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 	if _, err = pool.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
+	t.Cleanup(func() { pool.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE") })
 	s := &Store{pool: pool}
 	if err = s.migrate(ctx); err != nil {
 		t.Fatal(err)
 	}
+	return s
+}
+func TestAccountLifecycle(t *testing.T) {
+	s := isolatedStore(t)
+	ctx := context.Background()
+	var err error
 	one := &model.User{Username: "one", Role: "admin"}
 	two := &model.User{Username: "two", Role: "admin"}
 	for _, u := range []*model.User{one, two} {
@@ -82,7 +89,7 @@ func TestAccountLifecycle(t *testing.T) {
 		t.Fatalf("expected one successful update, got %d", success)
 	}
 	var active string
-	if err = pool.QueryRow(ctx, "SELECT id FROM users WHERE role='admin' AND NOT suspended").Scan(&active); err != nil {
+	if err = s.pool.QueryRow(ctx, "SELECT id FROM users WHERE role='admin' AND NOT suspended").Scan(&active); err != nil {
 		t.Fatal(err)
 	}
 	if !errors.Is(s.SetUserRole(ctx, active, "user"), ErrAccountConflict) {

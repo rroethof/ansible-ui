@@ -248,7 +248,7 @@ func (s *Server) handleListWorkflows(w http.ResponseWriter, r *http.Request) {
 	if wfs == nil {
 		wfs = []*model.Workflow{}
 	}
-	writeJSON(w, http.StatusOK, wfs)
+	writeJSON(w, http.StatusOK, visible(r, wfs, func(x *model.Workflow) string { return x.ProjectID }))
 }
 
 // handleListAllWorkflows lists workflows across projects (optional ?projectId) —
@@ -262,7 +262,7 @@ func (s *Server) handleListAllWorkflows(w http.ResponseWriter, r *http.Request) 
 	if wfs == nil {
 		wfs = []*model.Workflow{}
 	}
-	writeJSON(w, http.StatusOK, wfs)
+	writeJSON(w, http.StatusOK, visible(r, wfs, func(x *model.Workflow) string { return x.ProjectID }))
 }
 
 // validateCrossProjectSteps ensures the actor may RUN each step's template in
@@ -278,6 +278,9 @@ func (s *Server) validateCrossProjectSteps(w http.ResponseWriter, r *http.Reques
 		t, err := s.store.GetTemplate(r.Context(), st.TemplateID)
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, "step template not found: "+st.TemplateID)
+			return false
+		}
+		if !s.checkLinks(w, r, []string{st.InventoryID}, st.EnvironmentID, []string{st.VaultCredentialID}) {
 			return false
 		}
 		if t.ProjectID == wfProjectID {
@@ -469,7 +472,7 @@ func (s *Server) handleRunWorkflow(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	if !s.requireProjectCap(w, r, wf.ProjectID, model.CapEdit) {
+	if !s.requireProjectCap(w, r, wf.ProjectID, model.CapRun) || !s.validateCrossProjectSteps(w, r, wf.ProjectID, wf.Steps) {
 		return
 	}
 	var in struct {
@@ -494,7 +497,7 @@ func (s *Server) handleListWorkflowRuns(w http.ResponseWriter, r *http.Request) 
 	if runs == nil {
 		runs = []*model.WorkflowRun{}
 	}
-	writeJSON(w, http.StatusOK, runs)
+	writeJSON(w, http.StatusOK, visible(r, runs, func(x *model.WorkflowRun) string { return x.ProjectID }))
 }
 
 func (s *Server) handleGetWorkflowRun(w http.ResponseWriter, r *http.Request) {

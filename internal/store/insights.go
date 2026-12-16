@@ -16,10 +16,10 @@ func (s *Store) RunInsights(ctx context.Context, projectID string, days int) (*m
 	}
 	out := &model.Insights{Days: days}
 
-	scope := ""
-	args := []any{days}
+	scope := " AND ($2::text[] IS NULL OR project_id=ANY($2))"
+	args := []any{days, VisibleIDs(ctx)}
 	if projectID != "" {
-		scope = " AND project_id=$2"
+		scope += " AND project_id=$3"
 		args = append(args, projectID)
 	}
 
@@ -90,9 +90,9 @@ func (s *Store) RunInsights(ctx context.Context, projectID string, days int) (*m
 	}
 
 	// Per-template breakdown (busiest first), same window.
-	tscope := ""
+	tscope := " AND ($2::text[] IS NULL OR r.project_id=ANY($2))"
 	if projectID != "" {
-		tscope = " AND r.project_id=$2"
+		tscope += " AND r.project_id=$3"
 	}
 	trows, err := s.pool.Query(ctx, `
 		SELECT r.template_id, t.name, count(*),

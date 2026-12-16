@@ -48,7 +48,7 @@ func (s *Store) UpdateInventory(ctx context.Context, inv *model.Inventory) error
 
 // GetInventory returns one inventory.
 func (s *Store) GetInventory(ctx context.Context, id string) (*model.Inventory, error) {
-	return scanInventory(s.pool.QueryRow(ctx, inventorySelect+` WHERE id=$1`, id))
+	return scanInventory(s.pool.QueryRow(ctx, inventorySelect+` WHERE id=$1 AND ($2::text[] IS NULL OR project_id IS NULL OR project_id=ANY($2))`, id, VisibleIDs(ctx)))
 }
 
 // ListInventories returns inventories for a project.

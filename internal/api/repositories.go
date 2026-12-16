@@ -17,7 +17,7 @@ func (s *Server) handleListRepositories(w http.ResponseWriter, r *http.Request) 
 		s.handleStoreErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, repos)
+	writeJSON(w, http.StatusOK, visible(r, repos, func(x *model.Repository) string { return nullableID(x.ProjectID) }))
 }
 
 func (s *Server) handleGetRepository(w http.ResponseWriter, r *http.Request) {
@@ -46,6 +46,9 @@ func (s *Server) handleCreateRepository(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	repo := &model.Repository{Name: in.Name, GitURL: in.GitURL, Branch: in.Branch, CredentialID: emptyToNil(in.CredentialID), ProjectID: scopePtr(projectScope(r)), CacheEnabled: in.CacheEnabled == nil || *in.CacheEnabled}
+	if pid := nullableID(repo.ProjectID); pid != "" && !s.requireProjectCap(w, r, pid, model.CapEdit) {
+		return
+	}
 	if err := s.store.CreateRepository(r.Context(), repo); err != nil {
 		s.handleStoreErr(w, err)
 		return

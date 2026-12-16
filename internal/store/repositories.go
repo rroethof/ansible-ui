@@ -59,7 +59,7 @@ func (s *Store) SetRepoStatus(ctx context.Context, id, status, commit, syncErr s
 
 // GetRepository returns one repository.
 func (s *Store) GetRepository(ctx context.Context, id string) (*model.Repository, error) {
-	return scanRepo(s.pool.QueryRow(ctx, repoSelect+` WHERE id=$1`, id))
+	return scanRepo(s.pool.QueryRow(ctx, repoSelect+` WHERE id=$1 AND ($2::text[] IS NULL OR project_id IS NULL OR project_id=ANY($2))`, id, VisibleIDs(ctx)))
 }
 
 // ListRepositories returns repositories for a project plus shared ones

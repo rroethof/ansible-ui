@@ -70,11 +70,25 @@ func (s *Store) CreateProject(ctx context.Context, p *model.Project) error {
 	if p.ID == "" {
 		p.ID = NewID("prj")
 	}
-	_, err := s.pool.Exec(ctx, `
-		INSERT INTO projects (id, slug, name, description, path, source_type, git_url, git_branch, repository_id, sub_path)
+	p.Visibility = "private"
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `
+  INSERT INTO projects (id, slug, name, description, path, source_type, git_url, git_branch, repository_id, sub_path)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
 		p.ID, p.Slug, p.Name, p.Description, p.Path, p.SourceType, p.GitURL, p.GitBranch, p.RepositoryID, p.SubPath)
-	return err
+	if err != nil {
+		return err
+	}
+	if p.Creator != "" {
+		if _, err = tx.Exec(ctx, "INSERT INTO project_members(project_id,user_id,role) VALUES($1,$2,'admin')", p.ID, p.Creator); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 // GetProjectBySlug returns a project by slug or ErrNotFound.
@@ -134,7 +148,7 @@ func (s *Store) DeleteProject(ctx context.Context, id string) error {
 
 const projectSelect = `
 	SELECT id, slug, name, description, path, source_type, git_url, git_branch,
-	       repository_id, sub_path, created_at, updated_at
+	       repository_id, sub_path, created_at, updated_at,visibility,review_access
 	FROM projects`
 
 type rowScanner interface {
@@ -144,7 +158,7 @@ type rowScanner interface {
 func (s *Store) scanProject(row rowScanner) (*model.Project, error) {
 	var p model.Project
 	err := row.Scan(&p.ID, &p.Slug, &p.Name, &p.Description, &p.Path, &p.SourceType,
-		&p.GitURL, &p.GitBranch, &p.RepositoryID, &p.SubPath, &p.CreatedAt, &p.UpdatedAt)
+		&p.GitURL, &p.GitBranch, &p.RepositoryID, &p.SubPath, &p.CreatedAt, &p.UpdatedAt, &p.Visibility, &p.Review)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -435,6 +449,16 @@ CREATE TABLE IF NOT EXISTS project_members (
   PRIMARY KEY (project_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS project_members_user_idx ON project_members(user_id);
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS visibility text CHECK(visibility IN ('private','internal','open'));
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS review_access boolean NOT NULL DEFAULT false;
+UPDATE projects p SET visibility=CASE WHEN EXISTS(SELECT FROM project_members m WHERE m.project_id=p.id) THEN 'internal' ELSE 'open' END, review_access=true WHERE visibility IS NULL;
+ALTER TABLE projects ALTER COLUMN visibility SET DEFAULT 'private', ALTER COLUMN visibility SET NOT NULL;
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS ldap_rules jsonb NOT NULL DEFAULT '[]';
+CREATE TABLE IF NOT EXISTS ldap_project_grants (
+ project_id text REFERENCES projects(id) ON DELETE CASCADE,
+ user_id text REFERENCES users(id) ON DELETE CASCADE,
+ role text NOT NULL, PRIMARY KEY(project_id,user_id)
+);
 
 -- External secret managers (HashiCorp Vault, …). The auth token is encrypted at rest.
 CREATE TABLE IF NOT EXISTS secret_backends (

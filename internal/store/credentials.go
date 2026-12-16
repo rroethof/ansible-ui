@@ -45,13 +45,13 @@ func (s *Store) UpdateCredential(ctx context.Context, c *model.Credential, secre
 
 // GetCredential returns metadata for one credential.
 func (s *Store) GetCredential(ctx context.Context, id string) (*model.Credential, error) {
-	return scanCredential(s.pool.QueryRow(ctx, credentialSelect+` WHERE id=$1`, id))
+	return scanCredential(s.pool.QueryRow(ctx, credentialSelect+` WHERE id=$1 AND ($2::text[] IS NULL OR project_id IS NULL OR project_id=ANY($2))`, id, VisibleIDs(ctx)))
 }
 
 // GetCredentialSecret returns the raw (encrypted) secret blob.
 func (s *Store) GetCredentialSecret(ctx context.Context, id string) ([]byte, error) {
 	var b []byte
-	err := s.pool.QueryRow(ctx, `SELECT secret FROM credentials WHERE id=$1`, id).Scan(&b)
+	err := s.pool.QueryRow(ctx, `SELECT secret FROM credentials WHERE id=$1 AND ($2::text[] IS NULL OR project_id IS NULL OR project_id=ANY($2))`, id, VisibleIDs(ctx)).Scan(&b)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

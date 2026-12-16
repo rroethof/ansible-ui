@@ -48,7 +48,7 @@ func (s *Server) handleListCredentials(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, creds)
+	writeJSON(w, http.StatusOK, visible(r, creds, func(x *model.Credential) string { return nullableID(x.ProjectID) }))
 }
 
 func (s *Server) handleCreateCredential(w http.ResponseWriter, r *http.Request) {
@@ -73,6 +73,9 @@ func (s *Server) handleCreateCredential(w http.ResponseWriter, r *http.Request) 
 			c.OwnerUserID = &uid
 			c.ProjectID = nil
 		}
+	}
+	if pid := nullableID(c.ProjectID); pid != "" && !s.requireProjectCap(w, r, pid, model.CapEdit) {
+		return
 	}
 	if err := s.store.CreateCredential(r.Context(), c, blob); err != nil {
 		s.handleStoreErr(w, err)

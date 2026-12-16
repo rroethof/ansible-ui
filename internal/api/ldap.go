@@ -94,7 +94,11 @@ func (s *Server) authenticateLDAP(ctx context.Context, username, password string
 		return nil, err
 	}
 	// Group → role mapping (directory groups are authoritative).
-	s.applyGroupRole(ctx, u, entry.GetAttributeValues(groupAttr), role)
+	groups := entry.GetEqualFoldAttributeValues(groupAttr)
+	if err := s.store.RefreshDirectory(ctx, u.ID, groups); err != nil {
+		return nil, errLDAPUnavailable
+	}
+	s.applyGroupRole(ctx, u, groups, role)
 	return u, nil
 }
 

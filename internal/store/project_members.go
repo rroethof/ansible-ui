@@ -54,7 +54,7 @@ func (s *Store) GetProjectRole(ctx context.Context, projectID, userID string) (s
 	return role, err
 }
 
-// ProjectMemberCount reports how many members a project has (0 = unrestricted).
+// ProjectMemberCount reports how many members a project has (local assignments only).
 func (s *Store) ProjectMemberCount(ctx context.Context, projectID string) (int, error) {
 	var n int
 	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM project_members WHERE project_id=$1`, projectID).Scan(&n)

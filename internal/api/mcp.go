@@ -23,10 +23,10 @@ type jsonRPCReq struct {
 }
 
 type jsonRPCResp struct {
-	JSONRPC string        `json:"jsonrpc"`
+	JSONRPC string          `json:"jsonrpc"`
 	ID      json.RawMessage `json:"id,omitempty"`
-	Result  any           `json:"result,omitempty"`
-	Error   *jsonRPCError `json:"error,omitempty"`
+	Result  any             `json:"result,omitempty"`
+	Error   *jsonRPCError   `json:"error,omitempty"`
 }
 
 type jsonRPCError struct {
@@ -128,13 +128,13 @@ func (s *Server) mcpCallTool(w http.ResponseWriter, r *http.Request, raw json.Ra
 		if err != nil {
 			return mcpResult(err.Error(), true)
 		}
-		return mcpJSON(ps)
+		return mcpJSON(visible(r, ps, func(p *model.Project) string { return p.ID }))
 	case "list_templates":
 		ts, err := s.store.ListTemplates(ctx, str("projectId"))
 		if err != nil {
 			return mcpResult(err.Error(), true)
 		}
-		return mcpJSON(ts)
+		return mcpJSON(visible(r, ts, func(t *model.Template) string { return t.ProjectID }))
 	case "list_runs":
 		runs, err := s.store.ListRuns(ctx, store.RunFilter{ProjectID: str("projectId"), Limit: 50})
 		if err != nil {
@@ -145,6 +145,9 @@ func (s *Server) mcpCallTool(w http.ResponseWriter, r *http.Request, raw json.Ra
 		run, err := s.store.GetRun(ctx, str("runId"))
 		if err != nil {
 			return mcpResult(err.Error(), true)
+		}
+		if !allowed(ctx, run.ProjectID, model.CapView) {
+			return mcpResult("access denied", true)
 		}
 		return mcpJSON(run)
 	case "run_template":
