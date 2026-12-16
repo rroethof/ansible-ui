@@ -7,6 +7,7 @@ import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner, Toggle } from "
 import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { StatusBadge } from "../components/StatusBadge";
+import { AccountDetails, accountSource } from "./AccountDetails";
 import { api, type LoginDevice, type NotifyType } from "../lib/api";
 import { isDemo } from "../lib/demo";
 import { useAuth } from "../lib/auth";
@@ -106,11 +107,14 @@ function UserDirectory() {
   const [role, setRole] = useState("");
   const [mfa, setMfa] = useState("");
   const [sort, setSort] = useState("name");
+  const [selected, setSelected] = useState("");
+  const account = users.data?.find(u => u.id === selected);
+  const [status, setStatus] = useState("");
   const needle = query.trim().toLowerCase();
   const factor = (u: { twoFactorEnabled?: boolean; emailOtpEnabled?: boolean }) =>
     u.twoFactorEnabled ? "TOTP" : u.emailOtpEnabled ? "Email" : "None";
   const visible = (users.data ?? []).filter(u =>
-    (!role || u.role === role) && (!mfa || factor(u) === mfa) &&
+    (!status || (status === "blocked") === !!u.suspended) && (!role || u.role === role) && (!mfa || factor(u) === mfa) &&
     [u.username, u.email].some(field => (field ?? "").toLowerCase().includes(needle))
   ).sort((a,b) => sort === "name" ? a.username.localeCompare(b.username)
     : (Date.parse(a.createdAt) - Date.parse(b.createdAt)) * (sort === "new" ? -1 : 1));
@@ -123,13 +127,16 @@ function UserDirectory() {
             <Plus size={15} /> {t("set.addUser")}
           </button>
         </div>
-        <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 lg:grid-cols-5">
           <input className="input" type="search" aria-label="Search users" placeholder="Username or email" value={query} onChange={e => setQuery(e.target.value)} />
           <select className="input" aria-label="Role" value={role} onChange={e => setRole(e.target.value)}>
             <option value="">All roles</option><option value="admin">Admin</option><option value="user">User</option>
           </select>
           <select className="input" aria-label="Second factor" value={mfa} onChange={e => setMfa(e.target.value)}>
             <option value="">All 2FA methods</option><option>TOTP</option><option>Email</option><option value="None">No 2FA</option>
+          </select>
+          <select className="input" aria-label="Account status" value={status} onChange={e => setStatus(e.target.value)}>
+            <option value="">All accounts</option><option value="active">Active</option><option value="blocked">Suspended</option>
           </select>
           <select className="input" aria-label="Sort users" value={sort} onChange={e => setSort(e.target.value)}>
             <option value="name">Username A–Z</option><option value="new">Newest first</option><option value="old">Oldest first</option>
@@ -147,11 +154,15 @@ function UserDirectory() {
                   <UserIcon size={17} className="text-ink-faint" />
                 )}
                 <div className="min-w-0 flex-1 basis-36">
-                  <div className="truncate text-sm text-ink">{u.username}</div>
+                  {isDemo() ? u.username : <button className="block max-w-full truncate text-sm font-semibold text-accent hover:underline" onClick={() => setSelected(u.id)}>{u.username}</button>}
                   <div className="truncate text-xs text-ink-faint">
-                    {u.email || t("common.noEmail")} · {fmtRelative(u.createdAt, lang)}
+                    {u.email || t("common.noEmail")} · {accountSource(u)}
+                  </div>
+                  <div className="text-xs text-ink-faint">
+                    Created {fmtRelative(u.createdAt, lang)} · Last login {u.lastLogin ? fmtRelative(u.lastLogin, lang) : "unknown"}
                   </div>
                 </div>
+                <span className={u.suspended ? "chip text-danger" : "chip text-ink-dim"}>{u.suspended ? "Suspended" : u.mustChange ? "Password change required" : "Active"}</span>
                 <span className={factor(u) === "None" ? "chip text-ink-faint" : "chip text-success"}>{factor(u) === "None" ? "No 2FA" : factor(u)}</span>
                 <span className="chip capitalize">{u.role}</span>
                 {(u.twoFactorEnabled || u.emailOtpEnabled) && u.id !== user?.id && <Reset2FA id={u.id} name={u.username} />}
@@ -166,6 +177,7 @@ function UserDirectory() {
           </div>
         )}
       </div>
+      {account && <AccountDetails key={account.id} account={account} onClose={() => setSelected("")} />}
       {creating && <CreateUser onClose={() => setCreating(false)} />}
     </>
   );

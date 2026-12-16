@@ -181,6 +181,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/auth/github/callback", s.handleGitHubCallback)
 	mux.HandleFunc("GET /api/auth/bitbucket/login", s.handleBitbucketLogin)
 	mux.HandleFunc("GET /api/auth/bitbucket/callback", s.handleBitbucketCallback)
+	mux.HandleFunc("GET /api/users/{id}", s.accountDetails)
+	mux.HandleFunc("PATCH /api/users/{id}", s.editAccount)
+	mux.HandleFunc("POST /api/auth/password", s.changePassword)
 	mux.HandleFunc("GET /api/users", s.handleListUsers)
 	mux.HandleFunc("POST /api/users", s.handleCreateUser)
 	mux.HandleFunc("DELETE /api/users/{id}", s.handleDeleteUser)
@@ -444,6 +447,10 @@ func decodeJSON(r *http.Request, v any) error {
 }
 
 func (s *Server) handleStoreErr(w http.ResponseWriter, err error) {
+	if errors.Is(err, store.ErrAccountConflict) {
+		writeErr(w, 409, "Protected account or outdated details. Refresh and check your permissions.")
+		return
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		writeErr(w, http.StatusNotFound, "not found")
 		return

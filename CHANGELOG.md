@@ -6,6 +6,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ### Added
 
+- Open a username to inspect project access, token metadata, security and recent activity. Record the last successful login and provider from this upgrade onward.
+- Edit local profiles, require a password change or suspend an account across login providers. Protect the last administrator and reject stale edits.
 - List active sessions and trusted browsers in My account. End one session, forget one browser and its linked sessions, or revoke all browser trust for an account.
 - Audit browser revocation and session termination. Record browser family, OS and connection IP for new sign-ins.
 
