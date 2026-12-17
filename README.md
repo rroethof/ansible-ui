@@ -303,6 +303,15 @@ prompts, multiple YAML inventories, encrypted variables and troubleshooting.
 
 **Templates** opens on **Tasks** for daily work. Select **Build**, **Deploy**
 or **All** to change the type filter. Search and application filters still apply.
+
+Use the star on a task to pin it to your own **Pinned** tab. **Recent** sorts templates by your last recorded launch. Both tabs span projects you can still view. A shortcut opens the current template with its normal prompts and approval rules. It never saves the hosts from a previous launch.
+
+Open **Runs → Host history** and enter an exact inventory hostname. Expand a result to see the recap for each run. **Last failure** opens the corresponding task in the saved output. Groups use project and inventory IDs. An older run without an inventory ID stays separate. Each page covers up to 25 matching runs and shows the latest observation on that page. Results describe past runs. They do not measure availability.
+
+On a completed template run, choose **Compare** and pick one of the 100 most recent other completed runs of that template. Review revision, inventory, limit, duration and changed task links side by side. Task numbers follow the output order of each run and can shift between revisions. The comparison omits task titles, raw output, variables and arguments.
+
+History and comparison rely on a single standard Ansible text recap and logs up to 8 MiB. Custom callbacks may leave gaps. History shows the configured retention period and flags projects where retention has removed runs since v1.4.0. No second copy of deleted logs is kept.
+
 During a run the console follows live output, checks for missed lines every
 two seconds and loads the stored log when the run finishes.
 

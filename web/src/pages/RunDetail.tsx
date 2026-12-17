@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ArrowLeft, Boxes, Check, Download, ExternalLink, Eye, FileCode2, Package, RotateCw, X } from "lucide-react";
+import { CompareRuns } from "../components/Daily";
+import { isDemo } from "../lib/demo";
 import { Rerun } from "./Rerun";
 import { RunConsole } from "../components/RunConsole";
 import { StatusBadge } from "../components/StatusBadge";
@@ -47,6 +49,7 @@ export function RunDetail() {
     }
   };
 
+  const [compare,setCompare]=useState<string>();
   const [review, setReview] = useState<string>();
 
   if (query.isLoading || !run) {
@@ -83,6 +86,8 @@ export function RunDetail() {
         </div>
         <div className="flex items-center gap-3">
           <StatusBadge status={run.status} />
+          {!isDemo() && run.templateId && run.finishedAt && <button className="btn-outline" onClick={()=>setCompare(run.id)}>Compare</button>}
+          {compare===run.id && <CompareRuns id={run.id} close={()=>setCompare(undefined)}/>}
           {run.status === "awaiting" && canApprove && (
             <>
               <button className="btn-primary" onClick={() => decide(true)} title={t("run.approveHint")}>
