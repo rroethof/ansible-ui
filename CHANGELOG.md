@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-17
+
 ### Added
 
 - Preview the next five cron occurrences with timezone offsets and clock changes.
