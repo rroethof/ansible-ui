@@ -207,7 +207,7 @@ func (m *Manager) finish(run *model.Run, ar *activeRun, exitCode int) {
 	}
 	stats := parseRecap(output)
 
-	if err := m.store.FinishRun(ctx, run.ID, status, exitCode, stats, output, lineTimes); err != nil {
+	if err := m.store.FinishObserved(ctx, run.ID, status, exitCode, stats, output, lineTimes, incidentCoverage(output, stats, status)); err != nil {
 		m.log.Error("persist run result failed", "run", run.ID, "err", err)
 	}
 

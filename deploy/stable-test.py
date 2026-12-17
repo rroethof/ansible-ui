@@ -166,6 +166,9 @@ try:
     if os.getenv("VERIFY_RUNNERS") == "1":
         from verify_runners import verify
         verify(api, dc, wait, client, base, env["METRICS_TOKEN"])
+    if os.getenv("VERIFY_INCIDENTS") == "1":
+        from verify_incidents import verify
+        verify(api, wait, pid)
     print("PASS clean HTTPS, secure cookie, no demo, dispatch switch, live WSS, recap and saved log")
 finally:
     dc("down", "-v")

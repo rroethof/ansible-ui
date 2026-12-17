@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useProject } from "../lib/project";
+import { IncidentInbox } from "./IncidentInbox";
 import { isDemo } from "../lib/demo";
 
 type Item = { name: string; detail: string; to: string; alert?: boolean };
@@ -39,6 +40,7 @@ export function Operations() {
     .sort((a,b)=>mode==="recent" ? Date.parse(b.recent!)-Date.parse(a.recent!) : 0)
     .map(p=>({name:names.get(p.id)!,detail:p.project,to:"/templates?view="+mode+"&search="+encodeURIComponent(names.get(p.id)!)}));
   return <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {!isDemo() && <IncidentInbox key={String(user?.id)+":"+currentId}/> }
     {!isDemo() && <>
       <Panel title="Pinned tasks" icon={Star} href="/templates?view=pinned" error={pins.isError||tasks.isError} items={shortcuts("pinned")} empty="Star a task in Templates to pin it here."/>
       <Panel title="Recent tasks" icon={Clock} href="/templates?view=recent" error={pins.isError||tasks.isError} items={shortcuts("recent")} empty="No recent tasks"/>

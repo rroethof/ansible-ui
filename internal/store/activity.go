@@ -37,7 +37,7 @@ func (s *Store) FilterActivity(ctx context.Context, f ActivityFilter, limit int,
  AND ($5::timestamptz IS NULL OR created_at>=$5) AND ($6::timestamptz IS NULL OR created_at<$6)
  AND ($7='' OR strpos(lower(actor||' '||CASE WHEN action IN ('syslog.updated','smtp.updated') OR (action IN ('token.created','token.revoked') AND target !~ '^tok_[0-9a-f]{16}$') THEN actor ELSE target END||' '||action||' '||correlation_id),lower($7))>0)
  AND ($8='' OR split_part(action,'.',1)=$8)
- ORDER BY created_at DESC LIMIT NULLIF($9,0)`, f.Actor, f.Project, f.Action, f.Result, f.From, f.Until, f.Search, f.Category, limit)
+ AND (action NOT LIKE 'incident.%' OR $10::text[] IS NULL OR project_id=ANY($10)) ORDER BY created_at DESC LIMIT NULLIF($9,0)`, f.Actor, f.Project, f.Action, f.Result, f.From, f.Until, f.Search, f.Category, limit, VisibleIDs(ctx))
 	if err != nil {
 		return err
 	}

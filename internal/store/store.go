@@ -649,6 +649,24 @@ ALTER TABLE schedules ADD COLUMN IF NOT EXISTS skipped_at timestamptz;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS schedule_id text NOT NULL DEFAULT '';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS approval_required boolean NOT NULL DEFAULT false;
 ALTER TABLE workflow_runs ADD COLUMN IF NOT EXISTS schedule_id text NOT NULL DEFAULT '';
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS incident_key text;
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS coverage text;
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS incident_id text;
+CREATE INDEX IF NOT EXISTS incident_success_idx ON runs(incident_key,coverage,finished_at DESC) WHERE status='success' AND incident_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS incident_links_idx ON runs(incident_id) WHERE incident_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS incidents(
+ id text PRIMARY KEY, project_id text NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+ fingerprint text NOT NULL, coverage text NOT NULL, origin text NOT NULL,
+ state text NOT NULL DEFAULT 'open', failures integer NOT NULL DEFAULT 1,
+ latest text NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+ previous text REFERENCES runs(id) ON DELETE SET NULL,
+ recovery text REFERENCES runs(id) ON DELETE SET NULL,
+ first_at timestamptz NOT NULL, last_at timestamptz NOT NULL, closed_at timestamptz,
+ assignee text REFERENCES users(id) ON DELETE SET NULL,
+ note text NOT NULL DEFAULT '', reason text NOT NULL DEFAULT '', revision integer NOT NULL DEFAULT 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS incident_open_idx ON incidents(fingerprint) WHERE closed_at IS NULL;
+CREATE INDEX IF NOT EXISTS incident_project_idx ON incidents(project_id,last_at DESC);
 CREATE INDEX IF NOT EXISTS runs_schedule_idx ON runs(schedule_id,status) WHERE schedule_id<>'';
 CREATE INDEX IF NOT EXISTS wf_schedule_idx ON workflow_runs(schedule_id,status) WHERE schedule_id<>'';
 ALTER TABLE schedules ADD COLUMN IF NOT EXISTS workflow_id text REFERENCES workflows(id) ON DELETE CASCADE;
