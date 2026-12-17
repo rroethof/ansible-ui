@@ -4,6 +4,18 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-17
+
+### Added
+
+- Show queue, Git, Galaxy and playbook timings in live and saved run logs.
+- Run Ansible in private workspaces and check out the Git revision selected at launch.
+- Cache verified Galaxy installations per runner and project. Check floating versions before reuse and support a one-run refresh.
+
+### Upgrade notes
+
+Drain pending jobs before upgrading the API and runners together. Existing queued jobs may lack the revision or inline inventory needed for an isolated checkout. Save generated files as artifacts and keep infrastructure state outside Git workspaces. A failed requirements installation now stops execution.
+
 ## 1.1.0 - 2026-12-17
 
 ### Added

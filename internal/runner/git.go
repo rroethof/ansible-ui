@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/rroethof/ansible-ui/internal/model"
 )
@@ -21,9 +22,19 @@ func reposRoot() string {
 	return "/data/repos"
 }
 
+var checkoutLocks sync.Map
+
+func lockCheckout(id string) func() {
+	v, _ := checkoutLocks.LoadOrStore(id, new(sync.Mutex))
+	mu := v.(*sync.Mutex)
+	mu.Lock()
+	return mu.Unlock
+}
+
 // Sync clones or updates a repository into <DATA_DIR>/repos/<repoId> and checks
 // out the requested branch at its latest commit.
 func Sync(spec model.GitSyncSpec) model.GitSyncResult {
+	defer lockCheckout(spec.RepoID)()
 
 	branch := spec.Branch
 	if branch == "" {
@@ -211,6 +222,7 @@ func gitAuth(gitURL, sshKey, sshCert, username, password string) (env []string, 
 // pushes it — it deliberately never touches the (often protected) base branch, so
 // the change lands as a branch the operator can open a PR/MR from.
 func Commit(spec model.GitCommitSpec) model.GitCommitResult {
+	defer lockCheckout(spec.RepoID)()
 
 	base := spec.BaseBranch
 	if base == "" {

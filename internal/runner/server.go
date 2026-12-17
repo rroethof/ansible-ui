@@ -7,8 +7,8 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"os/exec"
-	"strconv"
 	"sync"
 	"time"
 
@@ -19,6 +19,7 @@ import (
 // Server is the runner's HTTP surface: a health probe and a streaming exec
 // endpoint the api connects to over WebSocket.
 type Server struct {
+	cache    galaxyCache
 	log      *slog.Logger
 	upgrader websocket.Upgrader
 }
@@ -160,7 +161,7 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 	}
 	conn := &safeConn{Conn: raw}
 	defer conn.Close()
-	conn.SetReadLimit(1 << 20)
+	conn.SetReadLimit(10 << 20) // includes base64-encoded inline inventories up to 5 MiB
 
 	// First message is the ExecSpec.
 	_, specBytes, err := conn.ReadMessage()
@@ -181,27 +182,87 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 	}
 	spec.Dir = root.dir
 	root.Close()
-	// Install Galaxy requirements (roles/collections) before the play.
-	if spec.GalaxyInstall {
-		for _, rf := range GalaxyRequirements(spec.Dir) {
-			_ = conn.send(stdoutFrame("\r\n\x1b[1;36m▸ ansible-galaxy install -r " + rf + "\x1b[0m\r\n"))
-			gp, gerr := StartGalaxy(rf, spec)
-			if gerr != nil {
-				_ = conn.send(model.Frame{Type: model.FrameError, Data: "galaxy: " + gerr.Error()})
-				continue
+	log := func(format string, args ...any) {
+		_ = conn.send(stdoutFrame("\r\n▸ " + fmt.Sprintf(format, args...) + "\r\n"))
+	}
+	fail := func(err error) {
+		log("Preparation failed: %s", err)
+		_ = conn.send(model.Frame{Type: model.FrameExit, Code: 1})
+	}
+	phase := func(name string) func() {
+		start := time.Now()
+		log("%s started", name)
+		done := make(chan struct{})
+		go func() {
+			tick := time.NewTicker(10 * time.Second)
+			defer tick.Stop()
+			for {
+				select {
+				case <-done:
+					return
+				case <-tick.C:
+					log("%s · %s elapsed", name, time.Since(start).Round(time.Second))
+				}
 			}
-			if code := streamToCompletion(conn, gp); code != 0 {
-				_ = conn.send(stdoutFrame("\r\n\x1b[31m✗ ansible-galaxy failed (exit " + strconv.Itoa(code) + ")\x1b[0m\r\n"))
-				_ = conn.send(model.Frame{Type: model.FrameExit, Code: code})
+		}()
+		return func() { close(done); log("%s finished in %s", name, time.Since(start).Round(time.Millisecond)) }
+	}
+	if !spec.QueuedAt.IsZero() {
+		log("Queue (including approval and dispatch) · %s", max(time.Duration(0), time.Since(spec.QueuedAt)).Round(time.Millisecond))
+	}
+	if spec.GalaxyInstall || spec.Revision != "" {
+		end := phase("Git / workspace")
+		cleanup, err := isolate(&spec, log)
+		end()
+		if err != nil {
+			fail(err)
+			return
+		}
+		defer cleanup()
+	}
+	if spec.GalaxyInstall {
+		files, err := GalaxyRequirements(spec.Dir)
+		if err != nil {
+			fail(err)
+			return
+		}
+		if len(files) > 0 {
+			end := phase("Galaxy")
+			deps, err := os.MkdirTemp("", "aui-galaxy-")
+			if err != nil {
+				end()
+				fail(err)
 				return
 			}
+			defer os.RemoveAll(deps)
+			err = s.cache.prepare(&spec, files, deps, func(file string) error {
+				log("ansible-galaxy install -r %s", file)
+				gp, err := StartGalaxy(file, spec)
+				if err != nil {
+					return err
+				}
+				if code := streamToCompletion(conn, gp); code != 0 {
+					return fmt.Errorf("ansible-galaxy failed (exit %d)", code)
+				}
+				return nil
+			}, log)
+			end()
+			if err != nil {
+				fail(err)
+				return
+			}
+		} else {
+			log("Galaxy skipped · no requirements")
 		}
 	}
-
 	if !targetsUnchanged(spec) {
 		_ = conn.send(stdoutFrame("\r\nTarget selection changed or could not be verified. Review the run again.\r\n"))
 		_ = conn.send(model.Frame{Type: model.FrameExit, Code: 1})
 		return
+	}
+	playStart := time.Now()
+	if spec.GalaxyInstall {
+		log("Playbook started")
 	}
 	proc, err := Start(spec)
 	if err != nil {
@@ -264,6 +325,9 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 	}
 
 	code := proc.Wait()
+	if spec.GalaxyInstall {
+		log("Playbook finished in %s", time.Since(playStart).Round(time.Millisecond))
+	}
 	s.log.Info("exec finished", "run", spec.RunID, "code", code)
 	// Capture + stream artifacts back before signalling exit, so the api has them
 	// before it finalises the run (works for remote runners with no shared /data).
