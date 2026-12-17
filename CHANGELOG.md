@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-17
+
 ### Added
 
 - Group repeated run failures on Operations, with retained failure links and previous comparable success.
