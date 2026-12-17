@@ -21,6 +21,11 @@ func (s *Server) handleListProjects(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
+	for _, p := range ps {
+		g := s.grant(r, p.ID, currentUser(r))
+		p.Caps = g.Caps
+		p.MyRole = g.Role
+	}
 	writeJSON(w, http.StatusOK, visible(r, ps, func(x *model.Project) string { return x.ID }))
 }
 
