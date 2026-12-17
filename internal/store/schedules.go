@@ -11,20 +11,23 @@ import (
 
 const scheduleSelect = `
 	SELECT s.id, s.template_id, s.workflow_id, s.name, s.cron, s.once, s.active, s.last_run_at, s.next_run_at,
-	       s.created_at, s.updated_at, COALESCE(t.name, w.name, ''), COALESCE(t.project_id, w.project_id, '')
+	       s.created_at, s.updated_at, COALESCE(t.name, w.name, ''), COALESCE(t.project_id, w.project_id, ''),s.timezone,s.overlap_policy,s.blocked_by,s.skipped_at
 	FROM schedules s
 	LEFT JOIN templates t ON t.id = s.template_id
 	LEFT JOIN workflows w ON w.id = s.workflow_id`
 
 // CreateSchedule inserts a schedule (targets a template OR a workflow).
 func (s *Store) CreateSchedule(ctx context.Context, sc *model.Schedule) error {
+	if sc.Overlap == "" {
+		sc.Overlap = "queue"
+	}
 	if sc.ID == "" {
 		sc.ID = NewID("sch")
 	}
 	return s.pool.QueryRow(ctx, `
-		INSERT INTO schedules (id, template_id, workflow_id, name, cron, once, active, next_run_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING created_at, updated_at`,
-		sc.ID, nilIfEmpty(sc.TemplateID), nilIfEmpty(sc.WorkflowID), sc.Name, sc.Cron, sc.Once, sc.Active, sc.NextRunAt).
+		INSERT INTO schedules (id, template_id, workflow_id, name, cron, once, active, next_run_at, timezone, overlap_policy)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING created_at, updated_at`,
+		sc.ID, nilIfEmpty(sc.TemplateID), nilIfEmpty(sc.WorkflowID), sc.Name, sc.Cron, sc.Once, sc.Active, sc.NextRunAt, sc.Timezone, sc.Overlap).
 		Scan(&sc.CreatedAt, &sc.UpdatedAt)
 }
 
@@ -39,9 +42,9 @@ func nilIfEmpty(s string) any {
 // UpdateSchedule updates editable fields.
 func (s *Store) UpdateSchedule(ctx context.Context, sc *model.Schedule) error {
 	ct, err := s.pool.Exec(ctx, `
-		UPDATE schedules SET name=$2, cron=$3, once=$4, active=$5, next_run_at=$6, template_id=$7, workflow_id=$8, updated_at=now()
+		UPDATE schedules SET name=$2, cron=$3, once=$4, active=$5, next_run_at=$6, template_id=$7, workflow_id=$8,timezone=$9,overlap_policy=$10, updated_at=now()
 		WHERE id=$1`,
-		sc.ID, sc.Name, sc.Cron, sc.Once, sc.Active, sc.NextRunAt, nilIfEmpty(sc.TemplateID), nilIfEmpty(sc.WorkflowID))
+		sc.ID, sc.Name, sc.Cron, sc.Once, sc.Active, sc.NextRunAt, nilIfEmpty(sc.TemplateID), nilIfEmpty(sc.WorkflowID), sc.Timezone, sc.Overlap)
 	if err != nil {
 		return err
 	}
@@ -119,7 +122,7 @@ func scanSchedule(row rowScanner) (*model.Schedule, error) {
 	var sc model.Schedule
 	var tid, wid *string
 	err := row.Scan(&sc.ID, &tid, &wid, &sc.Name, &sc.Cron, &sc.Once, &sc.Active, &sc.LastRunAt,
-		&sc.NextRunAt, &sc.CreatedAt, &sc.UpdatedAt, &sc.TemplateName, &sc.ProjectID)
+		&sc.NextRunAt, &sc.CreatedAt, &sc.UpdatedAt, &sc.TemplateName, &sc.ProjectID, &sc.Timezone, &sc.Overlap, &sc.BlockedBy, &sc.SkippedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

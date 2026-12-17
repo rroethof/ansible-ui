@@ -28,6 +28,11 @@ const runSelect = `
 
 // CreateRun inserts a pending run.
 func (s *Store) CreateRun(ctx context.Context, r *model.Run) error {
+	return s.CreateRunWithEnvelope(ctx, r, nil)
+}
+
+// Insert dispatch data with the run so the drainer never sees a partial job.
+func (s *Store) CreateRunWithEnvelope(ctx context.Context, r *model.Run, blob []byte) error {
 	if r.ID == "" {
 		r.ID = NewID("run")
 	}
@@ -41,14 +46,14 @@ func (s *Store) CreateRun(ctx context.Context, r *model.Run) error {
 		INSERT INTO runs (id, project_id, template_id, environment_id, name, triggered_by, app, action, commit_hash,
 		    version, runner_id, playbook, status, limit_pattern, tags, skip_tags, extra_vars, check_mode, diff_mode,
 		    verbosity, cli_args, workspace, auto_approve, args, stats, secret_vars, artifact_paths,
-		    workflow_run_id, workflow_step,inventory_name,launch_source)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31)
+		    workflow_run_id, workflow_step,inventory_name,launch_source,schedule_id,approval_required,launch_envelope)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34)
 		RETURNING created_at`,
 		r.ID, r.ProjectID, r.TemplateID, r.EnvironmentID, r.Name, r.TriggeredBy, r.App, r.Action, r.Commit,
 		r.Version, r.RunnerID, r.Playbook, r.Status, r.Limit, r.Tags, r.SkipTags, marshalJSON(r.ExtraVars, "{}"),
 		r.Check, r.Diff, r.Verbosity, marshalJSON(r.CliArgs, "[]"), r.Workspace, r.AutoApprove,
 		marshalJSON(r.Args, "[]"), marshalJSON(r.Stats, "{}"), r.SecretVarsBlob, marshalJSON(r.ArtifactPaths, "[]"),
-		r.WorkflowRunID, r.WorkflowStep, r.InventoryName, r.Source).
+		r.WorkflowRunID, r.WorkflowStep, r.InventoryName, r.Source, scheduleID(ctx), r.Status == model.StatusAwaiting, blob).
 		Scan(&r.CreatedAt)
 }
 
@@ -310,7 +315,15 @@ func (s *Store) GetRunEnvelope(ctx context.Context, id string) ([]byte, error) {
 func (s *Store) ClaimQueuedRun(ctx context.Context, id, runnerID string) (bool, error) {
 	ct, err := s.pool.Exec(ctx,
 		`UPDATE runs SET status=$2, runner_id=$3 WHERE id=$1 AND status=$4
-        AND (SELECT value FROM app_settings WHERE key='maintenance' FOR SHARE)='false' `,
+        AND (SELECT value FROM app_settings WHERE key='maintenance' FOR SHARE)='false'
+        AND NOT EXISTS (
+          SELECT 1 FROM schedules sc
+          WHERE sc.id=COALESCE((SELECT schedule_id FROM workflow_runs WHERE id=runs.workflow_run_id),runs.schedule_id)
+          AND sc.overlap_policy='latest' AND (
+            EXISTS(SELECT 1 FROM runs prev WHERE prev.schedule_id=sc.id AND prev.workflow_run_id IS NULL AND prev.status IN ('pending','running'))
+            OR EXISTS(SELECT 1 FROM workflow_runs prev WHERE prev.schedule_id=sc.id AND prev.id IS DISTINCT FROM runs.workflow_run_id AND prev.status='running' AND prev.created_at<COALESCE((SELECT created_at FROM workflow_runs WHERE id=runs.workflow_run_id),runs.created_at))
+          )
+        ) `,
 		id, model.StatusPending, runnerID, model.StatusQueued)
 	if err != nil {
 		return false, err

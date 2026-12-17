@@ -247,7 +247,7 @@ func (s *Server) evaluateSchedules(ctx context.Context) {
 			}
 			continue
 		}
-		sched, err := parseCron(sc.Cron)
+		sched, err := zonedCron(sc.Cron, sc.Timezone)
 		if err != nil {
 			s.log.Warn("scheduler: invalid cron", "schedule", sc.ID, "cron", sc.Cron)
 			continue
@@ -269,13 +269,43 @@ func (s *Server) evaluateSchedules(ctx context.Context) {
 }
 
 func (s *Server) fireSchedule(ctx context.Context, sc *model.Schedule) {
+	ctx = store.WithSchedule(ctx, sc.ID)
+	var previous []string
+	if sc.Overlap == "skip" || sc.Overlap == "latest" {
+		ids, err := s.store.Overlap(ctx, sc.ID)
+		if err != nil {
+			s.log.Error("schedule overlap check failed", "err", err)
+			return
+		}
+		if len(ids) > 0 && sc.Overlap == "skip" {
+			if err = s.store.SkipOccurrence(ctx, sc.ID, ids[0]); err != nil {
+				s.log.Error("record skip", "err", err)
+			}
+			s.recordActivity(ctx, "scheduler", "schedule.skipped", sc.ID, "Blocked by "+ids[0])
+			return
+		}
+		previous = ids
+	}
+	replace := func(newID string) {
+		for _, id := range previous {
+			if err := s.store.CancelWaiting(ctx, id, sc.ID, "scheduler", "Replaced by "+newID); err == nil {
+				s.events.Publish(map[string]any{"type": "run.updated", "id": id})
+			} else if err != store.ErrQueueChanged {
+				s.log.Warn("replace occurrence", "err", err)
+			}
+		}
+	}
 	if sc.WorkflowID != "" { // workflow schedule
 		wf, err := s.store.GetWorkflow(ctx, sc.WorkflowID)
 		if err != nil {
 			s.log.Warn("scheduler: workflow missing", "schedule", sc.ID, "err", err)
 			return
 		}
-		if _, err := s.startWorkflow(ctx, wf, "scheduler", nil); err != nil {
+		if wr, err := s.startWorkflow(ctx, wf, "scheduler", nil); err == nil {
+			if wr.Status == model.WFStatusRunning {
+				replace(wr.ID)
+			}
+		} else {
 			s.log.Error("scheduler: workflow launch failed", "schedule", sc.ID, "err", err)
 		}
 		return
@@ -285,7 +315,11 @@ func (s *Server) fireSchedule(ctx context.Context, sc *model.Schedule) {
 		s.log.Warn("scheduler: template missing", "schedule", sc.ID, "err", err)
 		return
 	}
-	if _, err := s.runTemplateBy(ctx, t, " (scheduled)", "scheduler", nil); err != nil {
+	if run, err := s.runTemplateBy(ctx, t, " (scheduled)", "scheduler", nil); err == nil {
+		if run.Status == model.StatusQueued {
+			replace(run.ID)
+		}
+	} else {
 		s.log.Error("scheduler: launch failed", "schedule", sc.ID, "err", err)
 	}
 }

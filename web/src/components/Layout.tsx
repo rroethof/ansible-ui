@@ -27,7 +27,7 @@ import {
   Webhook,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { MaintenanceProvider, MaintenanceSwitch } from "./Maintenance";
+import { MaintenanceBanner, MaintenanceProvider, MaintenanceSwitch } from "./Maintenance";
 import { LaunchButton } from "./Launcher";
 import { Select } from "./Select";
 import { useConnected } from "../lib/events";
@@ -168,6 +168,7 @@ export function Layout() {
             <LaunchButton />
           </div>
         </header>
+        <MaintenanceBanner />
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>

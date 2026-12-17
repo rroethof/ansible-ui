@@ -59,6 +59,8 @@ type bundleWFStep struct {
 }
 
 type bundleSchedule struct {
+	Timezone     string `json:"timezone"`
+	Overlap      string `json:"overlap"`
 	Name         string `json:"name"`
 	Cron         string `json:"cron"`
 	TemplateName string `json:"templateName"`
@@ -126,7 +128,7 @@ func (s *Server) handleExportProject(w http.ResponseWriter, r *http.Request) {
 			if sc.Cron == "" {
 				continue // skip one-time schedules — not portable
 			}
-			b.Schedules = append(b.Schedules, bundleSchedule{Name: sc.Name, Cron: sc.Cron, TemplateName: t.Name, Active: sc.Active})
+			b.Schedules = append(b.Schedules, bundleSchedule{Timezone: sc.Timezone, Overlap: sc.Overlap, Name: sc.Name, Cron: sc.Cron, TemplateName: t.Name, Active: sc.Active})
 		}
 	}
 	w.Header().Set("Content-Disposition", `attachment; filename="project-`+proj.Slug+`.json"`)
@@ -210,12 +212,15 @@ func (s *Server) handleImportProject(w http.ResponseWriter, r *http.Request) {
 		if !ok || bs.Cron == "" {
 			continue
 		}
-		sched, err := parseCron(bs.Cron)
+		if bs.Overlap != "" && bs.Overlap != "queue" && bs.Overlap != "skip" && bs.Overlap != "latest" {
+			continue
+		}
+		sched, err := zonedCron(bs.Cron, bs.Timezone)
 		if err != nil {
 			continue
 		}
 		next := sched.Next(time.Now())
-		_ = s.store.CreateSchedule(ctx, &model.Schedule{TemplateID: tid, Name: bs.Name, Cron: bs.Cron, Active: bs.Active, NextRunAt: &next})
+		_ = s.store.CreateSchedule(ctx, &model.Schedule{Timezone: bs.Timezone, Overlap: bs.Overlap, TemplateID: tid, Name: bs.Name, Cron: bs.Cron, Active: bs.Active, NextRunAt: &next})
 	}
 	s.recordActivity(ctx, s.actor(ctx), "project.imported", p.Name,
 		strconv.Itoa(len(b.Templates))+" templates")

@@ -189,6 +189,18 @@ The Diagnostics panel highlights rejected requests, missing scrapes and offline 
 Before upgrading existing log exporters, configure `SYSLOG_DESTINATIONS`
 and `LOG_HTTP_DESTINATIONS` on the API. See the [setup guide](docs/MONITORING.md).
 
+## Schedules
+
+Open **Schedules** and expand **Next five occurrences** to see a recurring schedule in its configured timezone, including UTC offsets. New schedules start with your browser timezone. Existing schedules keep server time unless you select an IANA zone such as `Europe/Amsterdam`. During the spring clock change, nonexistent local times are skipped. During the autumn change, a repeated local time can run twice. A one-time job uses a single instant selected in browser local time.
+
+| Overlap policy | When another occurrence is unfinished |
+| --- | --- |
+| Queue all (default) | Keep each occurrence. Runner capacity determines concurrency. |
+| Skip | Skip this occurrence. The schedule shows the last skip and the blocking run ID. |
+| Keep latest | Replace unstarted queued occurrences of this schedule after a successful submission. Leave running work, partially started workflows and approval requests intact. |
+
+Policies use the schedule ID. Two schedules targeting the same template are independent. Work queued before the upgrade has no schedule ID and is preserved. Maintenance keeps the scheduler running. During API downtime, an overdue recurring schedule fires once on restart.
+
 ## Maintenance and failed runs
 
 Administrators can switch **Maintenance** on or off in the page header beside
@@ -197,11 +209,12 @@ resume dispatch across runners. Open **Administration → Maintenance** to check
 the queue, storage and retention preview. Exports remain under **Monitoring & Logging**. New jobs can still queue. Follow the
 [backup and recovery guide](docs/RECOVERY.md) for a consistent snapshot and rollback.
 
+When pausing, enter an optional public reason and expected end. All signed-in users see the banner. The end time is informational. An administrator must resume dispatch. Review queued work by project and schedule before resuming. To cancel a stale standalone job, choose **Cancel run**, provide an audit reason and confirm. Workflow steps and approval-protected jobs are excluded from this cancellation control. Check for new arrivals before resuming.
+
 On a completed run, open **Host recap** to jump to the most severe recorded
 task event per host. A rescued or ignored failure can appear even on a successful
 run. The links use standard Ansible text output. Custom callbacks may omit them.
-The launch revision records the Git sync at submission. It cannot prove the
-contents of a mutable checkout at execution. New runs retain the selected
+The runner logs the Git revision checked out for execution. New runs retain the selected
 inventory name. Historical runs fall back to recorded inventory arguments.
 
 ## Security and audit

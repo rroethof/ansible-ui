@@ -106,6 +106,9 @@ var apiCatalog = []EndpointDoc{
 	{Method: "GET", Path: "/api/audit/export", Group: "Meta", Auth: true, Admin: true, Summary: "Download CSV with the same filters as /api/activity, without a row limit"},
 	{Method: "GET", Path: "/api/runs/export", Group: "Meta", Auth: true, Admin: true, Summary: "Download run history as CSV (optional ?projectId)"},
 	{Method: "GET", Path: "/api/compliance/report", Group: "Meta", Auth: true, Admin: true, Summary: "Consolidated compliance report (JSON) over ?from..?to (RFC3339; default last 30d): access-control matrix (users/roles/MFA), activity-by-action, runs-by-status, the full secret-access trail, and notification-delivery counts.", Response: `{"generatedAt":"…","from":"…","to":"…","accessControl":[{"username":"admin","role":"admin","twoFactor":false}],"summary":{"users":1,"admins":1,"runs":3},"secretAccess":[]}`},
+	{Method: "GET", Path: "/api/maintenance/status", Group: "Meta", Auth: true, Summary: "Read the signed-in maintenance banner, reason and expected end"},
+	{Method: "GET", Path: "/api/settings/maintenance/queue", Group: "Meta", Auth: true, Admin: true, Summary: "Preview queued and awaiting jobs by project and schedule"},
+	{Method: "POST", Path: "/api/settings/maintenance/cancel", Group: "Meta", Auth: true, Admin: true, Summary: "Cancel an eligible queued run during maintenance with id and reason"},
 	{Method: "GET", Path: "/api/settings/maintenance", Group: "Meta", Auth: true, Admin: true, Summary: "Read dispatch pause status or preview queue, storage and retention with ?runsDays=90&auditDays=365"},
 	{Method: "PUT", Path: "/api/settings/maintenance", Group: "Meta", Auth: true, Admin: true, Summary: "Pause or resume queue dispatch", Request: `{"paused":true}`},
 	{Method: "GET", Path: "/api/settings/retention", Group: "Meta", Auth: true, Admin: true, Summary: "Retention policy in days (0 = keep forever)", Response: `{"runsDays":90,"auditDays":365}`},
@@ -353,9 +356,10 @@ var apiCatalog = []EndpointDoc{
 	{Method: "DELETE", Path: "/api/environments/{id}", Group: "Environments", Auth: true, Summary: "Delete an environment"},
 
 	// ---- Schedules ----
+	{Method: "GET", Path: "/api/schedules/preview", Group: "Schedules", Auth: true, Summary: "Preview five executions with cron and timezone query parameters"},
 	{Method: "GET", Path: "/api/schedules", Group: "Schedules", Auth: true, Summary: "List schedules"},
 	{Method: "POST", Path: "/api/schedules", Group: "Schedules", Auth: true, Summary: "Create a schedule (cron or run-once) targeting a template OR a workflow",
-		Request: `{"templateId":"tpl_…","name":"nightly","cron":"0 2 * * *"}  // or {"workflowId":"wf_…","cron":"0 3 * * *"} or {"templateId":"…","once":true,"runAt":"2026-06-10T02:00:00Z"}`},
+		Request: `{"templateId":"tpl_…","name":"nightly","cron":"0 2 * * *","timezone":"Europe/Amsterdam","overlap":"queue"}  // or {"workflowId":"wf_…","cron":"0 3 * * *"} or {"templateId":"…","once":true,"runAt":"2026-06-10T02:00:00Z"}`},
 	{Method: "GET", Path: "/api/schedules/{id}", Group: "Schedules", Auth: true, Summary: "Get a schedule"},
 	{Method: "PUT", Path: "/api/schedules/{id}", Group: "Schedules", Auth: true, Summary: "Update a schedule"},
 	{Method: "DELETE", Path: "/api/schedules/{id}", Group: "Schedules", Auth: true, Summary: "Delete a schedule"},

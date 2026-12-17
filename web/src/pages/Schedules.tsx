@@ -8,6 +8,7 @@ import { useConfirm } from "../components/feedback";
 import { Select } from "../components/Select";
 import { api, type Schedule } from "../lib/api";
 import { fmtTime, fmtRelative } from "../lib/format";
+import { isDemo } from "../lib/demo";
 import { usePrefs } from "../lib/prefs";
 
 const presets = [
@@ -19,7 +20,11 @@ const presets = [
 
 export function Schedules() {
   const { t } = usePrefs();
-  const schedules = useQuery({ queryKey: ["schedules"], queryFn: () => api.listSchedules(), refetchInterval: 15000 });
+  const schedules = useQuery({
+    queryKey: ["schedules"],
+    queryFn: () => api.listSchedules(),
+    refetchInterval: 15000,
+  });
   const [creating, setCreating] = useState(false);
 
   return (
@@ -35,7 +40,9 @@ export function Schedules() {
       />
       <Page>
         {schedules.isLoading ? (
-          <div className="flex justify-center py-20 text-ink-faint"><Spinner /></div>
+          <div className="flex justify-center py-20 text-ink-faint">
+            <Spinner />
+          </div>
         ) : schedules.data?.length ? (
           <div className="card divide-y divide-border">
             {schedules.data.map((sc) => (
@@ -62,6 +69,7 @@ export function Schedules() {
 
 function ScheduleRow({ schedule }: { schedule: Schedule }) {
   const { t, lang } = usePrefs();
+  const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const confirm = useConfirm();
   const qc = useQueryClient();
@@ -80,22 +88,68 @@ function ScheduleRow({ schedule }: { schedule: Schedule }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm text-ink">{schedule.name || schedule.templateName}</span>
-          {schedule.workflowId && <span className="chip text-[10px] uppercase text-accent">{t("nav.workflows")}</span>}
+          {schedule.workflowId && (
+            <span className="chip text-[10px] uppercase text-accent">{t("nav.workflows")}</span>
+          )}
           {schedule.once ? (
-            <span className="chip text-info">{t("sched.onceTag")} · {fmtTime(schedule.nextRunAt)}</span>
+            <span className="chip text-info">
+              {t("sched.onceTag")} · {fmtTime(schedule.nextRunAt)}
+            </span>
           ) : (
-            <span className="chip font-mono">{schedule.cron}</span>
+            <span className="chip font-mono">
+              {schedule.cron} · {schedule.timezone || "Server time"} · {schedule.overlap || "queue"}
+            </span>
           )}
         </div>
         <div className="truncate text-xs text-ink-faint">
           {schedule.templateName}
-          {schedule.active && schedule.nextRunAt ? <> · {t("sched.next")} {fmtTime(schedule.nextRunAt)}</> : <> · {schedule.once && schedule.lastRunAt && !schedule.nextRunAt ? t("sched.statusDone") : t("sched.statusPaused")}</>}
-          {schedule.lastRunAt ? <> · {t("sched.last")} {fmtRelative(schedule.lastRunAt, lang)}</> : null}
+          {schedule.active && schedule.nextRunAt ? (
+            <>
+              {" "}
+              · {t("sched.next")}{" "}
+              {schedule.timezone
+                ? new Date(schedule.nextRunAt).toLocaleString(undefined, {
+                    timeZone: schedule.timezone,
+                    timeZoneName: "short",
+                  })
+                : fmtTime(schedule.nextRunAt)}
+            </>
+          ) : (
+            <>
+              {" "}
+              ·{" "}
+              {schedule.once && schedule.lastRunAt && !schedule.nextRunAt
+                ? t("sched.statusDone")
+                : t("sched.statusPaused")}
+            </>
+          )}
+          {schedule.lastRunAt ? (
+            <>
+              {" "}
+              · {t("sched.last")} {fmtRelative(schedule.lastRunAt, lang)}
+            </>
+          ) : null}
         </div>
+        {schedule.blockedBy && (
+          <p className="text-xs text-warn">
+            Last skip {fmtTime(schedule.skippedAt)} · blocked by {schedule.blockedBy}
+          </p>
+        )}
+        {!schedule.once && !isDemo() && (
+          <details onToggle={(e) => setExpanded(e.currentTarget.open)} className="mt-1 text-xs text-ink-dim">
+            <summary className="cursor-pointer">Next five occurrences</summary>
+            {expanded && <SchedulePreview cron={schedule.cron} timezone={schedule.timezone || ""} />}
+          </details>
+        )}
         {toggle.error && <ErrorText>{toggle.error.message}</ErrorText>}
       </div>
       {editing && <ScheduleForm schedule={schedule} onClose={() => setEditing(false)} />}
-      <button className="btn-ghost p-1.5" title={t("sched.edit")} aria-label={t("sched.edit")} onClick={() => setEditing(true)}>
+      <button
+        className="btn-ghost p-1.5"
+        title={t("sched.edit")}
+        aria-label={t("sched.edit")}
+        onClick={() => setEditing(true)}
+      >
         <Pencil size={15} />
       </button>
       <button
@@ -134,6 +188,10 @@ function ScheduleForm({ schedule, onClose }: { schedule?: Schedule; onClose: () 
   const [name, setName] = useState(schedule?.name ?? "");
   const [mode, setMode] = useState<"cron" | "once">(schedule?.once ? "once" : "cron");
   const [cron, setCron] = useState(schedule?.cron || "0 2 * * *");
+  const [timezone, setTimezone] = useState(
+    schedule ? schedule.timezone || "" : Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+  );
+  const [overlap, setOverlap] = useState(schedule?.overlap || "queue");
   const [runAt, setRunAt] = useState(schedule?.once ? localDate(schedule.nextRunAt) : "");
   const [active, setActive] = useState(schedule?.active ?? true);
   const [error, setError] = useState("");
@@ -143,11 +201,17 @@ function ScheduleForm({ schedule, onClose }: { schedule?: Schedule; onClose: () 
   const create = useMutation({
     mutationFn: () => {
       if (mode === "once" && !runAt) throw new Error(t("sched.pickDate"));
-      const time = mode === "once"
-        ? { once: true, runAt: schedule?.once && localDate(schedule.nextRunAt) === runAt
-            ? schedule.nextRunAt! : new Date(runAt).toISOString() }
-        : { once: false, cron };
-      const data = { ...targetIds, name, active, ...time };
+      const time =
+        mode === "once"
+          ? {
+              once: true,
+              runAt:
+                schedule?.once && localDate(schedule.nextRunAt) === runAt
+                  ? schedule.nextRunAt!
+                  : new Date(runAt).toISOString(),
+            }
+          : { once: false, cron };
+      const data = { ...targetIds, name, active, timezone: mode === "cron" ? timezone : "", overlap, ...time };
       return schedule ? api.updateSchedule(schedule.id, data) : api.createSchedule(data);
     },
     onSuccess: () => {
@@ -165,8 +229,17 @@ function ScheduleForm({ schedule, onClose }: { schedule?: Schedule; onClose: () 
       subtitle={t("sched.cronHelp")}
       footer={
         <>
-          <button className="btn-outline" onClick={onClose}>{t("common.cancel")}</button>
-          <button className="btn-primary" onClick={() => { setError(""); create.mutate(); }} disabled={!targetSet || (mode === "cron" ? !cron : !runAt) || create.isPending}>
+          <button className="btn-outline" onClick={onClose}>
+            {t("common.cancel")}
+          </button>
+          <button
+            className="btn-primary"
+            onClick={() => {
+              setError("");
+              create.mutate();
+            }}
+            disabled={!targetSet || (mode === "cron" ? !cron : !runAt) || create.isPending}
+          >
             {create.isPending ? <Spinner /> : null} {t(schedule ? "common.save" : "common.create")}
           </button>
         </>
@@ -187,7 +260,9 @@ function ScheduleForm({ schedule, onClose }: { schedule?: Schedule; onClose: () 
               value={templateId}
               onChange={setTemplateId}
               placeholder={t("sched.selectTemplate")}
-              options={(templates.data ?? []).filter(item => !schedule?.projectId || item.projectId === schedule.projectId).map((tpl) => ({ label: tpl.name, value: tpl.id }))}
+              options={(templates.data ?? [])
+                .filter((item) => !schedule?.projectId || item.projectId === schedule.projectId)
+                .map((tpl) => ({ label: tpl.name, value: tpl.id }))}
             />
           </Field>
         ) : (
@@ -196,12 +271,19 @@ function ScheduleForm({ schedule, onClose }: { schedule?: Schedule; onClose: () 
               value={workflowId}
               onChange={setWorkflowId}
               placeholder={t("sched.selectWorkflow")}
-              options={(workflows.data ?? []).filter(item => !schedule?.projectId || item.projectId === schedule.projectId).map((wf) => ({ label: wf.name, value: wf.id }))}
+              options={(workflows.data ?? [])
+                .filter((item) => !schedule?.projectId || item.projectId === schedule.projectId)
+                .map((wf) => ({ label: wf.name, value: wf.id }))}
             />
           </Field>
         )}
         <Field label={t("common.name")} hint={t("common.optional")}>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("sched.namePlaceholder")} />
+          <input
+            className="input"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t("sched.namePlaceholder")}
+          />
         </Field>
         <Segmented
           value={mode}
@@ -213,25 +295,99 @@ function ScheduleForm({ schedule, onClose }: { schedule?: Schedule; onClose: () 
         />
         {mode === "cron" ? (
           <>
+            <Field label="Timezone" hint="IANA name. Leave blank for server time.">
+              <input
+                className="input"
+                list="schedule-zones"
+                value={timezone}
+                onChange={(e) => setTimezone(e.target.value)}
+              />
+              <datalist id="schedule-zones">
+                {[
+                  "UTC",
+                  ...((
+                    Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] }
+                  ).supportedValuesOf?.("timeZone") || ["Europe/Amsterdam"]),
+                ].map((z) => (
+                  <option key={z} value={z} />
+                ))}
+              </datalist>
+            </Field>
             <Field label={t("sched.cronExpr")}>
-              <input className="input font-mono" value={cron} onChange={(e) => setCron(e.target.value)} placeholder="0 2 * * *" />
+              <input
+                className="input font-mono"
+                value={cron}
+                onChange={(e) => setCron(e.target.value)}
+                placeholder="0 2 * * *"
+              />
             </Field>
             <div className="flex flex-wrap gap-1.5">
               {presets.map((p) => (
-                <button key={p.cron} type="button" className="chip hover:border-accent/50 hover:text-ink" onClick={() => setCron(p.cron)}>
+                <button
+                  key={p.cron}
+                  type="button"
+                  className="chip hover:border-accent/50 hover:text-ink"
+                  onClick={() => setCron(p.cron)}
+                >
                   {t(p.key)}
                 </button>
               ))}
             </div>
+            <SchedulePreview cron={cron} timezone={timezone} />
+            <Field
+              label="If a previous occurrence is unfinished"
+              hint="Latest replaces unstarted queued work only. Approvals and running jobs are preserved."
+            >
+              <Segmented
+                value={overlap}
+                onChange={setOverlap}
+                options={[
+                  { value: "queue", label: "Queue all" },
+                  { value: "skip", label: "Skip" },
+                  { value: "latest", label: "Keep latest" },
+                ]}
+              />
+            </Field>
           </>
         ) : (
           <Field label={t("sched.runAt")} hint={t("sched.runAtHint")}>
-            <input className="input" type="datetime-local" step="1" value={runAt} onChange={(e) => setRunAt(e.target.value)} />
+            <input
+              className="input"
+              type="datetime-local"
+              step="1"
+              value={runAt}
+              onChange={(e) => setRunAt(e.target.value)}
+            />
           </Field>
         )}
         <Toggle checked={active} onChange={setActive} label={t("common.active")} />
         {error && <ErrorText>{error}</ErrorText>}
       </div>
     </Modal>
+  );
+}
+
+function SchedulePreview({ cron, timezone }: { cron: string; timezone: string }) {
+  const preview = useQuery({
+    enabled: !isDemo(),
+    queryKey: ["schedulePreview", cron, timezone],
+    queryFn: () => api.schedulePreview(cron, timezone),
+    retry: false,
+    staleTime: 15000,
+    refetchInterval: 60000,
+  });
+  if (isDemo())
+    return <p className="text-xs text-ink-faint">The execution preview requires a connected scheduler.</p>;
+  if (preview.isError) return <ErrorText>{preview.error.message}</ErrorText>;
+  return (
+    <div className="my-2 rounded-lg border border-border bg-bg p-3 text-xs">
+      <div className="label">Next five · {timezone || "Server time"}</div>
+      {!preview.data && <Spinner />}
+      {preview.data?.map((item) => (
+        <div key={item.at} className="mt-1 font-mono">
+          {item.at.replace("T", " ")} {item.transition && <span className="text-warn">{item.transition}</span>}
+        </div>
+      ))}
+    </div>
   );
 }
