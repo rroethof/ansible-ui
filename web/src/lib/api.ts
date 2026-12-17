@@ -249,6 +249,10 @@ export interface SecretBackend {
 }
 
 export interface Schedule {
+  timezone?: string;
+  overlap?: string;
+  blockedBy?: string;
+  skippedAt?: string;
   id: string;
   templateId: string;
   workflowId?: string;
@@ -996,7 +1000,10 @@ export const api = {
   // schedules
   listSchedules: (templateId?: string) =>
     http<Schedule[]>("GET", `/api/schedules${templateId ? `?templateId=${templateId}` : ""}`),
+  schedulePreview: (cron: string, timezone: string) => http<{at:string;transition?:string}[]>("GET", "/api/schedules/preview?" + new URLSearchParams({cron, timezone})),
   createSchedule: (b: {
+    timezone?: string;
+    overlap?: string;
     templateId?: string;
     workflowId?: string;
     name?: string;
@@ -1070,12 +1077,14 @@ export const api = {
   getFlags: () => http<{ nonadminCreateProject: boolean }>("GET", "/api/settings/flags"),
   setFlags: (b: { nonadminCreateProject: boolean }) =>
     http<{ nonadminCreateProject: boolean }>("PUT", "/api/settings/flags", b),
-  dispatchStatus: () => http<{ paused: boolean }>("GET", "/api/settings/maintenance"),
+  dispatchStatus: () => http<{ paused: boolean; reason?:string; until?:string }>("GET", "/api/maintenance/status"),
+  resumeQueue: () => http<{id:string; project:string; schedule:string; scheduleId:string; name:string; status:string; created:string; workflow:boolean; protected:boolean}[]>("GET", "/api/settings/maintenance/queue"),
+  cancelWaiting: (id:string, reason:string) => http("POST", "/api/settings/maintenance/cancel", {id,reason}),
   maintenance: (runs: number, audit: number) => http<{
     paused: boolean; queued: number; active: number; awaiting: number;
     runs: number; events: number; database: number; free: number | null;
   }>("GET", "/api/settings/maintenance?runsDays=" + runs + "&auditDays=" + audit),
-  pauseDispatch: (paused: boolean) => http<{paused: boolean}>("PUT", "/api/settings/maintenance", { paused }),
+  pauseDispatch: (paused: boolean, reason?:string, until?:string) => http<{paused: boolean;reason?:string;until?:string}>("PUT", "/api/settings/maintenance", { paused, reason, until }),
   getRetention: () => http<{ runsDays: number; auditDays: number }>("GET", "/api/settings/retention"),
   setRetention: (b: { runsDays: number; auditDays: number }) =>
     http<{ runsDays: number; auditDays: number }>("PUT", "/api/settings/retention", b),

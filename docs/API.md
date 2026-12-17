@@ -54,9 +54,12 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 | `PUT` | `/api/settings/galaxy` | **admin** | Set private galaxy server URL + token + extra ansible-galaxy CLI args |
 | `GET` | `/api/settings/notify-proxy` | **admin** | Outbound proxy for notification egress (alert-proxy) |
 | `PUT` | `/api/settings/notify-proxy` | **admin** | Route chat/webhook notifications through an http/https/socks5 proxy (empty = direct) |
+| `GET` | `/api/maintenance/status` | auth | Read the signed-in maintenance banner, reason and expected end |
+| `GET` | `/api/settings/maintenance/queue` | **admin** | Preview queued and awaiting jobs by project and schedule |
+| `POST` | `/api/settings/maintenance/cancel` | **admin** | Cancel an eligible queued run during maintenance with id and reason |
 | `GET` | `/api/settings/maintenance` | **admin** | Read the dispatch pause flag |
 | `GET` | `/api/settings/maintenance?runsDays=90&auditDays=365` | **admin** | Preview retention, dispatch state, queue and storage bytes |
-| `PUT` | `/api/settings/maintenance` | **admin** | Pause or resume dispatch with `{"paused":true}` or `{"paused":false}` |
+| `PUT` | `/api/settings/maintenance` | **admin** | Pause or resume dispatch with `{"paused":true,"reason":"Upgrade","until":"2027-01-01T10:00:00Z"}` or `{"paused":false}` |
 | `GET` | `/api/settings/retention` | **admin** | Retention policy in days (0 = keep forever) |
 | `PUT` | `/api/settings/retention` | **admin** | Set retention; a sweep runs hourly + on save |
 | `GET` | `/api/settings/smtp` | **admin** | Global SMTP config (email-OTP login codes + default for email notifications) |
@@ -225,8 +228,9 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 
 | Method | Path | Access | Summary |
 |--------|------|--------|---------|
+| `GET` | `/api/schedules/preview` | auth | Preview five executions with cron and timezone query parameters |
 | `GET` | `/api/schedules` | auth | List schedules |
-| `POST` | `/api/schedules` | auth | Create a schedule (cron or run-once) targeting a template OR a workflow |
+| `POST` | `/api/schedules` | auth | Create a template or workflow schedule. For cron, set timezone (IANA) and overlap (queue, skip or latest) |
 | `DELETE` | `/api/schedules/{id}` | auth | Delete a schedule |
 | `GET` | `/api/schedules/{id}` | auth | Get a schedule |
 | `PUT` | `/api/schedules/{id}` | auth | Update a schedule |

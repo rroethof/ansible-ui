@@ -148,6 +148,9 @@ try:
     if os.getenv("VERIFY_GALAXY") == "1":
         from verify_cache import verify
         verify(api, wait, pid, dc)
+    if os.getenv("VERIFY_SCHEDULES") == "1":
+        from verify_schedules import verify
+        verify(api, wait, pid, dc, start)
     print("PASS clean HTTPS, secure cookie, no demo, dispatch switch, live WSS, recap and saved log")
 finally:
     dc("down", "-v")

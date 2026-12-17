@@ -27,7 +27,7 @@ type launchEnvelope struct {
 	Tag       string            `json:"tag"`
 }
 
-func (s *Server) persistEnvelope(ctx context.Context, runID string, env launchEnvelope) error {
+func (s *Server) persistEnvelope(ctx context.Context, run *model.Run, env launchEnvelope) error {
 	raw, err := json.Marshal(env)
 	if err != nil {
 		return err
@@ -36,7 +36,7 @@ func (s *Server) persistEnvelope(ctx context.Context, runID string, env launchEn
 	if err != nil {
 		return err
 	}
-	return s.store.SetRunEnvelope(ctx, runID, blob)
+	return s.store.CreateRunWithEnvelope(ctx, run, blob)
 }
 
 func (s *Server) loadEnvelope(ctx context.Context, runID string) (launchEnvelope, error) {
@@ -60,10 +60,7 @@ func (s *Server) loadEnvelope(ctx context.Context, runID string) (launchEnvelope
 func (s *Server) enqueueRun(ctx context.Context, run *model.Run, env launchEnvelope) error {
 	run.Status = model.StatusQueued
 	run.RunnerID = ""
-	if err := s.store.CreateRun(ctx, run); err != nil {
-		return err
-	}
-	if err := s.persistEnvelope(ctx, run.ID, env); err != nil {
+	if err := s.persistEnvelope(ctx, run, env); err != nil {
 		return err
 	}
 	s.recordActivity(withRun(ctx, run), run.TriggeredBy, "run.launched", run.Name, run.App)
@@ -78,10 +75,7 @@ func (s *Server) enqueueRun(ctx context.Context, run *model.Run, env launchEnvel
 func (s *Server) holdForApproval(ctx context.Context, run *model.Run, env launchEnvelope) error {
 	run.Status = model.StatusAwaiting
 	run.RunnerID = ""
-	if err := s.store.CreateRun(ctx, run); err != nil {
-		return err
-	}
-	if err := s.persistEnvelope(ctx, run.ID, env); err != nil {
+	if err := s.persistEnvelope(ctx, run, env); err != nil {
 		return err
 	}
 	s.recordActivity(withRun(ctx, run), run.TriggeredBy, "run.awaiting", run.Name, run.App)
@@ -145,6 +139,9 @@ func (s *Server) drainQueue(ctx context.Context) {
 	for _, run := range queued {
 		env, eerr := s.loadEnvelope(ctx, run.ID)
 		if eerr != nil {
+			if ok, err := s.store.ClaimQueuedRun(ctx, run.ID, ""); err != nil || !ok {
+				continue
+			}
 			s.log.Warn("queued run has no usable launch envelope — failing", "run", run.ID, "err", eerr)
 			s.failRun(run, "launch context was lost (the server restarted before dispatch)")
 			continue

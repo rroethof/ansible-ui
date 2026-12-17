@@ -63,7 +63,7 @@ var tokenIDPattern = regexp.MustCompile("^tok_[0-9a-f]{16}$")
 // Only explicitly safe summaries survive storage and reads of older rows.
 func sanitizeEvent(a *model.Activity) {
 	switch a.Action {
-	case "auth.login", "auth.2faPolicy", "user.updated", "user.created", "member.set", "settings.security", "auth.trustRevoked":
+	case "maintenance.canceled", "schedule.skipped", "schedule.superseded", "auth.login", "auth.2faPolicy", "user.updated", "user.created", "member.set", "settings.security", "auth.trustRevoked":
 	default:
 		a.Detail = ""
 	}

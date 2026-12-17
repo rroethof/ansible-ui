@@ -136,6 +136,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/settings/monitoring/test", s.monitoring)
 	mux.HandleFunc("GET /metrics", s.handleMetrics) // Prometheus (outside /api → no session guard)
 	mux.HandleFunc("POST /api/mcp", s.handleMCP)    // MCP server for AI agents (auth-gated via authGuard)
+	mux.HandleFunc("GET /api/maintenance/status", s.maintenanceStatus)
+	mux.HandleFunc("GET /api/settings/maintenance/queue", s.maintenanceQueue)
+	mux.HandleFunc("POST /api/settings/maintenance/cancel", s.maintenanceQueue)
 	mux.HandleFunc("GET /api/settings/maintenance", s.maintenance)
 	mux.HandleFunc("PUT /api/settings/maintenance", s.maintenance)
 	mux.HandleFunc("GET /api/settings/retention", s.handleGetRetention)
@@ -315,6 +318,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PUT /api/views/{id}", s.scoped("views", "edit", s.handleUpdateView))
 	mux.HandleFunc("DELETE /api/views/{id}", s.scoped("views", "edit", s.handleDeleteView))
 
+	mux.HandleFunc("GET /api/schedules/preview", s.schedulePreview)
 	mux.HandleFunc("GET /api/schedules", s.handleListSchedules)
 	mux.HandleFunc("POST /api/schedules", s.handleCreateSchedule)
 	mux.HandleFunc("GET /api/schedules/{id}", s.scoped("schedules", "view", s.handleGetSchedule))
