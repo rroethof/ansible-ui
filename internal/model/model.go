@@ -217,8 +217,9 @@ type TargetGuard struct {
 
 // Run is one execution of a playbook.
 type Run struct {
-	Source *LaunchSource `json:"source,omitempty"`
-	Guard  *TargetGuard  `json:"-"`
+	RefreshGalaxy bool          `json:"-"`
+	Source        *LaunchSource `json:"source,omitempty"`
+	Guard         *TargetGuard  `json:"-"`
 
 	InventoryName string         `json:"inventoryName,omitempty"`
 	ID            string         `json:"id"`
@@ -414,6 +415,13 @@ const RunnerOnlineWindow = 45 * time.Second
 // ExecSpec is what the api sends the runner to start an execution. The runner
 // builds the ansible-playbook command line from it and runs it inside a PTY.
 type ExecSpec struct {
+	ProjectID        string    `json:"projectId,omitempty"`
+	Revision         string    `json:"revision,omitempty"`
+	InlineInventory  []byte    `json:"inlineInventory,omitempty"`
+	DynamicInventory bool      `json:"dynamicInventory,omitempty"`
+	RefreshGalaxy    bool      `json:"refreshGalaxy,omitempty"`
+	QueuedAt         time.Time `json:"queuedAt"`
+
 	Guard          *TargetGuard      `json:"guard,omitempty"`
 	RunID          string            `json:"runId"`
 	App            string            `json:"app"`       // execution backend (default ansible)

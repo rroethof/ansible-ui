@@ -124,6 +124,24 @@ export function LogView({ runId, active, finished }: { runId: string; active: bo
   }, [lines, active, finalReady]);
 
   const hosts = useMemo(() => finished ? hostRecap(lines) : [], [finished, lines]);
+  const phases = useMemo(() => {
+    const values = new Map<string, string>();
+    for (const raw of lines) {
+      if (!raw.startsWith("▸ ")) continue;
+      const line = raw.trim().slice(2);
+      const phase = /^(Queue|Git \/ workspace|Galaxy cache|Galaxy|Playbook) (.*)$/.exec(line);
+      if (!phase) continue;
+      const [, name, detail] = phase;
+      if (name === "Galaxy cache" && detail.startsWith("stored")) continue;
+      if (name === "Galaxy" && detail.startsWith("versions")) continue;
+      const value = detail.replace(/^\(including approval and dispatch\) · |^finished in |^· /, "");
+      values.set(name, name === "Galaxy cache" ? value.split(" ")[0] : value);
+      if (name === "Playbook" && detail === "started") break;
+    }
+    const last = lines.slice(-8).find(line => line.startsWith("▸ Playbook finished in "));
+    if (last) values.set("Playbook", last.trim().replace("▸ Playbook finished in ", ""));
+    return [...values];
+  }, [lines]);
   const [selected, select] = useState(-1);
 
   if (q.isLoading && !useLive) {
@@ -144,6 +162,9 @@ export function LogView({ runId, active, finished }: { runId: string; active: bo
 
   return (
     <div className="flex h-full flex-col">
+      {phases.length > 0 && <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-border bg-surface px-3 py-2 text-xs">
+        {phases.map(([name, value]) => <span key={name} className="text-ink-faint">{name} <span className="font-mono text-ink">{value}</span></span>)}
+      </div>}
       {hosts.length > 0 && (
         <details className="border-b border-border bg-surface px-3 py-2 text-xs">
           <summary className="cursor-pointer text-ink">Host recap · {hosts.length} — jump to task output</summary>

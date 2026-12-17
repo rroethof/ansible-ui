@@ -764,6 +764,8 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 		repoSpec = s.repoSyncSpec(ctx, repo)
 	}
 
+	var inline []byte
+	var dynamic bool
 	projectDir := s.projectDir(project)
 	if _, err := os.Stat(projectDir); err != nil {
 		return errNotReady("project directory missing on disk (sync the repository?)")
@@ -774,6 +776,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	inventoryName := ""             // exposed to the play as {{ inventory_name }}
 	cloudEnv := map[string]string{} // provider creds for a cloud inventory (process env)
 	if run.App == model.AppAnsible {
+		s.sweepRunInventories(ctx, projectDir) // clean up inventories left by pre-1.2 runs
 		if inventoryID != "" {
 			inv, err := s.store.GetInventory(ctx, inventoryID)
 			if err != nil {
@@ -792,12 +795,10 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 				if gerr != nil {
 					return errNotReady(gerr.Error())
 				}
-				s.sweepRunInventories(ctx, projectDir)
+
 				// The filename must end in "<plugin>.yml" so ansible loads the plugin.
 				invName := ".aui-inv-" + run.ID + "." + inv.Provider + ".yml"
-				if err := os.WriteFile(filepath.Join(projectDir, invName), []byte(cfg), 0o644); err != nil {
-					return err
-				}
+				inline = []byte(cfg)
 				inventoryArg = invName
 				for k, v := range cenv {
 					cloudEnv[k] = v
@@ -809,11 +810,9 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 				if ferr != nil {
 					return errNotReady("fetch inventory URL: " + ferr.Error())
 				}
-				s.sweepRunInventories(ctx, projectDir)
+
 				invName := ".aui-inv-" + run.ID
-				if err := os.WriteFile(filepath.Join(projectDir, invName), body, 0o644); err != nil {
-					return err
-				}
+				inline = body
 				inventoryArg = invName
 			case model.InventoryFile, model.InventoryDynamic:
 				// Content is a project-relative path; ansible resolves it from the
@@ -821,17 +820,11 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 				// as scripts (otherwise ansible parses them as a static file).
 				inventoryArg = inv.Content
 				if inv.Type == model.InventoryDynamic {
-					s.enableInventoryScript(project, inv.Content)
+					dynamic = true
 				}
-			default: // static — write the inline content into the PROJECT dir (not
-				// /data/runs) so ansible discovers the project's group_vars/host_vars,
-				// which live beside it; otherwise they'd silently not load. A transient
-				// dotfile keyed by run id; stale ones from finished runs are swept first.
-				s.sweepRunInventories(ctx, projectDir)
+			default: // Place inline inventory beside group_vars in the private checkout.
 				invName := ".aui-inv-" + run.ID
-				if err := os.WriteFile(filepath.Join(projectDir, invName), []byte(inv.Content), 0o644); err != nil {
-					return err
-				}
+				inline = []byte(inv.Content)
 				inventoryArg = invName // relative to the project working dir
 			}
 		} else if _, err := os.Stat(filepath.Join(projectDir, "inventory.ini")); err == nil {
@@ -934,7 +927,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	}
 
 	spec := model.ExecSpec{
-		Guard:          run.Guard,
+		ProjectID: run.ProjectID, Revision: run.Commit, InlineInventory: inline, DynamicInventory: dynamic, RefreshGalaxy: run.RefreshGalaxy, Guard: run.Guard,
 		RunID:          run.ID,
 		App:            run.App,
 		AppBin:         customBin,
