@@ -23,7 +23,7 @@ const runSelect = `
 	       r.limit_pattern, r.tags, r.skip_tags, r.extra_vars, r.check_mode, r.diff_mode,
 	       r.verbosity, r.cli_args, r.workspace, r.auto_approve,
 	       r.args, r.stats, r.artifact_paths, r.workflow_run_id, r.workflow_step,
-	       r.created_at, r.started_at, r.finished_at, p.name
+	       r.created_at, r.started_at, r.finished_at, p.name,r.inventory_name
 	FROM runs r JOIN projects p ON p.id = r.project_id`
 
 // CreateRun inserts a pending run.
@@ -41,14 +41,14 @@ func (s *Store) CreateRun(ctx context.Context, r *model.Run) error {
 		INSERT INTO runs (id, project_id, template_id, environment_id, name, triggered_by, app, action, commit_hash,
 		    version, runner_id, playbook, status, limit_pattern, tags, skip_tags, extra_vars, check_mode, diff_mode,
 		    verbosity, cli_args, workspace, auto_approve, args, stats, secret_vars, artifact_paths,
-		    workflow_run_id, workflow_step)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29)
+		    workflow_run_id, workflow_step,inventory_name)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)
 		RETURNING created_at`,
 		r.ID, r.ProjectID, r.TemplateID, r.EnvironmentID, r.Name, r.TriggeredBy, r.App, r.Action, r.Commit,
 		r.Version, r.RunnerID, r.Playbook, r.Status, r.Limit, r.Tags, r.SkipTags, marshalJSON(r.ExtraVars, "{}"),
 		r.Check, r.Diff, r.Verbosity, marshalJSON(r.CliArgs, "[]"), r.Workspace, r.AutoApprove,
 		marshalJSON(r.Args, "[]"), marshalJSON(r.Stats, "{}"), r.SecretVarsBlob, marshalJSON(r.ArtifactPaths, "[]"),
-		r.WorkflowRunID, r.WorkflowStep).
+		r.WorkflowRunID, r.WorkflowStep, r.InventoryName).
 		Scan(&r.CreatedAt)
 }
 
@@ -309,7 +309,8 @@ func (s *Store) GetRunEnvelope(ctx context.Context, id string) ([]byte, error) {
 // drainer never double-dispatches even across replicas.
 func (s *Store) ClaimQueuedRun(ctx context.Context, id, runnerID string) (bool, error) {
 	ct, err := s.pool.Exec(ctx,
-		`UPDATE runs SET status=$2, runner_id=$3 WHERE id=$1 AND status=$4`,
+		`UPDATE runs SET status=$2, runner_id=$3 WHERE id=$1 AND status=$4
+        AND (SELECT value FROM app_settings WHERE key='maintenance' FOR SHARE)='false' `,
 		id, model.StatusPending, runnerID, model.StatusQueued)
 	if err != nil {
 		return false, err
@@ -507,7 +508,7 @@ func scanRun(row rowScanner) (*model.Run, error) {
 		&r.ExitCode, &r.Limit, &r.Tags, &r.SkipTags, &ev, &r.Check, &r.Diff, &r.Verbosity,
 		&cliArgs, &r.Workspace, &r.AutoApprove,
 		&args, &stats, &artifactPaths, &r.WorkflowRunID, &r.WorkflowStep,
-		&r.CreatedAt, &r.StartedAt, &r.FinishedAt, &r.ProjectName)
+		&r.CreatedAt, &r.StartedAt, &r.FinishedAt, &r.ProjectName, &r.InventoryName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -535,4 +536,12 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(b[i:])
+}
+
+func (s *Store) FinishedRunIDs(ctx context.Context, ids []string) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id FROM runs WHERE id=ANY($1) AND status IN ('success','failed','canceled')`, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }

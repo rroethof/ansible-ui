@@ -24,3 +24,8 @@ body:
     attributes:
       label: Alternatives and constraints
       description: Mention workarounds, permissions and compatibility with existing projects.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context or screenshots
+      description: Remove secrets, internal URLs, hostnames and personal data before uploading.

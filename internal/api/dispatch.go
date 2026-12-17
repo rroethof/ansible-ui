@@ -130,6 +130,9 @@ func (s *Server) onRunFinished(runnerID string) { s.nudgeDrainer() }
 // free capacity (load read from the runs table), oldest first. Only the leader
 // runs this, so the in-cycle load map + atomic claim avoid any double-dispatch.
 func (s *Server) drainQueue(ctx context.Context) {
+	if v, ok, err := s.store.GetSetting(ctx, "maintenance"); err != nil || !ok || v != "false" {
+		return
+	}
 	queued, err := s.store.ListQueuedRuns(ctx)
 	if err != nil || len(queued) == 0 {
 		return

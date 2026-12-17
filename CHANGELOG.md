@@ -4,6 +4,21 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Pause runner dispatch across replicas, inspect queue and storage usage and preview retention before saving.
+- Record inventory names with run results and link hosts to relevant task output in saved logs.
+- Document recovery and provide an isolated Compose restore rehearsal with an encrypted localhost play.
+- Preserve temporary inventories for queued and active runs when launching more work.
+- Publish a security contact at `/.well-known/security.txt` and clarify private reporting.
+- Expand issue forms and the pull request checklist with environment and test details.
+
+### Upgrade notes
+
+- Back up PostgreSQL, data and application secrets before migration. Upgrade all API replicas before using maintenance mode. New jobs can queue during a pause.
+- The API adds a run inventory column and a persistent dispatch setting. Older runs can only show recorded arguments.
+- Review the product security contact and publish your own site policy at the reverse proxy where needed.
+
 ## 0.8.0 - 2026-12-17
 
 ### Added

@@ -106,6 +106,8 @@ var apiCatalog = []EndpointDoc{
 	{Method: "GET", Path: "/api/audit/export", Group: "Meta", Auth: true, Admin: true, Summary: "Download CSV with the same filters as /api/activity, without a row limit"},
 	{Method: "GET", Path: "/api/runs/export", Group: "Meta", Auth: true, Admin: true, Summary: "Download run history as CSV (optional ?projectId)"},
 	{Method: "GET", Path: "/api/compliance/report", Group: "Meta", Auth: true, Admin: true, Summary: "Consolidated compliance report (JSON) over ?from..?to (RFC3339; default last 30d): access-control matrix (users/roles/MFA), activity-by-action, runs-by-status, the full secret-access trail, and notification-delivery counts.", Response: `{"generatedAt":"…","from":"…","to":"…","accessControl":[{"username":"admin","role":"admin","twoFactor":false}],"summary":{"users":1,"admins":1,"runs":3},"secretAccess":[]}`},
+	{Method: "GET", Path: "/api/settings/maintenance", Group: "Meta", Auth: true, Admin: true, Summary: "Preview queue, storage and retention with ?runsDays=90&auditDays=365"},
+	{Method: "PUT", Path: "/api/settings/maintenance", Group: "Meta", Auth: true, Admin: true, Summary: "Pause or resume queue dispatch", Request: `{"paused":true}`},
 	{Method: "GET", Path: "/api/settings/retention", Group: "Meta", Auth: true, Admin: true, Summary: "Retention policy in days (0 = keep forever)", Response: `{"runsDays":90,"auditDays":365}`},
 	{Method: "PUT", Path: "/api/settings/retention", Group: "Meta", Auth: true, Admin: true, Summary: "Set retention; a sweep runs hourly + on save", Request: `{"runsDays":90,"auditDays":365}`},
 	{Method: "GET", Path: "/api/settings/flags", Group: "Meta", Auth: true, Admin: true, Summary: "Feature flags", Response: `{"nonadminCreateProject":false}`},

@@ -54,6 +54,8 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 | `PUT` | `/api/settings/galaxy` | **admin** | Set private galaxy server URL + token + extra ansible-galaxy CLI args |
 | `GET` | `/api/settings/notify-proxy` | **admin** | Outbound proxy for notification egress (alert-proxy) |
 | `PUT` | `/api/settings/notify-proxy` | **admin** | Route chat/webhook notifications through an http/https/socks5 proxy (empty = direct) |
+| `GET` | `/api/settings/maintenance?runsDays=90&auditDays=365` | **admin** | Preview retention, dispatch state, queue and storage bytes |
+| `PUT` | `/api/settings/maintenance` | **admin** | Pause or resume dispatch with `{"paused":true}` or `{"paused":false}` |
 | `GET` | `/api/settings/retention` | **admin** | Retention policy in days (0 = keep forever) |
 | `PUT` | `/api/settings/retention` | **admin** | Set retention; a sweep runs hourly + on save |
 | `GET` | `/api/settings/smtp` | **admin** | Global SMTP config (email-OTP login codes + default for email notifications) |

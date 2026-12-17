@@ -1124,6 +1124,22 @@ function RetentionCard() {
   const ret = useQuery({ queryKey: ["retention"], queryFn: api.getRetention });
   const [runsDays, setRunsDays] = useState("0");
   const [auditDays, setAuditDays] = useState("0");
+  const confirm = useConfirm();
+  const valid = [runsDays, auditDays].every(v => /^\d+$/.test(v) && Number(v) <= 36500);
+  const preview = useQuery({
+    queryKey: ["maintenance", Number(runsDays), Number(auditDays)],
+    queryFn: () => api.maintenance(Number(runsDays), Number(auditDays)),
+    enabled: valid && !!ret.data && !isDemo(),
+    refetchInterval: 15000,
+    retry: false,
+  });
+  const state = preview.data;
+  const toggle = useMutation({
+    mutationFn: api.pauseDispatch,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["maintenance"] }),
+    onError: (e) => toast.error((e as Error).message),
+  });
+  const size = (n: number) => (n / 1048576).toLocaleString(undefined, {maximumFractionDigits: 1}) + " MiB";
   useEffect(() => {
     if (ret.data) {
       setRunsDays(String(ret.data.runsDays));
@@ -1132,7 +1148,7 @@ function RetentionCard() {
   }, [ret.data]);
   const save = useMutation({
     mutationFn: () => api.setRetention({ runsDays: parseInt(runsDays) || 0, auditDays: parseInt(auditDays) || 0 }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["retention"] }); toast.success(t("set.retentionSaved")); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["retention"] }); qc.invalidateQueries({ queryKey: ["maintenance"] }); toast.success(t("set.retentionSaved")); },
     onError: (e) => toast.error((e as Error).message),
   });
   return (
@@ -1150,9 +1166,23 @@ function RetentionCard() {
             <input className="input" type="number" min={0} value={auditDays} onChange={(e) => setAuditDays(e.target.value)} placeholder="0" />
           </Field>
         </div>
-        <button className="btn-primary" onClick={() => save.mutate()} disabled={save.isPending}>
-          {save.isPending ? <Spinner /> : null} {t("common.save")}
-        </button>
+        {!valid && <p className="text-danger">Enter whole days from 0 to 36500.</p>}
+        {preview.isError && <p className="text-danger">Preview unavailable. Check the connection before saving.</p>}
+        {valid && state && <p className="text-sm text-ink">Estimated removal on save · {state.runs} completed runs and their artifacts · {state.events} audit, notification and secret access records</p>}
+        <button className="btn-primary" disabled={!valid || !state || preview.isError || preview.isFetching || save.isPending || !ret.data}
+          onClick={async () => {
+            if (await confirm({title: "Apply retention now?", body: "Cleanup starts immediately. Counts may change before the sweep.", confirmLabel:"Apply retention"})) save.mutate();
+          }}>{t("common.save")}</button>
+        {state && <section className="space-y-2 border-t border-border pt-4 text-sm">
+          <h2 className="font-semibold">Maintenance · {state.paused ? "Dispatch paused" : "Dispatch enabled"}</h2>
+          <p>{state.active} active · {state.queued} queued · {state.awaiting} awaiting approval</p>
+          <p className="text-xs text-ink-dim">Database {size(state.database)} · Data volume free {state.free === null ? "unknown" : size(state.free)}</p>
+          <p className="text-xs text-ink-dim">Active runs finish. New launches and schedules can queue. Wait for zero active runs before stopping services.</p>
+          <button className="btn-outline" disabled={toggle.isPending || preview.isError} onClick={async () => {
+            const label = state.paused ? "Resume dispatch" : "Pause dispatch";
+            if (await confirm({title: label + "?", body: state.paused ? "Queued runs may start immediately." : "All runners will stop accepting new work until you resume dispatch.", confirmLabel:label})) toggle.mutate(!state.paused);
+          }}>{state.paused ? "Resume dispatch" : "Pause dispatch"}</button>
+        </section>}
         <div className="border-t border-border pt-4">
           <div className="label mb-1">{t("set.export")}</div>
           <p className="mb-2 text-xs text-ink-faint">{t("set.exportHint")}</p>
