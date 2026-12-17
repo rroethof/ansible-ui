@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.9.0** adds maintenance mode, recovery drills and host diagnostics.
-See the [release notes](CHANGELOG.md#090---2026-12-17) and
+Version **1.0.0** includes the admin maintenance switch and verified installation and rollback procedures.
+See the [release notes](CHANGELOG.md#100---2026-12-17) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers

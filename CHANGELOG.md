@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.0.0 - 2026-12-17
+
 ### Added
 
 - Switch maintenance mode from the admin header beside New run. On mobile, use the wrench switch. Changes require confirmation.
