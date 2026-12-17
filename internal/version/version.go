@@ -1,4 +1,4 @@
 // Package version identifies the latest release included in this build.
 package version
 
-const Release = "v0.7.0"
+const Release = "v0.8.0"

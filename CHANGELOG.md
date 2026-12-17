@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-17
+
 ### Added
 
 - Create non-interactive service accounts with a named owner, purpose and project.
