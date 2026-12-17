@@ -74,7 +74,7 @@ func sensitive(method, path string) bool {
 	if method == "GET" || method == "HEAD" || method == "OPTIONS" {
 		return false
 	}
-	return path == "/api/users" || strings.HasPrefix(path, "/api/users/") || strings.HasPrefix(path, "/api/settings/") ||
+	return path == "/api/services" || strings.HasPrefix(path, "/api/services/") || path == "/api/users" || strings.HasPrefix(path, "/api/users/") || strings.HasPrefix(path, "/api/settings/") ||
 		path == "/api/tokens" || strings.HasPrefix(path, "/api/tokens/") || path == "/api/roles" || strings.HasPrefix(path, "/api/roles/") ||
 		(strings.HasPrefix(path, "/api/projects/") && strings.Contains(path, "/members")) ||
 		path == "/api/auth/2fa/recovery" || path == "/api/auth/2fa/email/disable" || path == "/api/auth/2fa/email/enable"

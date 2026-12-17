@@ -44,7 +44,7 @@ func auditAction(p string) string {
 		return "auth.factor"
 	case strings.HasPrefix(p, "/api/settings/"):
 		return "settings.change"
-	case strings.HasPrefix(p, "/api/tokens"):
+	case strings.HasPrefix(p, "/api/tokens"), strings.HasPrefix(p, "/api/services"):
 		return "token.change"
 	case strings.HasPrefix(p, "/api/users"):
 		return "user.change"

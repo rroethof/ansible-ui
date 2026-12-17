@@ -268,6 +268,19 @@ func (s *Server) handleRunTemplate(w http.ResponseWriter, r *http.Request) {
 	if !s.requireProjectCap(w, r, t.ProjectID, model.CapRun) {
 		return
 	}
+	if scopedToken(r.Context()) {
+		if r.ContentLength != 0 {
+			writeErr(w, 400, "Scoped launches require an empty body")
+			return
+		}
+		run, e := s.runTemplateBy(r.Context(), t, "", s.actor(r.Context()), nil)
+		if e != nil {
+			writeErr(w, 400, "Template launch failed")
+			return
+		}
+		writeJSON(w, 202, map[string]string{"id": run.ID, "status": run.Status})
+		return
+	}
 	var ov struct {
 		InventoryID       *string        `json:"inventoryId"`
 		VaultCredentialID *string        `json:"vaultCredentialId"`

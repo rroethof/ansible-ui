@@ -283,6 +283,23 @@ CREATE TABLE IF NOT EXISTS api_tokens (
   created_at   timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS api_tokens_user_idx ON api_tokens(user_id);
+CREATE TABLE IF NOT EXISTS service_accounts (
+ id text PRIMARY KEY, name text NOT NULL UNIQUE, purpose text NOT NULL,
+ owner_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ project_id text NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+ allow_run boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(id,owner_id,project_id)
+);
+ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS project_id text REFERENCES projects(id) ON DELETE CASCADE;
+ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS allow_run boolean NOT NULL DEFAULT false;
+ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS service_id text;
+ALTER TABLE api_tokens ADD COLUMN IF NOT EXISTS rotated_at timestamptz;
+CREATE INDEX IF NOT EXISTS api_tokens_service_idx ON api_tokens(service_id);
+DO $$ BEGIN
+ IF NOT EXISTS(SELECT FROM pg_constraint WHERE conrelid='api_tokens'::regclass AND conname='token_service_fk') THEN
+ ALTER TABLE api_tokens ADD CONSTRAINT token_service_fk FOREIGN KEY(service_id,user_id,project_id) REFERENCES service_accounts(id,owner_id,project_id) ON DELETE CASCADE;
+ END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS environments (
   id          text PRIMARY KEY,

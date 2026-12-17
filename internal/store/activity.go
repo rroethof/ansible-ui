@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"regexp"
 	"time"
 
 	"github.com/rroethof/ansible-ui/internal/model"
@@ -34,7 +35,7 @@ func (s *Store) FilterActivity(ctx context.Context, f ActivityFilter, limit int,
  FROM activity WHERE ($1='' OR actor=$1) AND ($2='' OR project_id=$2)
  AND ($3='' OR action=$3) AND ($4='' OR result=$4)
  AND ($5::timestamptz IS NULL OR created_at>=$5) AND ($6::timestamptz IS NULL OR created_at<$6)
- AND ($7='' OR strpos(lower(actor||' '||CASE WHEN action IN ('syslog.updated','smtp.updated','token.created','token.revoked') THEN actor ELSE target END||' '||action||' '||correlation_id),lower($7))>0)
+ AND ($7='' OR strpos(lower(actor||' '||CASE WHEN action IN ('syslog.updated','smtp.updated') OR (action IN ('token.created','token.revoked') AND target !~ '^tok_[0-9a-f]{16}$') THEN actor ELSE target END||' '||action||' '||correlation_id),lower($7))>0)
  AND ($8='' OR split_part(action,'.',1)=$8)
  ORDER BY created_at DESC LIMIT NULLIF($9,0)`, f.Actor, f.Project, f.Action, f.Result, f.From, f.Until, f.Search, f.Category, limit)
 	if err != nil {
@@ -57,6 +58,8 @@ func (s *Store) StreamActivity(ctx context.Context, fn func(*model.Activity) err
 	return s.FilterActivity(ctx, ActivityFilter{}, 0, fn)
 }
 
+var tokenIDPattern = regexp.MustCompile("^tok_[0-9a-f]{16}$")
+
 // Only explicitly safe summaries survive storage and reads of older rows.
 func sanitizeEvent(a *model.Activity) {
 	switch a.Action {
@@ -64,7 +67,7 @@ func sanitizeEvent(a *model.Activity) {
 	default:
 		a.Detail = ""
 	}
-	if a.Action == "syslog.updated" || a.Action == "smtp.updated" || a.Action == "token.created" || a.Action == "token.revoked" {
+	if a.Action == "syslog.updated" || a.Action == "smtp.updated" || (a.Action == "token.created" || a.Action == "token.revoked") && !tokenIDPattern.MatchString(a.Target) {
 		a.Target = a.Actor
 	}
 	if a.Correlation == "" {

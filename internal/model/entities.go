@@ -395,7 +395,21 @@ type ProjectMember struct {
 
 // APIToken is a bearer token for programmatic API access (CI, automation).
 // The secret is shown once at creation and only its hash is stored.
+type ServiceAccount struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Purpose   string `json:"purpose"`
+	OwnerID   string `json:"ownerId"`
+	Owner     string `json:"owner"`
+	ProjectID string `json:"projectId"`
+	AllowRun  bool   `json:"allowRun"`
+}
+
 type APIToken struct {
+	ProjectID  string     `json:"projectId"`
+	ServiceID  string     `json:"serviceId,omitempty"`
+	AllowRun   bool       `json:"allowRun"`
+	RotatedAt  *time.Time `json:"rotatedAt,omitempty"`
 	ID         string     `json:"id"`
 	UserID     string     `json:"userId"`
 	Name       string     `json:"name"`

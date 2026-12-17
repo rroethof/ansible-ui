@@ -13,7 +13,7 @@ import (
 func (s *Server) scopeAccess(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u := currentUser(r)
-		if u != nil && u.Role != model.RoleAdmin && !strings.HasPrefix(r.URL.Path, "/api/auth/") {
+		if !scopedToken(r.Context()) && u != nil && u.Role != model.RoleAdmin && !strings.HasPrefix(r.URL.Path, "/api/auth/") {
 			a, err := s.store.Grants(r.Context(), u.ID)
 			if err != nil {
 				writeErr(w, 503, "project access unavailable")

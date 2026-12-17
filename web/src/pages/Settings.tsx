@@ -1,12 +1,13 @@
 import { Link, NavLink, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MonitorOff, Bell, CircleCheck, CircleX, Copy, Database, Download, ExternalLink, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
+import { MonitorOff, Bell, CircleCheck, CircleX, Database, Download, ExternalLink, Info, KeyRound, Package, Plus, Send, Shield, ShieldOff, Timer, Trash2, User as UserIcon } from "lucide-react";
 import { Page, PageHeader } from "../components/PageHeader";
 import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner, Toggle } from "../components/ui";
 import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { StatusBadge } from "../components/StatusBadge";
+import { ApiTokens, Services } from "./Services";
 import { Monitoring } from "./Monitoring";
 import { Security, Recovery } from "./Security";
 import { AccountDetails, accountSource } from "./AccountDetails";
@@ -53,6 +54,7 @@ export function Settings() {
 
 const sections = {
   users: "Users",
+  services: "Service accounts",
   security: "Security",
   access: "Authentication & roles",
   notifications: "Notifications",
@@ -74,6 +76,7 @@ export function Administration() {
         ))}
       </nav>
       {section === "users" && <UserDirectory />}
+      {section === "services" && <Services />}
       {section === "security" && <Security />}
       {section === "access" && <><FactorPolicy /><AuthMappingCard /><CustomRolesCard /></>}
       {section === "notifications" && <><NotificationsCard /><SMTPCard /><NotifyProxyCard /><NotificationLogCard /></>}
@@ -1255,126 +1258,6 @@ function CreateUser({ onClose }: { onClose: () => void }) {
         </Field>
         {error && <ErrorText>{error}</ErrorText>}
       </div>
-    </Modal>
-  );
-}
-
-function ApiTokens() {
-  const { t, lang } = usePrefs();
-  const tokens = useQuery({ queryKey: ["tokens"], queryFn: api.listTokens });
-  const [creating, setCreating] = useState(false);
-  return (
-    <div className="card mb-4">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <div>
-          <h2 className="text-sm font-semibold text-ink">{t("set.apiTokens")}</h2>
-          <p className="text-xs text-ink-faint">{t("set.apiTokensHint")}</p>
-        </div>
-        <button className="btn-outline" onClick={() => setCreating(true)}>
-          <Plus size={15} /> {t("set.newToken")}
-        </button>
-      </div>
-      {tokens.isLoading ? (
-        <div className="flex justify-center py-8 text-ink-faint"><Spinner /></div>
-      ) : tokens.data?.length ? (
-        <div className="divide-y divide-border">
-          {tokens.data.map((tok) => (
-            <div key={tok.id} className="flex items-center gap-3 px-4 py-3">
-              <KeyRound size={17} className="text-accent" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm text-ink">{tok.name || t("set.tokenFallback")}</div>
-                <div className="truncate font-mono text-xs text-ink-faint">
-                  {tok.prefix}… · {tok.lastUsedAt ? `${t("set.lastUsed")} ${fmtRelative(tok.lastUsedAt, lang)}` : t("set.neverUsed")}
-                  {tok.expiresAt ? ` · ${t("set.expires")} ${fmtRelative(tok.expiresAt, lang)}` : ""}
-                </div>
-              </div>
-              <DeleteToken id={tok.id} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="px-4 py-6">
-          <EmptyState icon={<KeyRound size={22} />} title={t("set.noTokens")} description={t("set.noTokensHint")} />
-        </div>
-      )}
-      {creating && <CreateTokenDialog onClose={() => setCreating(false)} />}
-    </div>
-  );
-}
-
-function DeleteToken({ id }: { id: string }) {
-  const { t } = usePrefs();
-  const confirm = useConfirm();
-  const qc = useQueryClient();
-  const del = useMutation({
-    mutationFn: () => api.deleteToken(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["tokens"] }),
-  });
-  return (
-    <button className="btn-ghost p-1.5" title={t("common.revoke")} onClick={() => confirm({ title: t("set.revokeToken"), confirmLabel: t("common.revoke") }).then((ok) => ok && del.mutate())}>
-      <Trash2 size={15} />
-    </button>
-  );
-}
-
-function CreateTokenDialog({ onClose }: { onClose: () => void }) {
-  const { t } = usePrefs();
-  const qc = useQueryClient();
-  const [name, setName] = useState("");
-  const [expiresDays, setExpiresDays] = useState(0);
-  const [created, setCreated] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const create = useMutation({
-    mutationFn: () => api.createToken({ name, expiresDays: expiresDays || undefined }),
-    onSuccess: (t) => {
-      setCreated(t.token ?? "");
-      qc.invalidateQueries({ queryKey: ["tokens"] });
-    },
-    onError: (e) => setError((e as Error).message),
-  });
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      title={t("set.newTokenTitle")}
-      footer={
-        created ? (
-          <button className="btn-primary" onClick={onClose}>{t("common.done")}</button>
-        ) : (
-          <>
-            <button className="btn-outline" onClick={onClose}>{t("common.cancel")}</button>
-            <button className="btn-primary" onClick={() => { setError(""); create.mutate(); }} disabled={!name || create.isPending}>
-              {create.isPending ? <Spinner /> : null} {t("common.create")}
-            </button>
-          </>
-        )
-      }
-    >
-      {created ? (
-        <div className="space-y-3">
-          <p className="text-sm text-ink-dim">{t("set.tokenCopyHint")}</p>
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-surface p-2.5">
-            <code className="flex-1 truncate font-mono text-xs text-accent">{created}</code>
-            <button className="btn-ghost p-1.5" title={t("common.copy")} onClick={() => navigator.clipboard?.writeText(created)}>
-              <Copy size={15} />
-            </button>
-          </div>
-          <p className="text-xs text-ink-faint">
-            {t("set.tokenUseHint")} <code className="font-mono">Authorization: Bearer &lt;token&gt;</code>
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <Field label={t("common.name")}>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="ci-pipeline" autoFocus />
-          </Field>
-          <Field label={t("set.expiresInDays")} hint={t("set.expiresHint")}>
-            <input className="input" type="number" value={expiresDays} onChange={(e) => setExpiresDays(Number(e.target.value))} />
-          </Field>
-          {error && <ErrorText>{error}</ErrorText>}
-        </div>
-      )}
     </Modal>
   );
 }

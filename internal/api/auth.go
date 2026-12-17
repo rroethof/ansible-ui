@@ -68,7 +68,7 @@ func (s *Server) authGuard(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
+		if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" && r.Header.Get("Authorization") == "" {
 			if u, serr := s.store.SessionUser(r.Context(), c.Value); serr == nil {
 				setAuditActor(r, u.Username)
 				if u.MustChange && p != "/api/auth/password" && p != "/api/auth/logout" {
@@ -83,15 +83,19 @@ func (s *Server) authGuard(next http.Handler) http.Handler {
 				return
 			}
 		}
-		if sensitive(r.Method, p) || p == "/api/auth/password" || strings.HasPrefix(p, "/api/users/") || strings.Contains(r.URL.Path, "/2fa/") || strings.HasSuffix(r.URL.Path, "/2fa") {
+		if strings.HasPrefix(p, "/api/services") || sensitive(r.Method, p) || p == "/api/auth/password" || strings.HasPrefix(p, "/api/users/") || strings.Contains(r.URL.Path, "/2fa/") || strings.HasSuffix(r.URL.Path, "/2fa") {
 			writeErr(w, 401, "browser session required")
 			return
 		}
 		// Bearer API token (CI / automation).
 		if tok := bearerToken(r); tok != "" {
-			if u, tid, terr := s.store.TokenUser(r.Context(), hashToken(tok)); terr == nil {
+			if u, t, terr := s.store.TokenUser(r.Context(), hashToken(tok)); terr == nil {
+				go s.store.TouchToken(context.Background(), t.ID)
+				if t.ProjectID != "" {
+					s.serveScoped(next, w, r, u, t)
+					return
+				}
 				setAuditActor(r, u.Username)
-				go s.store.TouchToken(context.Background(), tid)
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey, u)))
 				return
 			}

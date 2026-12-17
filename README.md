@@ -87,6 +87,49 @@ Use the pencil on **Schedules** to change the name, template or workflow within
 the same project, timing and active state. One-time dates use your local time.
 The standalone Hosts page was removed. Inventory selection and run limits remain.
 
+## Service accounts and API tokens
+
+Use **Administration → Service accounts** to create a non-interactive identity.
+Choose a name, purpose, active owner, project and permission level. Administrators
+issue and manage its tokens there. Service accounts have no password, browser
+session, LDAP login or MFA enrollment. For personal access use **Settings → Personal API tokens**.
+
+- **Read only** allows GET requests for projects, templates and runs (lists and
+  individual records), stats and insights. It also permits the corresponding MCP
+  read tools. Treat run metadata and template variables as confidential.
+- **Read + launch templates** additionally permits an empty POST to
+  `/api/templates/{id}/run` and the MCP `run_template` tool. Stored settings
+  and approval requirements apply. Overrides, ad hoc runs, log streams, secrets,
+  edits and administration are outside both scopes.
+- Each token covers one project. The server checks its owner's current permissions
+  on every request. Losing run access leaves only reads if view is still granted.
+  Losing view blocks the token. Restoring those permissions can restore access.
+  Suspending an owner revokes their tokens. Deleting a service, owner or project
+  deletes its associated tokens.
+- Choose an expiry of 1–365 days. Save the secret when it appears. Only a hash
+  and display prefix are stored. Rotation immediately invalidates the old secret
+  and keeps the scope. For an overlap, issue another token, switch clients and
+  revoke the old one. Expired tokens must be replaced. Check last use in the
+  token list and search Audit by token ID or the displayed service actor.
+- Existing personal tokens are marked **Legacy** and keep their original expiry
+  and account-wide permissions. Replace them explicitly when ready. They cannot
+  be rotated into another unrestricted token.
+
+### Read-only monitoring example
+
+Issue a read-only service token. Supply it to the monitoring process as
+`AUI_TOKEN` through a secret manager. Set `AUI_URL` to the HTTPS base URL.
+The following example reports project statistics and failed runs without a browser session.
+
+```bash
+export AUI_URL=https://ansible.example.org
+printf 'Authorization: Bearer %s\n' "$AUI_TOKEN" | curl -fsS -H @- "$AUI_URL/api/stats"
+printf 'Authorization: Bearer %s\n' "$AUI_TOKEN" | curl -fsS -H @- "$AUI_URL/api/runs?status=failed&limit=10"
+```
+
+Prometheus and Zabbix continue to use their separate `METRICS_TOKEN`.
+Do not put secrets in query strings or commit them to Git.
+
 ## Project access and LDAP
 
 Open **Projects → Members** to see your effective permissions. New projects

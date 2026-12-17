@@ -173,7 +173,17 @@ export interface ApiDocs {
   models?: ApiModelDoc[];
 }
 
+export type ServiceInput = { name:string; ownerId:string; purpose:string; projectId:string; allowRun:boolean };
+export type ServiceAccount = ServiceInput & {id:string; owner:string};
+export type TokenInput = {name:string; projectId:string; expiresDays:number; allowRun:boolean};
+function tokensPath(service?:string) {
+  return service ? "/api/services/"+service+"/tokens" : "/api/tokens";
+}
 export interface APIToken {
+  projectId?: string;
+  serviceId?: string;
+  allowRun?: boolean;
+  rotatedAt?: string;
   id: string;
   userId: string;
   name: string;
@@ -860,9 +870,13 @@ export const api = {
   createUser: (b: { username: string; email?: string; password: string; role?: string }) =>
     http<User>("POST", "/api/users", b),
   deleteUser: (id: string) => http<void>("DELETE", `/api/users/${id}`),
-  listTokens: () => http<APIToken[]>("GET", "/api/tokens"),
-  createToken: (b: { name: string; expiresDays?: number }) => http<APIToken>("POST", "/api/tokens", b),
-  deleteToken: (id: string) => http<void>("DELETE", `/api/tokens/${id}`),
+  services: () => http<ServiceAccount[]>("GET","/api/services"),
+  createService: (input: ServiceInput) => http<ServiceAccount>("POST","/api/services",input),
+  deleteService: (id:string) => http<void>("DELETE","/api/services/"+id),
+  listTokens: (service?:string) => http<APIToken[]>("GET", tokensPath(service)),
+  createToken: (body:TokenInput,service?:string) => http<APIToken>("POST", tokensPath(service), body),
+  deleteToken: (id:string,service?:string) => http<void>("DELETE",tokensPath(service)+"/"+id),
+  rotateToken: (id:string,expiresDays:number,service?:string) => http<APIToken>("POST",tokensPath(service)+"/"+id+"/rotate",{expiresDays}),
 
   // key store
   listCredentials: () => http<Credential[]>("GET", "/api/credentials"),
