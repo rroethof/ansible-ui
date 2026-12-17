@@ -23,7 +23,7 @@ func (s *Server) accountDetails(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
-	tokens, err := s.store.ListTokens(ctx, id)
+	tokens, err := s.store.ListTokens(ctx, id, "")
 	if err != nil {
 		s.handleStoreErr(w, err)
 		return

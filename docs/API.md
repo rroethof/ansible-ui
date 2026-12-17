@@ -1,9 +1,9 @@
 # API reference
 
-Complete REST + WebSocket reference for **ansible-ui**, generated from the live API catalogue (`GET /api/meta/endpoints`) - the same data powering the interactive **API Explorer** at `/api` in the running app. **179 endpoints** across 19 groups.
+REST and WebSocket reference. See the live API Explorer at /api for the current endpoint catalogue.
 
 - **Base URL:** `/api`
-- **Auth:** 🔒 endpoints accept a session cookie or `Authorization: Bearer <api-token>`.
+- Browser sessions are required for administration. [Scoped bearer tokens](../README.md#service-accounts-and-api-tokens) support a limited set of project endpoints and MCP.
 - **Access column:** `public` = no auth | `auth` = any signed-in user | **`admin`** = admin/capability-gated.
 
 > The in-app **API Explorer** (`/api`) lets you try every endpoint live and browse entity schemas (the **Models** tab).
@@ -325,6 +325,14 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 
 | Method | Path | Access | Summary |
 |--------|------|--------|---------|
+| GET | /api/services | admin | List service accounts |
+| POST | /api/services | admin | Create a service account with ownerId, purpose, name, projectId and allowRun |
+| DELETE | /api/services/{service} | admin | Delete the service account and revoke its tokens |
+| GET | /api/services/{service}/tokens | admin | List service token metadata |
+| POST | /api/services/{service}/tokens | admin | Issue a project token for a service account |
+| POST | /api/services/{service}/tokens/{id}/rotate | admin | Replace a service token and invalidate its old secret |
+| DELETE | /api/services/{service}/tokens/{id} | admin | Revoke a service token |
+| POST | /api/tokens/{id}/rotate | session | Rotate a personal scoped token with expiresDays |
 | `GET` | `/api/tokens` | auth | List your API tokens |
 | `POST` | `/api/tokens` | auth | Create a bearer token (shown once) |
 | `DELETE` | `/api/tokens/{id}` | auth | Revoke a token |

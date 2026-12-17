@@ -4,6 +4,18 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-17
+
+### Added
+
+- Create non-interactive service accounts with a named owner, purpose and project.
+- Issue personal and service tokens for read-only access or launching saved templates. REST and MCP enforce current project permissions.
+- Rotate, expire and revoke scoped tokens. Inspect last use and audit actions by token ID.
+
+### Upgrade notes
+
+- Existing personal tokens keep their original permissions and expiry and appear as Legacy. New tokens require a project and 1–365 day lifetime.
+
 ## 0.7.0 - 2026-12-16
 
 ### Added

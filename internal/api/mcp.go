@@ -89,7 +89,21 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	case "ping":
 		resp.Result = map[string]any{}
 	case "tools/list":
-		resp.Result = map[string]any{"tools": mcpTools()}
+		tools := mcpTools()
+		if scopedToken(r.Context()) {
+			canRun := false
+			for _, g := range store.AccessFor(r.Context()) {
+				canRun = canIssue(g, true)
+			}
+			filtered := tools[:0]
+			for _, tool := range tools {
+				if tool.Name != "run_template" || canRun {
+					filtered = append(filtered, tool)
+				}
+			}
+			tools = filtered
+		}
+		resp.Result = map[string]any{"tools": tools}
 	case "tools/call":
 		resp.Result = s.mcpCallTool(w, r, req.Params)
 	default:
@@ -156,6 +170,9 @@ func (s *Server) mcpCallTool(w http.ResponseWriter, r *http.Request, raw json.Ra
 			return mcpResult("template not found", true)
 		}
 		if u := currentUser(r); !s.projectCaps(r, t.ProjectID, u)[model.CapRun] {
+			if tid, ok := ctx.Value(tokenKey{}).(string); ok {
+				s.saveEvent(ctx, u.Username, "token.denied", tid, "", "failure")
+			}
 			return mcpResult("insufficient permission (need run) for this project", true)
 		}
 		by := "mcp"
