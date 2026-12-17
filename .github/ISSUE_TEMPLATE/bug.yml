@@ -7,6 +7,13 @@ body:
       value: |
         This report will be public. Remove secrets, tokens, hostnames and private inventory data.
         Report vulnerabilities [privately](https://github.com/rroethof/ansible-ui/blob/master/SECURITY.md).
+  - type: textarea
+    id: summary
+    attributes:
+      label: What went wrong?
+      description: Summarise the bug and how it affects your work.
+    validations:
+      required: true
   - type: input
     id: version
     attributes:
@@ -42,6 +49,16 @@ body:
     id: actual
     attributes:
       label: What happened instead?
-      description: Include relevant browser, Ansible or runner details and redacted errors.
+      description: Include redacted errors and relevant Ansible or runner details.
     validations:
       required: true
+  - type: input
+    id: client
+    attributes:
+      label: Device, operating system and browser
+      description: For interface problems, include versions and whether you used a phone or desktop.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context or screenshots
+      description: Remove secrets, internal URLs, hostnames and personal data before uploading.

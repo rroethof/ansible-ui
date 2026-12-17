@@ -204,6 +204,7 @@ type RunStats struct {
 
 // Run is one execution of a playbook.
 type Run struct {
+	InventoryName string         `json:"inventoryName,omitempty"`
 	ID            string         `json:"id"`
 	ProjectID     string         `json:"projectId"`
 	TemplateID    *string        `json:"templateId,omitempty"`

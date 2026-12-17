@@ -136,6 +136,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/settings/monitoring/test", s.monitoring)
 	mux.HandleFunc("GET /metrics", s.handleMetrics) // Prometheus (outside /api → no session guard)
 	mux.HandleFunc("POST /api/mcp", s.handleMCP)    // MCP server for AI agents (auth-gated via authGuard)
+	mux.HandleFunc("GET /api/settings/maintenance", s.maintenance)
+	mux.HandleFunc("PUT /api/settings/maintenance", s.maintenance)
 	mux.HandleFunc("GET /api/settings/retention", s.handleGetRetention)
 	mux.HandleFunc("PUT /api/settings/retention", s.handleSetRetention)
 	mux.HandleFunc("GET /api/settings/flags", s.handleGetFlags)

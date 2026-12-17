@@ -1,0 +1,5 @@
+# Ansible UI product vulnerabilities. For site incidents contact the site operator.
+Contact: mailto:security@roethof.net
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: nl, en
+Policy: https://github.com/rroethof/ansible-ui/blob/master/SECURITY.md
