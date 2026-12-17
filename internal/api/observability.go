@@ -41,6 +41,11 @@ func (s *Server) monitorConfig(ctx context.Context) (monitoringConfig, error) {
 }
 
 type runnerSample struct {
+	Draining int     `json:"draining"`
+	Prep     float64 `json:"preparation"`
+	Hits     int64   `json:"hits"`
+	Misses   int64   `json:"misses"`
+	Bypass   int64   `json:"bypass"`
 	ID       string  `json:"id"`
 	Name     string  `json:"name"`
 	Online   int     `json:"online"`
@@ -83,6 +88,16 @@ func (s *Server) snapshot(ctx context.Context) snapshot {
 	v.Queue = int(runs[model.StatusQueued])
 	for _, rn := range runners {
 		r := runnerSample{ID: rn.ID, Name: rn.Name, Capacity: rn.MaxConcurrent, Load: int(load[rn.ID])}
+		h := rn.Health
+		r.Hits = h.Hits
+		r.Misses = h.Misses
+		r.Bypass = h.Bypass
+		if h.Prepared > 0 {
+			r.Prep = float64(h.PrepMS) / 1000 / float64(h.Prepared)
+		}
+		if rn.Draining {
+			r.Draining = 1
+		}
 		if runnerStatus(rn) == "online" {
 			r.Online = 1
 			v.Online++
@@ -217,7 +232,11 @@ func auditGroup(action string) string {
 			return "secrets"
 		}
 		return "runs"
-	case "settings", "syslog", "smtp", "monitor":
+	case "runner":
+		if action == "runner.drained" || action == "runner.resumed" {
+			return "settings"
+		}
+	case "maintenance", "settings", "syslog", "smtp", "monitor":
 		return "settings"
 	}
 	return ""

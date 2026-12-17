@@ -1,6 +1,6 @@
 # Ansible UI roadmap after v1.0.0
 
-These milestones track the next five minor releases. Dates and scope are open.
+These milestones cover the first five minor releases after 1.0. See the changelog for release dates.
 Work starts on `develop`. Stable releases reach `master` through release pull requests.
 See the [changelog](../CHANGELOG.md) for shipped features and [milestones](https://github.com/rroethof/ansible-ui/milestones) for scheduled work.
 
@@ -54,6 +54,8 @@ Verify the histories remain separate and disappear from results when access
 is revoked. Show an explicit gap when retention has removed older data.
 
 ## [v1.5.0 · Runner health and service monitoring](https://github.com/rroethof/ansible-ui/milestone/13)
+
+The Operations landing page brings personal tasks, recent failures, upcoming schedules, queue and runner health together. Overview, Activity and History remain available.
 
 - [#99](https://github.com/rroethof/ansible-ui/issues/99) Show runner capabilities, installed Ansible version, queue age, free space and the reason a run cannot be assigned.
 - [#100](https://github.com/rroethof/ansible-ui/issues/100) Add runner drain mode for rolling maintenance. Keep other eligible runners available and respect inventory affinity.

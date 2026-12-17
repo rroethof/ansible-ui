@@ -526,6 +526,8 @@ CREATE TABLE IF NOT EXISTS runners (
   created_at   timestamptz NOT NULL DEFAULT now(),
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE runners ADD COLUMN IF NOT EXISTS draining boolean NOT NULL DEFAULT false;
+ALTER TABLE runners ADD COLUMN IF NOT EXISTS health jsonb NOT NULL DEFAULT '{}';
 CREATE UNIQUE INDEX IF NOT EXISTS runners_url_idx ON runners(url);
 ALTER TABLE runners ADD COLUMN IF NOT EXISTS max_concurrent int NOT NULL DEFAULT 0;
 

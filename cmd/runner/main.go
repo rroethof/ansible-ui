@@ -124,7 +124,8 @@ func registerLoop(ctx context.Context, log *slog.Logger) {
 	}
 
 	beat := func() {
-		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, apiURL+"/api/runners/"+id+"/heartbeat", nil)
+		body, _ := json.Marshal(runner.Health())
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, apiURL+"/api/runners/"+id+"/heartbeat", bytes.NewReader(body))
 		req.Header.Set("X-Runner-Token", token)
 		resp, err := client.Do(req)
 		if err != nil {

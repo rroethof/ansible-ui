@@ -69,6 +69,7 @@ export function RunDetail() {
           </button>
           <div className="min-w-0">
             <h1 className="truncate font-mono text-sm font-medium text-ink">{run.name || run.playbook}</h1>
+            {run.status==="queued" && <p className="text-xs text-ink-dim">{run.queueReason || "Queued"} · {Math.max(0,Math.floor((Date.now()-Date.parse(run.createdAt))/1000))} s</p>}
             <p className="flex items-center gap-1.5 truncate text-xs text-ink-faint">
               {run.projectName}
               {" · "}

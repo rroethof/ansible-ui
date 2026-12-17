@@ -217,6 +217,7 @@ type TargetGuard struct {
 
 // Run is one execution of a playbook.
 type Run struct {
+	QueueReason   string        `json:"queueReason,omitempty"`
 	RefreshGalaxy bool          `json:"-"`
 	Source        *LaunchSource `json:"source,omitempty"`
 	Guard         *TargetGuard  `json:"-"`
@@ -392,19 +393,32 @@ type RunArtifact struct {
 // Runner is an execution agent registered with the control plane. A run is
 // dispatched to a runner advertising the template's RunnerTag; with no tag the
 // built-in runner handles it. Status is derived from the last heartbeat.
+type RunnerHealth struct {
+	Ansible      string   `json:"ansible"`
+	Free         int64    `json:"freeBytes"`
+	Capabilities []string `json:"capabilities"`
+	Prepared     int64    `json:"prepared"`
+	PrepMS       int64    `json:"prepMs"`
+	Hits         int64    `json:"hits"`
+	Misses       int64    `json:"misses"`
+	Bypass       int64    `json:"bypass"`
+}
 type Runner struct {
-	ID            string     `json:"id"`
-	Name          string     `json:"name"`
-	URL           string     `json:"url"` // ws base, e.g. ws://host:8081
-	Tags          []string   `json:"tags"`
-	Platform      string     `json:"platform,omitempty"`
-	Version       string     `json:"version,omitempty"`
-	MaxConcurrent int        `json:"maxConcurrent"` // cap on simultaneous jobs (0 = unlimited)
-	Builtin       bool       `json:"builtin"`
-	Status        string     `json:"status"` // hydrated: online | offline
-	LastSeenAt    *time.Time `json:"lastSeenAt,omitempty"`
-	CreatedAt     time.Time  `json:"createdAt"`
-	UpdatedAt     time.Time  `json:"updatedAt"`
+	Draining      bool         `json:"draining"`
+	Health        RunnerHealth `json:"health"`
+	Active        int          `json:"active"`
+	ID            string       `json:"id"`
+	Name          string       `json:"name"`
+	URL           string       `json:"url"` // ws base, e.g. ws://host:8081
+	Tags          []string     `json:"tags"`
+	Platform      string       `json:"platform,omitempty"`
+	Version       string       `json:"version,omitempty"`
+	MaxConcurrent int          `json:"maxConcurrent"` // cap on simultaneous jobs (0 = unlimited)
+	Builtin       bool         `json:"builtin"`
+	Status        string       `json:"status"` // hydrated: online | offline
+	LastSeenAt    *time.Time   `json:"lastSeenAt,omitempty"`
+	CreatedAt     time.Time    `json:"createdAt"`
+	UpdatedAt     time.Time    `json:"updatedAt"`
 }
 
 // RunnerOnlineWindow is how long after its last heartbeat a runner stays "online".

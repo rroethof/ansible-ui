@@ -44,6 +44,10 @@ func (s *Server) Handler() http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok","service":"runner"}`))
 	})
+	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(Health())
+	})
 	mux.HandleFunc("GET /v1/exec", s.handleExec)
 	mux.HandleFunc("POST /v1/git/sync", s.handleGitSync)
 	mux.HandleFunc("POST /v1/git/commit", s.handleGitCommit)
@@ -175,6 +179,7 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	prepStart := time.Now()
 	root, err := workspace(spec.Dir)
 	if err != nil {
 		_ = conn.send(model.Frame{Type: model.FrameError, Data: "invalid working directory"})
@@ -260,6 +265,8 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 		_ = conn.send(model.Frame{Type: model.FrameExit, Code: 1})
 		return
 	}
+	prepMS.Add(time.Since(prepStart).Milliseconds())
+	prepared.Add(1)
 	playStart := time.Now()
 	if spec.GalaxyInstall {
 		log("Playbook started")

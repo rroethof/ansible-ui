@@ -16,6 +16,9 @@ func TestEventProjection(t *testing.T) {
 		{"auth.2faPolicy", "false", "auth.policyDisabled"},
 		{"run.failed", "sensitive", "run.failed"},
 		{"secret.access", "sensitive", "secret.access"},
+		{"runner.drained", "sensitive", "runner.drained"},
+		{"runner.resumed", "sensitive", "runner.resumed"},
+		{"maintenance.updated", "sensitive", "maintenance.updated"},
 	} {
 		b := auditJSON(&model.Activity{Action: tc.action, Target: "sensitive", Detail: tc.detail, Correlation: "req_abc", Actor: "alice\nsecond"})
 		var fields map[string]string

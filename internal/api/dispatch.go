@@ -146,7 +146,7 @@ func (s *Server) drainQueue(ctx context.Context) {
 			s.failRun(run, "launch context was lost (the server restarted before dispatch)")
 			continue
 		}
-		url, id, queue, perr := s.pickRunner(ctx, env.Tag, load)
+		url, id, queue, perr := s.pickRunner(ctx, env.Tag, load, env.GitBacked)
 		if perr != nil || queue {
 			continue // no online runner for the tag, or the pool is full → stay queued
 		}
@@ -170,12 +170,9 @@ func (s *Server) drainQueue(ctx context.Context) {
 // pickRunner chooses a runner for a tag honouring per-runner concurrency, using
 // the supplied DB-derived load map. queue=true when every matching runner is at
 // capacity; err when no runner is online for the tag.
-func (s *Server) pickRunner(ctx context.Context, tag string, load map[string]int) (url, id string, queue bool, err error) {
-	if tag == "" || tag == "default" {
-		if rn, e := s.store.FindOnlineRunnerByTag(ctx, "default"); e == nil {
-			return rn.URL, rn.ID, false, nil // built-in default pool is unlimited
-		}
-		return s.cfg.RunnerURL, "", false, nil
+func (s *Server) pickRunner(ctx context.Context, tag string, load map[string]int, git bool) (url, id string, queue bool, err error) {
+	if tag == "" {
+		tag = "default"
 	}
 	cands, e := s.store.ListOnlineRunnersByTag(ctx, tag)
 	if e != nil {
@@ -187,6 +184,9 @@ func (s *Server) pickRunner(ctx context.Context, tag string, load map[string]int
 	var best *model.Runner
 	bestLoad := 0
 	for _, rn := range cands {
+		if !git && (!rn.Builtin || rn.URL != s.cfg.RunnerURL) {
+			continue
+		}
 		l := load[rn.ID]
 		if rn.MaxConcurrent > 0 && l >= rn.MaxConcurrent {
 			continue

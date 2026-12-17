@@ -17,6 +17,7 @@ func TestMaintenanceQueueAndPreview(t *testing.T) {
 	}
 	p := &model.Project{Name: "Demo", Slug: "demo"}
 	check(s.CreateProject(ctx, p))
+	check(s.UpsertRunner(ctx, &model.Runner{ID: "test", URL: "ws://test"}))
 	r := &model.Run{ProjectID: p.ID, Status: model.StatusQueued, InventoryName: "lab", Commit: "abc", Source: &model.LaunchSource{InventoryID: "inv_lab", TemplateID: "tpl_old"}}
 	check(s.CreateRun(ctx, r))
 	done := &model.Run{ProjectID: p.ID, Status: model.StatusFailed}
