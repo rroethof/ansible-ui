@@ -4,6 +4,18 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Switch maintenance mode from the admin header beside New run. On mobile, use the wrench switch. Changes require confirmation.
+- Open Administration → Maintenance for dispatch status, queue counts, storage and retention. Audit exports stay under Monitoring & Logging.
+- Verify a first run through HTTPS and WebSockets with demo seeding disabled. Exercise upgrade and rollback using disposable Compose volumes.
+- Include project license notices in the API and runner images and the JetBrains Mono license in the web build.
+
+### Upgrade notes
+
+- Back up PostgreSQL, project files and application secrets together. Check the existing maintenance state before resuming the queue.
+- Build the API and runner locally from the same tag. Review the license scope and asset notes in docs/RELEASE.md before redistribution.
+
 ## 0.9.0 - 2026-12-17
 
 ### Added

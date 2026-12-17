@@ -59,6 +59,7 @@ const sections = {
   access: "Authentication & roles",
   notifications: "Notifications",
   logging: "Monitoring & Logging",
+  maintenance: "Maintenance",
   system: "System",
 };
 
@@ -80,7 +81,8 @@ export function Administration() {
       {section === "security" && <Security />}
       {section === "access" && <><FactorPolicy /><AuthMappingCard /><CustomRolesCard /></>}
       {section === "notifications" && <><NotificationsCard /><SMTPCard /><NotifyProxyCard /><NotificationLogCard /></>}
-      {section === "logging" && <><Monitoring />{!isDemo() && <SyslogCard />}<SecretAccessLogCard /><RetentionCard /></>}
+      {section === "logging" && <><Monitoring />{!isDemo() && <SyslogCard />}<SecretAccessLogCard /><ExportCard /></>}
+      {section === "maintenance" && <><MaintenanceCard />{!isDemo() && <RetentionCard />}</>}
       {section === "system" && <><SystemInfoCard /><DocsToggleCard /><FlagsCard /><TaskSettingsCard /><GalaxyCard /></>}
     </Page>
   </>;
@@ -1134,12 +1136,6 @@ function RetentionCard() {
     retry: false,
   });
   const state = preview.data;
-  const toggle = useMutation({
-    mutationFn: api.pauseDispatch,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["maintenance"] }),
-    onError: (e) => toast.error((e as Error).message),
-  });
-  const size = (n: number) => (n / 1048576).toLocaleString(undefined, {maximumFractionDigits: 1}) + " MiB";
   useEffect(() => {
     if (ret.data) {
       setRunsDays(String(ret.data.runsDays));
@@ -1173,17 +1169,40 @@ function RetentionCard() {
           onClick={async () => {
             if (await confirm({title: "Apply retention now?", body: "Cleanup starts immediately. Counts may change before the sweep.", confirmLabel:"Apply retention"})) save.mutate();
           }}>{t("common.save")}</button>
-        {state && <section className="space-y-2 border-t border-border pt-4 text-sm">
-          <h2 className="font-semibold">Maintenance · {state.paused ? "Dispatch paused" : "Dispatch enabled"}</h2>
-          <p>{state.active} active · {state.queued} queued · {state.awaiting} awaiting approval</p>
-          <p className="text-xs text-ink-dim">Database {size(state.database)} · Data volume free {state.free === null ? "unknown" : size(state.free)}</p>
-          <p className="text-xs text-ink-dim">Active runs finish. New launches and schedules can queue. Wait for zero active runs before stopping services.</p>
-          <button className="btn-outline" disabled={toggle.isPending || preview.isError} onClick={async () => {
-            const label = state.paused ? "Resume dispatch" : "Pause dispatch";
-            if (await confirm({title: label + "?", body: state.paused ? "Queued runs may start immediately." : "All runners will stop accepting new work until you resume dispatch.", confirmLabel:label})) toggle.mutate(!state.paused);
-          }}>{state.paused ? "Resume dispatch" : "Pause dispatch"}</button>
-        </section>}
-        <div className="border-t border-border pt-4">
+      </div>
+    </div>
+  );
+}
+
+function MaintenanceCard() {
+  const overview = useQuery({
+    queryKey: ["maintenance", "overview"],
+    queryFn: () => api.maintenance(0, 0),
+    enabled: !isDemo(),
+    refetchInterval: 15000,
+    retry: false,
+  });
+  const state = overview.data;
+  if (isDemo()) return <p>Maintenance controls are unavailable in the demo.</p>;
+  if (overview.isError) return <ErrorText>Maintenance status unavailable.</ErrorText>;
+  if (!state) return <Spinner />;
+  const size = (n: number) => (n / 1048576).toLocaleString(undefined, {maximumFractionDigits: 1}) + " MiB";
+  return (
+    <section className="card mb-4 space-y-2 p-4 text-sm">
+      <h2 className="font-semibold">Maintenance · {state.paused ? "Dispatch paused" : "Dispatch enabled"}</h2>
+      <p>{state.active} active · {state.queued} queued · {state.awaiting} awaiting approval</p>
+      <p className="text-xs text-ink-dim">Database {size(state.database)} · Data volume free {state.free === null ? "unknown" : size(state.free)}</p>
+      <p className="text-xs text-ink-dim">Active runs finish. New launches and schedules can queue. Wait for zero active runs before stopping services.</p>
+    </section>
+  );
+}
+
+function ExportCard() {
+  const { t } = usePrefs();
+  return (
+    <div className="card mb-4">
+      <div className="p-4">
+        <div className="space-y-1">
           <div className="label mb-1">{t("set.export")}</div>
           <p className="mb-2 text-xs text-ink-faint">{t("set.exportHint")}</p>
           <div className="flex flex-wrap gap-2">
