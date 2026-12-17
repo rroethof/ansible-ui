@@ -184,6 +184,7 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | `DELETE` | `/api/templates/{id}` | auth | Delete a template |
 | `GET` | `/api/templates/{id}` | auth | Get a template |
 | `PUT` | `/api/templates/{id}` | auth | Update a template |
+| `POST` | `/api/templates/{id}/review` | auth | Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch. |
 | `POST` | `/api/templates/{id}/run` | auth | Launch a run from a template. Optional launch-time overrides for any prompted field; vaults (credential ids) replaces the template's vault list. If the template defines allowed inventories (inventoryIds), an inventoryId outside that set (and the default) is rejected with 400. Terraform/OpenTofu templates may set `tfBackend` (an HTTP state-backend URL) — the runner inits with a `backend "http"` at that address. |
 
 ## Runs
@@ -192,6 +193,7 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 |--------|------|--------|---------|
 | `DELETE` | `/api/runs` | auth | Clear finished runs (optionally ?projectId=…); active/queued runs are kept |
 | `GET` | `/api/runs` | auth | List runs (scoped to active project) |
+| `POST` | `/api/runs/review` | auth | Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch. |
 | `POST` | `/api/runs` | auth | Launch an ad-hoc run |
 | `DELETE` | `/api/runs/{id}` | auth | Delete a single run from history |
 | `GET` | `/api/runs/{id}` | auth | Get a run (+ active flag) |

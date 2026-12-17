@@ -159,6 +159,7 @@ func (s *Server) handleRunLog(w http.ResponseWriter, r *http.Request) {
 // handleCreateRun launches an ad-hoc run.
 func (s *Server) handleCreateRun(w http.ResponseWriter, r *http.Request) {
 	var in struct {
+		Review            *launchReview  `json:"review"`
 		ProjectID         string         `json:"projectId"`
 		App               string         `json:"app"`
 		Action            string         `json:"action"`
@@ -216,6 +217,13 @@ func (s *Server) handleCreateRun(w http.ResponseWriter, r *http.Request) {
 	vaultIDs := in.Vaults
 	if in.VaultCredentialID != "" {
 		vaultIDs = append(vaultIDs, in.VaultCredentialID)
+	}
+	if !s.checkLinks(w, r, []string{in.InventoryID}, in.EnvironmentID, vaultIDs) {
+		return
+	}
+	run.EnvironmentID = scopePtr(in.EnvironmentID)
+	if !s.reviewTargets(w, r, in.Review, run, nil, in.InventoryID, "") {
+		return
 	}
 	if err := s.launchRun(r.Context(), run, in.InventoryID, vaultIDs, in.EnvironmentID, in.Timezone, "", in.RunnerTag, false); err != nil {
 		s.launchError(w, err)
@@ -282,6 +290,7 @@ func (s *Server) handleRunTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var ov struct {
+		Review            *launchReview  `json:"review"`
 		InventoryID       *string        `json:"inventoryId"`
 		VaultCredentialID *string        `json:"vaultCredentialId"`
 		EnvironmentID     *string        `json:"environmentId"`
@@ -332,6 +341,9 @@ func (s *Server) handleRunTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 	if ov.ExtraVars != nil {
 		run.ExtraVars = ov.ExtraVars
+		if ov.Review != nil {
+			run.ExtraVars = s.buildRunFromTemplate(t, "", "", ov.ExtraVars).ExtraVars
+		}
 	}
 	if ov.Check != nil {
 		run.Check = *ov.Check
@@ -388,6 +400,28 @@ func (s *Server) handleRunTemplate(w http.ResponseWriter, r *http.Request) {
 	tz := ""
 	if ov.Timezone != nil {
 		tz = *ov.Timezone
+	}
+	if !s.checkLinks(w, r, []string{inventoryID}, environmentID, vaultIDs) {
+		return
+	}
+	run.EnvironmentID = scopePtr(environmentID)
+	if ov.Review != nil {
+		if len(t.InventoryIDs) > 0 && inventoryID == "" {
+			writeErr(w, 400, "Choose one of the allowed inventories")
+			return
+		}
+		for _, v := range t.SurveyVars {
+			if v.Required {
+				value, ok := ov.ExtraVars[v.Name]
+				if !ok || value == nil || strings.TrimSpace(fmt.Sprint(value)) == "" {
+					writeErr(w, 400, "Complete all required survey fields")
+					return
+				}
+			}
+		}
+	}
+	if !s.reviewTargets(w, r, ov.Review, run, t, inventoryID, branchOverride) {
+		return
 	}
 	s.applyTemplateArtifact(r.Context(), run, t)
 	if err := s.launchRun(r.Context(), run, inventoryID, vaultIDs, environmentID, tz, branchOverride, t.RunnerTag, t.RequiresApproval); err != nil {
@@ -596,6 +630,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 		run.TriggeredBy = s.actor(ctx)
 	}
 
+	run.Source = &model.LaunchSource{InventoryID: inventoryID, TemplateID: derefStr(run.TemplateID), Branch: branch, RunnerTag: runnerTag}
 	// Inventory→runner affinity + SSH connection credentials. An inventory can pin
 	// its runs to a runner advertising a tag (its hosts may only be reachable from
 	// that runner — wins over the template/run tag), and can carry Key Store SSH
@@ -604,6 +639,9 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	var sshConnUser string
 	if inventoryID != "" {
 		if inv, ierr := s.store.GetInventory(ctx, inventoryID); ierr == nil {
+			if inv.ProjectID != run.ProjectID {
+				return errNotReady("inventory belongs to another project")
+			}
 			if strings.TrimSpace(inv.RunnerTag) != "" {
 				runnerTag = strings.TrimSpace(inv.RunnerTag)
 			}
@@ -686,6 +724,20 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 		run.EnvironmentID = &environmentID
 	}
 
+	if run.TemplateID != nil {
+		tpl, e := s.store.GetTemplate(ctx, *run.TemplateID)
+		if e != nil {
+			return e
+		}
+		for _, v := range tpl.SurveyVars {
+			if v.Type == "secret" {
+				if value, ok := run.ExtraVars[v.Name]; ok {
+					secretVars[v.Name] = value
+					delete(run.ExtraVars, v.Name)
+				}
+			}
+		}
+	}
 	// Repo-backed projects: pull the latest commit before every run. The built-in
 	// sync keeps the control plane's view fresh (file browser, detection); the
 	// per-run repoSpec (captured below) re-syncs onto a remote runner at dispatch.
@@ -726,6 +778,9 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 			inv, err := s.store.GetInventory(ctx, inventoryID)
 			if err != nil {
 				return err
+			}
+			if inv.ProjectID != run.ProjectID {
+				return errNotReady("inventory belongs to another project")
 			}
 			inventoryName = inv.Name
 			run.InventoryName = inventoryName
@@ -879,6 +934,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	}
 
 	spec := model.ExecSpec{
+		Guard:          run.Guard,
 		RunID:          run.ID,
 		App:            run.App,
 		AppBin:         customBin,

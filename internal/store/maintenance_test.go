@@ -17,7 +17,7 @@ func TestMaintenanceQueueAndPreview(t *testing.T) {
 	}
 	p := &model.Project{Name: "Demo", Slug: "demo"}
 	check(s.CreateProject(ctx, p))
-	r := &model.Run{ProjectID: p.ID, Status: model.StatusQueued, InventoryName: "lab", Commit: "abc"}
+	r := &model.Run{ProjectID: p.ID, Status: model.StatusQueued, InventoryName: "lab", Commit: "abc", Source: &model.LaunchSource{InventoryID: "inv_lab", TemplateID: "tpl_old"}}
 	check(s.CreateRun(ctx, r))
 	done := &model.Run{ProjectID: p.ID, Status: model.StatusFailed}
 	check(s.CreateRun(ctx, done))
@@ -48,7 +48,7 @@ func TestMaintenanceQueueAndPreview(t *testing.T) {
 	}
 	stored, err := s.GetRun(ctx, r.ID)
 	check(err)
-	if stored.InventoryName != "lab" || stored.Commit != "abc" {
+	if stored.InventoryName != "lab" || stored.Commit != "abc" || stored.Source == nil || *stored.Source != *r.Source {
 		t.Fatal("launch context lost")
 	}
 	finished, err := s.FinishedRunIDs(ctx, []string{r.ID, done.ID, "missing"})

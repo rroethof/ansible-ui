@@ -1,4 +1,6 @@
 import { LimitField } from "./LimitField";
+import { LaunchReview } from "./LaunchReview";
+import { isDemo } from "../lib/demo";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,6 +61,7 @@ function LauncherDialog({ prefill, onClose }: { prefill: Prefill; onClose: () =>
   const [diff, setDiff] = useState(true);
   const [verbosity, setVerbosity] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [review, setReview] = useState<LaunchRequest>();
   const [error, setError] = useState("");
 
   // Default to the first project once loaded.
@@ -119,6 +122,7 @@ function LauncherDialog({ prefill, onClose }: { prefill: Prefill; onClose: () =>
       diff: isAnsible ? diff : undefined,
       verbosity: isAnsible ? verbosity : undefined,
     };
+    if (isAnsible && !isDemo()) {setReview(body); return;}
     setBusy(true);
     try {
       const run = await api.createRun(body);
@@ -131,6 +135,7 @@ function LauncherDialog({ prefill, onClose }: { prefill: Prefill; onClose: () =>
     }
   };
 
+  if (review) return <LaunchReview body={review} back={() => setReview(undefined)} close={onClose} />;
   return (
     <Modal
       open
@@ -145,7 +150,7 @@ function LauncherDialog({ prefill, onClose }: { prefill: Prefill; onClose: () =>
           </button>
           <button className="btn-primary" onClick={launch} disabled={busy || !projectId || (!isInfra && !playbook)}>
             {busy ? <Spinner /> : <Rocket size={15} />}
-            {t("launch.go")}
+            {isAnsible && !isDemo() ? "Review targets" : t("launch.go")}
           </button>
         </>
       }
