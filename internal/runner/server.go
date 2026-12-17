@@ -198,6 +198,11 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if !targetsUnchanged(spec) {
+		_ = conn.send(stdoutFrame("\r\nTarget selection changed or could not be verified. Review the run again.\r\n"))
+		_ = conn.send(model.Frame{Type: model.FrameExit, Code: 1})
+		return
+	}
 	proc, err := Start(spec)
 	if err != nil {
 		s.log.Error("start failed", "run", spec.RunID, "err", err)

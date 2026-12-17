@@ -41,10 +41,10 @@ toggle saves a manual override. Select System to follow your device again.
 Preferences stay in this browser, including an existing light or dark choice.
 
 Open **Administration → System** to check the release version. The
-**Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
+**Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.0.0** includes the admin maintenance switch and verified installation and rollback procedures.
-See the [release notes](CHANGELOG.md#100---2026-12-17) and
+Version **1.1.0** adds target review and failed-host retries.
+See the [release notes](CHANGELOG.md#110---2026-12-17) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers
@@ -248,6 +248,14 @@ The runner also supports scripts and infrastructure tools such as Terraform
 and OpenTofu. See the [architecture](docs/ARCHITECTURE.md) for how the API,
 runner and PostgreSQL work together.
 
+### Review and repeat runs
+
+Open a run and choose the rerun action to review the current template, inventory and limit. Supply fresh survey answers and any ad-hoc variables again. Project access and approval rules still apply. For runs recorded before 1.1, select the inventory manually.
+
+The preview uses Ansible's list of hosts for the current checkout. Zero matches block launch. Confirm an unrestricted limit or an unavailable preview explicitly. A preview cannot predict changes to dynamic inventories or playbook behaviour at execution time.
+
+For new runs with an unambiguous final PLAY RECAP, choose **Retry failed hosts** and optionally include unreachable hosts. Retry requires a verified target list within the original scope. If the inventory was removed or the recap cannot be verified, start a new run after checking the targets.
+
 ### Choose hosts with Limit
 
 Open **Hosts** next to **Limit** in **New run** or an Ansible template.
@@ -416,7 +424,7 @@ network requirements and troubleshooting.
 - [Develop locally, test changes and enable the commit hook](CONTRIBUTING.md)
 - [Development practices](BEST_PRACTICES.md)
 - [API reference](docs/API.md)
-- [Roadmap](docs/ROADMAP.md) and [changelog](CHANGELOG.md)
+- [Roadmap after v1.0.0](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 - [Report a security issue](SECURITY.md)
 
 ## Repository automation

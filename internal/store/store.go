@@ -381,6 +381,7 @@ ALTER TABLE runs ADD COLUMN IF NOT EXISTS app text NOT NULL DEFAULT 'ansible';
 -- cross-replica cancel: a non-owning replica sets this; the owning replica polls + cancels
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS cancel_requested boolean NOT NULL DEFAULT false;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS action text NOT NULL DEFAULT '';
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS launch_source jsonb;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS inventory_name text NOT NULL DEFAULT '';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS commit_hash text NOT NULL DEFAULT '';
 -- inventory types: static (inline) | file | dynamic

@@ -615,7 +615,7 @@ function SystemInfoCard() {
           {Object.entries(d.featureFlags).map(([k, v]) => <CapRow key={k} label={k === "nonadminCreateProject" ? t("set.flagNonadminCreate") : k} ok={v} />)}
           <a href="https://github.com/rroethof/ansible-ui" target="_blank" rel="noopener noreferrer"
             className="mt-3 inline-flex items-center gap-1.5 text-sm text-accent hover:underline">
-            Ronny Ansible UI <ExternalLink size={14} aria-hidden="true" />
+            Ronny&apos;s Ansible UI <ExternalLink size={14} aria-hidden="true" />
           </a>
         </div>
       </div>

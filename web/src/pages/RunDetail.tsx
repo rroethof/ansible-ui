@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ArrowLeft, Boxes, Check, Download, ExternalLink, Eye, FileCode2, Package, RotateCw, X } from "lucide-react";
+import { Rerun } from "./Rerun";
 import { RunConsole } from "../components/RunConsole";
 import { StatusBadge } from "../components/StatusBadge";
 import { Spinner } from "../components/ui";
@@ -46,25 +47,7 @@ export function RunDetail() {
     }
   };
 
-  const rerun = async () => {
-    if (!run) return;
-    const fresh = await api.createRun({
-      projectId: run.projectId,
-      app: run.app,
-      action: run.action,
-      playbook: run.playbook,
-      name: run.name,
-      environmentId: run.environmentId ?? undefined,
-      limit: run.limit,
-      tags: run.tags,
-      skipTags: run.skipTags,
-      extraVars: run.extraVars,
-      check: run.check,
-      diff: run.diff,
-      verbosity: run.verbosity,
-    });
-    navigate(`/runs/${fresh.id}`);
-  };
+  const [review, setReview] = useState<string>();
 
   if (query.isLoading || !run) {
     return (
@@ -110,7 +93,8 @@ export function RunDetail() {
               </button>
             </>
           )}
-          <button className="btn-outline" onClick={rerun}>
+          {review === run.id && <Rerun run={run} close={() => setReview(undefined)} />}
+          <button className="btn-outline" disabled={!["success","failed","canceled"].includes(run.status)} onClick={() => setReview(run.id)}>
             <RotateCw size={14} /> {t("common.rerun")}
           </button>
         </div>
