@@ -1060,6 +1060,7 @@ export const api = {
   getFlags: () => http<{ nonadminCreateProject: boolean }>("GET", "/api/settings/flags"),
   setFlags: (b: { nonadminCreateProject: boolean }) =>
     http<{ nonadminCreateProject: boolean }>("PUT", "/api/settings/flags", b),
+  dispatchStatus: () => http<{ paused: boolean }>("GET", "/api/settings/maintenance"),
   maintenance: (runs: number, audit: number) => http<{
     paused: boolean; queued: number; active: number; awaiting: number;
     runs: number; events: number; database: number; free: number | null;

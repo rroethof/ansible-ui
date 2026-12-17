@@ -89,6 +89,8 @@ RUN set -eux; \
 
 RUN groupadd -g 10001 aui && useradd -m -u 10001 -g aui aui && mkdir -p /data && chown aui:aui /data
 ENV HOME=/home/aui
+COPY LICENSE /usr/share/doc/ansible-ui/LICENSE
+COPY LICENSES/ /usr/share/doc/ansible-ui/LICENSES/
 USER 10001:10001
 COPY --from=build /out/runner /usr/local/bin/runner
 

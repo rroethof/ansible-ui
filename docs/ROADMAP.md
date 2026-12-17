@@ -45,6 +45,8 @@ Versions describe the intended order. No release dates are committed.
 
 - [#57 Verify stable installation, upgrade and distribution](https://github.com/rroethof/ansible-ui/issues/57)
 
+See the [stable installation and release checklist](RELEASE.md) for reproducible tests and provenance notes.
+
 ## Release checks
 
 - Run Go tests, build the frontend and review security checks on each pull request.

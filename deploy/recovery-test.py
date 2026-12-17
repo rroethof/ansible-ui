@@ -116,6 +116,19 @@ EOF
     api(path, {"paused": False}, "PUT")
     assert "restored-project-ok" in wait(queued, "success")
     assert api("runs/" + queued)["run"]["inventoryName"] == "inventory.ini"
+    if target != "v0.9.0":
+        assert api(path)["paused"] is False
     print("PASS restored database, log, project, vault credential, restart, pause and resume")
+
+    # Roll back into clean volumes from the original backup, never in-place.
+    dc("down", "-v")
+    env.update(TAG=source)
+    dc("up", "-d", "--wait", "db")
+    dc("exec", "-T", "db", "pg_restore", "-e", "-U", "ansible", "-d", "ansible_ui", data=dump)
+    dc("run", "--rm", "--no-deps", "-T", "--entrypoint", "tar", "api", "-C", "/data", "-xf", "-", data=tar)
+    base = start()
+    assert api("runs/" + failed + "/log")["output"] == output
+    assert "restored-project-ok" in wait(api("runs", spec)["id"], "success")
+    print("PASS original images and pre-upgrade data restored together")
 finally:
     dc("down", "-v")

@@ -2,7 +2,7 @@
 
 ## Pause and drain
 
-In **Administration → Logging → Retention**, choose **Pause dispatch**. All API replicas using the same database must run v0.9.0 or later. Claimed and running jobs may finish. Manual launches, webhooks, schedules and workflow steps can still enqueue work. Approval requests remain pending. The pause survives restarts. Inspect queued jobs before resuming, especially after changing repository branches or credentials.
+Open **Administration → Maintenance**, turn on the **Maintenance** switch in the header and confirm **Pause dispatch**. On phones the switch uses a wrench icon beside **New run**. All API replicas using the same database must run v0.9.0 or later. Claimed and running jobs may finish. Manual launches, webhooks, schedules and workflow steps can still enqueue work. Approval requests remain pending. The pause survives restarts. Inspect queued jobs before resuming, especially after changing repository branches or credentials.
 
 The preview counts completed runs by creation date and audit, notification and secret-access records for the proposed day limits. Zero keeps that category forever. Saving triggers immediate cleanup, including associated run artifacts. Counts can change between preview and cleanup. Database size and free bytes on the API data volume refer to separate measurements. Check the PostgreSQL host and backup destination separately.
 
@@ -35,4 +35,4 @@ Keep the original APP_SECRET and other injected secrets in protected escrow. Inc
 
 ## Rehearse with synthetic data
 
-With Docker Compose, Python 3 and both pairs of locally built images, run `python3 deploy/recovery-test.py v0.8.0 v0.9.0` from the repository root. The test uses a random project and loopback port, restores a failed log and encrypted localhost play into fresh volumes, verifies a pause through restart, then resumes and decrypts the play using a recovered Vault credential. It removes its own volumes on exit.
+With Docker Compose, Python 3 and both pairs of locally built images, run `python3 deploy/recovery-test.py v0.9.0 v1.0.0` from the repository root. The test uses a random project and loopback port, restores a failed log and encrypted localhost play into fresh volumes, verifies a pause through restart, then resumes and decrypts the play using a recovered Vault credential. It then restores the original images and backup into fresh volumes, checks the failed log and repeats the encrypted localhost play. It removes its own volumes on exit.
