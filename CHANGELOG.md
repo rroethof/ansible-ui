@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.5.0 - 2026-12-17
+
 ### Added
 
 - Open Operations by default with personal task shortcuts, failed runs, schedules, queue and runner health.
