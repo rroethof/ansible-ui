@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.8.0** adds service accounts and project-scoped API tokens.
-See the [release notes](CHANGELOG.md#080---2026-12-16) and
+Version **0.9.0** adds maintenance mode, recovery drills and host diagnostics.
+See the [release notes](CHANGELOG.md#090---2026-12-17) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers
@@ -189,7 +189,26 @@ The Diagnostics panel highlights rejected requests, missing scrapes and offline 
 Before upgrading existing log exporters, configure `SYSLOG_DESTINATIONS`
 and `LOG_HTTP_DESTINATIONS` on the API. See the [setup guide](docs/MONITORING.md).
 
+## Maintenance and failed runs
+
+Use **Administration → Logging** to pause dispatch across runners, check storage
+and preview retention before saving. New jobs can still queue. Follow the
+[backup and recovery guide](docs/RECOVERY.md) for a consistent snapshot and rollback.
+
+On a completed run, open **Host recap** to jump to the most severe recorded
+task event per host. A rescued or ignored failure can appear even on a successful
+run. The links use standard Ansible text output. Custom callbacks may omit them.
+The launch revision records the Git sync at submission. It cannot prove the
+contents of a mutable checkout at execution. New runs retain the selected
+inventory name. Historical runs fall back to recorded inventory arguments.
+
 ## Security and audit
+
+The API serves [security.txt](internal/webui/security.txt) at
+`/.well-known/security.txt` for [private product reports](SECURITY.md).
+If you host Ansible UI, publish your own contact and disclosure policy at that
+path on your HTTPS origin through your reverse proxy. Renew the file before
+its Expires date.
 
 Open **Administration → Security** at `/admin/security` to review active accounts
 without MFA, known logins older than 90 days, Open projects and

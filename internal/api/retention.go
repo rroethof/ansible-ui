@@ -188,8 +188,8 @@ func (s *Server) handleSetRetention(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid body: "+err.Error())
 		return
 	}
-	if in.RunsDays < 0 || in.AuditDays < 0 {
-		writeErr(w, http.StatusBadRequest, "retention days cannot be negative")
+	if in.RunsDays < 0 || in.AuditDays < 0 || in.RunsDays > 36500 || in.AuditDays > 36500 {
+		writeErr(w, http.StatusBadRequest, "retention days must be between 0 and 36500")
 		return
 	}
 	_ = s.store.SetSetting(r.Context(), settingRetentionRuns, strconv.Itoa(in.RunsDays))

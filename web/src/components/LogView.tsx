@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { ansiToSpans, bannerHead } from "../lib/ansi";
 import { api, wsURL } from "../lib/api";
 import { usePrefs } from "../lib/prefs";
+import { hostRecap } from "../lib/hostRecap";
 import { Spinner } from "./ui";
 
 function clockMs(ms: number, hour12: boolean): string {
@@ -122,6 +123,9 @@ export function LogView({ runId, active, finished }: { runId: string; active: bo
     if (finalReady) following.current = false;
   }, [lines, active, finalReady]);
 
+  const hosts = useMemo(() => finished ? hostRecap(lines) : [], [finished, lines]);
+  const [selected, select] = useState(-1);
+
   if (q.isLoading && !useLive) {
     return (
       <div className="flex h-full items-center justify-center bg-bg text-ink-faint">
@@ -139,15 +143,35 @@ export function LogView({ runId, active, finished }: { runId: string; active: bo
   }
 
   return (
+    <div className="flex h-full flex-col">
+      {hosts.length > 0 && (
+        <details className="border-b border-border bg-surface px-3 py-2 text-xs">
+          <summary className="cursor-pointer text-ink">Host recap · {hosts.length} — jump to task output</summary>
+          <div className="mt-2 flex max-h-32 flex-wrap gap-2 overflow-auto">
+            {hosts.map(h => <button key={h.host} className="btn-outline break-all" title="Most severe observed event, including rescued tasks"
+              onClick={() => {
+                select(h.line);
+                const el = scrollRef.current;
+                if (!el) return;
+                const target = el.children[h.task] as HTMLElement;
+                const result = el.children[h.line] as HTMLElement;
+                const anchor = result.offsetTop - target.offsetTop < el.clientHeight * 0.7 ? target : result;
+                anchor.scrollIntoView({block: "start"});
+              }}>
+              {h.host} <span className={h.rank >= 3 ? "text-danger" : "text-ink-dim"}>{h.status}</span>
+            </button>)}
+          </div>
+        </details>
+      )}
     <div
       ref={scrollRef}
       onScroll={onScroll}
-      className="h-full overflow-y-auto overflow-x-hidden bg-bg font-mono text-xs leading-normal"
+      className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-bg font-mono text-xs leading-normal"
     >
       {lines.map((raw, i) => {
         const head = bannerHead(raw);
         return (
-          <div key={i} className="flex items-start hover:bg-white/[0.03]">
+          <div key={i} className={i === selected ? "flex items-start bg-accent/20" : "flex items-start hover:bg-white/[0.03]"}>
             <span className="sticky left-0 z-10 flex-none select-none whitespace-nowrap border-r border-white/[0.04] bg-bg px-3 py-px text-right tabular-nums text-ink-dim">
               {times[i] ? clockMs(times[i], hour12) : " "}
             </span>
@@ -166,6 +190,7 @@ export function LogView({ runId, active, finished }: { runId: string; active: bo
           </div>
         );
       })}
+    </div>
     </div>
   );
 }

@@ -146,7 +146,8 @@ function Meta({ run }: { run: Run }) {
           <Row k={t("run.exitCode")} v={String(run.exitCode)} mono />
         )}
         <Row k={t("run.duration")} v={runDuration(run.startedAt, run.finishedAt)} />
-        {run.commit && <Row k={t("run.commit")} v={run.commit.slice(0, 10)} mono />}
+        {run.commit && <Row k="Launch revision" v={<span className="break-all">{run.commit}</span>} mono />}
+        {isAnsible && <Row k="Inventory" v={run.inventoryName || run.args?.find((_, i, a) => i > 0 && ["-i", "--inventory", "--inventory-file"].includes(a[i-1])) || "Not recorded"} mono />}
         {run.version && <Row k={t("run.artifact")} v={run.version} mono />}
         {run.runnerName && <Row k={t("run.runner")} v={run.runnerName} />}
       </Section>

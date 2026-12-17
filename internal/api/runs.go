@@ -728,6 +728,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 				return err
 			}
 			inventoryName = inv.Name
+			run.InventoryName = inventoryName
 			switch inv.Type {
 			case model.InventoryCloud:
 				// Turnkey cloud inventory: generate the plugin config + pass the
@@ -736,10 +737,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 				if gerr != nil {
 					return errNotReady(gerr.Error())
 				}
-				stale, _ := filepath.Glob(filepath.Join(projectDir, ".aui-inv-*"))
-				for _, old := range stale {
-					_ = os.Remove(old)
-				}
+				s.sweepRunInventories(ctx, projectDir)
 				// The filename must end in "<plugin>.yml" so ansible loads the plugin.
 				invName := ".aui-inv-" + run.ID + "." + inv.Provider + ".yml"
 				if err := os.WriteFile(filepath.Join(projectDir, invName), []byte(cfg), 0o644); err != nil {
@@ -756,10 +754,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 				if ferr != nil {
 					return errNotReady("fetch inventory URL: " + ferr.Error())
 				}
-				stale, _ := filepath.Glob(filepath.Join(projectDir, ".aui-inv-*"))
-				for _, old := range stale {
-					_ = os.Remove(old)
-				}
+				s.sweepRunInventories(ctx, projectDir)
 				invName := ".aui-inv-" + run.ID
 				if err := os.WriteFile(filepath.Join(projectDir, invName), body, 0o644); err != nil {
 					return err
@@ -777,10 +772,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 				// /data/runs) so ansible discovers the project's group_vars/host_vars,
 				// which live beside it; otherwise they'd silently not load. A transient
 				// dotfile keyed by run id; stale ones from finished runs are swept first.
-				stale, _ := filepath.Glob(filepath.Join(projectDir, ".aui-inv-*"))
-				for _, old := range stale {
-					_ = os.Remove(old)
-				}
+				s.sweepRunInventories(ctx, projectDir)
 				invName := ".aui-inv-" + run.ID
 				if err := os.WriteFile(filepath.Join(projectDir, invName), []byte(inv.Content), 0o644); err != nil {
 					return err
@@ -789,6 +781,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 			}
 		} else if _, err := os.Stat(filepath.Join(projectDir, "inventory.ini")); err == nil {
 			inventoryArg = "inventory.ini"
+			run.InventoryName = inventoryArg
 		}
 	}
 
@@ -995,4 +988,38 @@ func fetchURLInventory(ctx context.Context, rawURL string) ([]byte, error) {
 		return nil, fmt.Errorf("inventory body is empty")
 	}
 	return body, nil
+}
+
+// Only remove files of known finished runs. Concurrent submissions may have
+// written their inventory before their run row is visible.
+func (s *Server) sweepRunInventories(ctx context.Context, dir string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	files := map[string][]string{}
+	var ids []string
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasPrefix(entry.Name(), ".aui-inv-run_") {
+			continue
+		}
+		id, _, _ := strings.Cut(strings.TrimPrefix(entry.Name(), ".aui-inv-"), ".")
+		if len(id) != 20 {
+			continue
+		}
+		ids = append(ids, id)
+		files[id] = append(files[id], entry.Name())
+	}
+	if len(ids) == 0 {
+		return
+	}
+	finished, err := s.store.FinishedRunIDs(ctx, ids)
+	if err != nil {
+		return
+	}
+	for _, id := range finished {
+		for _, name := range files[id] {
+			_ = os.Remove(filepath.Join(dir, name))
+		}
+	}
 }

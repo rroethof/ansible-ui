@@ -515,6 +515,7 @@ export interface Run {
   app: AppId;
   action?: string;
   commit?: string;
+  inventoryName?: string;
   version?: string;
   runnerId?: string;
   runnerName?: string;
@@ -1059,6 +1060,11 @@ export const api = {
   getFlags: () => http<{ nonadminCreateProject: boolean }>("GET", "/api/settings/flags"),
   setFlags: (b: { nonadminCreateProject: boolean }) =>
     http<{ nonadminCreateProject: boolean }>("PUT", "/api/settings/flags", b),
+  maintenance: (runs: number, audit: number) => http<{
+    paused: boolean; queued: number; active: number; awaiting: number;
+    runs: number; events: number; database: number; free: number | null;
+  }>("GET", "/api/settings/maintenance?runsDays=" + runs + "&auditDays=" + audit),
+  pauseDispatch: (paused: boolean) => http<{paused: boolean}>("PUT", "/api/settings/maintenance", { paused }),
   getRetention: () => http<{ runsDays: number; auditDays: number }>("GET", "/api/settings/retention"),
   setRetention: (b: { runsDays: number; auditDays: number }) =>
     http<{ runsDays: number; auditDays: number }>("PUT", "/api/settings/retention", b),

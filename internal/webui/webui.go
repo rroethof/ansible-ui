@@ -15,6 +15,9 @@ import (
 //go:embed all:dist
 var dist embed.FS
 
+//go:embed security.txt
+var securityContact []byte
+
 // Handler returns an http.Handler that serves static assets and falls back to
 // index.html for client-side routes (SPA).
 func Handler() http.Handler {
@@ -27,6 +30,12 @@ func Handler() http.Handler {
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := strings.TrimPrefix(r.URL.Path, "/")
+		if p == ".well-known/security.txt" {
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			_, _ = w.Write(securityContact)
+			return
+		}
 		if p == "" {
 			serveIndex(w, index)
 			return

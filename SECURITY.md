@@ -1,8 +1,18 @@
 # Reporting a security issue
 
-Email Ronny Roethof at [ronny@roethof.net](mailto:ronny@roethof.net).
+Email Ronny Roethof at [security@roethof.net](mailto:security@roethof.net)
+in Dutch or English about vulnerabilities in Ansible UI.
+For a deployment-specific incident, contact the operator of that installation.
 Please keep vulnerability details out of public issues and pull requests
 until we have discussed disclosure.
+
+## Coordinated disclosure
+
+Follow the principles of [coordinated vulnerability disclosure](https://www.ncsc.nl/cvd-beleid).
+Only test systems you own or have explicit permission to test. Stop once you
+can demonstrate the issue. Avoid accessing other people's data, interrupting
+service or leaving changes behind. If you see sensitive data, report where
+you found it without sending the data itself.
 
 ## What to include
 
