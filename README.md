@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.0.0** includes the admin maintenance switch and verified installation and rollback procedures.
-See the [release notes](CHANGELOG.md#100---2026-12-17) and
+Version **1.1.0** adds target review and failed-host retries.
+See the [release notes](CHANGELOG.md#110---2026-12-17) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers

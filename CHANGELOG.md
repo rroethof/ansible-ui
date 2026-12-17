@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-17
+
 ### Added
 
 - Review Ansible targets before launch and repeat runs with the original inventory and current approval rules.
