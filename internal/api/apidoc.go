@@ -253,6 +253,8 @@ var apiCatalog = []EndpointDoc{
 	{Method: "DELETE", Path: "/api/inventories/{id}", Group: "Inventories", Auth: true, Summary: "Delete an inventory"},
 
 	// ---- Templates ----
+	{Method: "GET", Path: "/api/daily/templates", Group: "Templates", Auth: true, Summary: "List personal task pins and recent template IDs across visible projects"},
+	{Method: "PUT", Path: "/api/daily/templates/{id}", Group: "Templates", Auth: true, Summary: "Set pinned to true or false for one visible task"},
 	{Method: "GET", Path: "/api/templates", Group: "Templates", Auth: true, Summary: "List templates (scoped to active project)",
 		Params: []ParamDoc{{Name: "projectId", In: "query", Desc: "filter by project (else X-Project-Id header)"}}},
 	{Method: "GET", Path: "/api/templates/all", Group: "Templates", Auth: true, Summary: "List templates across EVERY project the caller can run in (each hydrated with projectName) — powers the cross-project workflow-step picker", Response: `[{"id":"tpl_…","name":"Deploy","projectId":"prj_…","projectName":"Infra"}]`},
@@ -289,6 +291,8 @@ var apiCatalog = []EndpointDoc{
 	{Method: "DELETE", Path: "/api/views/{id}", Group: "Template Views", Auth: true, Summary: "Delete a view"},
 
 	// ---- Runs ----
+	{Method: "GET", Path: "/api/daily/hosts", Group: "Runs", Auth: true, Summary: "Read observed host results for 25 retained runs. Optional host (exact alias) and offset parameters"},
+	{Method: "GET", Path: "/api/runs/{id}/comparison", Group: "Runs", Auth: true, Summary: "List completed runs of this template or pass other as a second run ID for a comparison"},
 	{Method: "GET", Path: "/api/runs", Group: "Runs", Auth: true, Summary: "List runs (scoped to active project)",
 		Params: []ParamDoc{{Name: "projectId", In: "query", Desc: "filter by project"}, {Name: "status", In: "query", Desc: "running|success|failed|canceled"}, {Name: "limit", In: "query", Desc: "max rows"}}},
 	{Method: "POST", Path: "/api/runs/review", Group: "Runs", Auth: true, Summary: "Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch."},

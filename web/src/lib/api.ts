@@ -778,11 +778,11 @@ export function currentProjectId(): string {
 export type Verification = (done: (success: boolean) => void) => void;
 export const protection: { verify?: Verification } = {};
 
-async function http<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
+async function http<T>(method: string, path: string, body?: unknown, retry = true, allProjects = false): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const proj = currentProjectId();
-  if (proj) headers["X-Project-Id"] = proj;
+  if (proj && !allProjects) headers["X-Project-Id"] = proj;
   const res = await fetch(path, {
     method,
     credentials: "same-origin",
@@ -792,7 +792,7 @@ async function http<T>(method: string, path: string, body?: unknown, retry = tru
   if (res.status === 428 && retry && protection.verify) {
     const ok = await new Promise<boolean>(protection.verify);
     if (!ok) throw new Error("Verification cancelled");
-    return http<T>(method, path, body, false);
+    return http<T>(method, path, body, false, allProjects);
   }
   if (res.status === 401 && !path.startsWith("/api/auth/")) {
     window.dispatchEvent(new Event("auth:unauthorized"));
@@ -836,7 +836,16 @@ export type MonitoringState = {
  };
 };
 
+export type DailyTask = {number:number;line:number};
+export type Observation = {id:string;projectId:string;project:string;inventory:string;inventoryId:string;host:string;at:string;ok:number;changed:number;failed:number;skipped:number;unreachable:number;line:number;failure?:DailyTask};
+export type ComparedRun = {id:string;at:string;status:string;revision:string;inventory:string;inventoryId:string;limit:string;duration:number|null;changes:DailyTask[]|null};
 export const api = {
+  shortcuts: () => http<{id:string;project:string;pinned:boolean;recent?:string}[]>("GET","/api/daily/templates"),
+  pinTask: (id:string,pinned:boolean) => http("PUT","/api/daily/templates/"+id,{pinned}),
+  shortcutTemplates: () => http<Template[]>("GET","/api/templates",undefined,true,true),
+  hostHistory: (host:string,offset:number) => http<{items:Observation[];more:boolean;pruned:boolean;gaps:number;truncated:boolean;retentionDays:number}>("GET","/api/daily/hosts?"+new URLSearchParams({host,offset:String(offset)})),
+  comparisonOptions: (id:string) => http<{id:string;at:string;status:string}[]>("GET","/api/runs/"+id+"/comparison"),
+  compareRuns: (id:string,other:string) => http<ComparedRun[]>("GET","/api/runs/"+id+"/comparison?other="+encodeURIComponent(other)),
   monitoring: () => http<MonitoringState>("GET", "/api/settings/monitoring"),
   saveMonitoring: (config: MonitorConfig) => http<MonitoringState>("PUT", "/api/settings/monitoring", config),
   testMonitoring: (kind: string) => http<MonitoringState>("POST", "/api/settings/monitoring/test", {kind}),

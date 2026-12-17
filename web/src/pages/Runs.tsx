@@ -1,3 +1,6 @@
+import { HostHistory } from "../components/Daily";
+import { useProject } from "../lib/project";
+import { isDemo } from "../lib/demo";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SquareTerminal, Trash2 } from "lucide-react";
@@ -14,6 +17,8 @@ export function Runs() {
   const { t } = usePrefs();
   const { user } = useAuth();
   const qc = useQueryClient();
+  const [tab, setTab] = useState("runs");
+  const { currentId } = useProject();
   const [clearing, setClearing] = useState(false);
   const [clearBusy, setClearBusy] = useState(false);
 
@@ -40,6 +45,7 @@ export function Runs() {
   const runsAll = useQuery({
     queryKey: ["runs", { status, projectId }],
     queryFn: () => api.listRuns({ status: status || undefined, projectId: projectId || undefined, limit: 200 }),
+    enabled: tab === "runs",
     refetchInterval: 2000,
   });
   const [appFilter, setAppFilter] = useState("");
@@ -65,64 +71,86 @@ export function Runs() {
         }
       />
       <Page>
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <Segmented value={status} onChange={setStatus} options={filters} />
-          <Select
-            className="w-48"
-            value={projectId}
-            onChange={setProjectId}
-            options={[
-              { label: t("runs.allProjects"), value: "" },
-              ...(projects.data ?? []).map((p) => ({ label: p.name, value: p.id })),
-            ]}
-          />
-          <Select
-            className="w-40"
-            value={appFilter}
-            onChange={setAppFilter}
-            options={[
-              { label: t("runs.allApps"), value: "" },
-              { label: "Ansible", value: "ansible" },
-              { label: "Terraform", value: "terraform" },
-              { label: "OpenTofu", value: "tofu" },
-              { label: "Terragrunt", value: "terragrunt" },
-              { label: "Bash", value: "bash" },
-              { label: "PowerShell", value: "powershell" },
-              { label: "Python", value: "python" },
-            ]}
-          />
-          {(status || projectId || appFilter) && (
-            <button
-              className="btn-ghost text-xs"
-              onClick={() => { setStatus(""); setProjectId(""); setAppFilter(""); }}
-            >
-              {t("common.clearFilters")}
-            </button>
-          )}
-        </div>
-
-        <div className="card overflow-hidden">
-          {runs.isLoading ? (
-            <div className="flex items-center justify-center py-16 text-ink-faint">
-              <Spinner />
-            </div>
-          ) : runs.data?.length ? (
-            <div className="divide-y divide-border">
-              {runs.data.map((r) => (
-                <RunRow key={r.id} run={r} />
-              ))}
-            </div>
-          ) : (
-            <div className="p-6">
-              <EmptyState
-                icon={<SquareTerminal size={28} />}
-                title={t("runs.none")}
-                description={t("runs.noneHint")}
-                action={<LaunchButton />}
+        {!isDemo() && (
+          <div className="mb-4">
+            <Segmented
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "runs", label: "Runs" },
+                { value: "history", label: "Host history" },
+              ]}
+            />
+          </div>
+        )}
+        {tab === "history" ? (
+          <HostHistory key={currentId} />
+        ) : (
+          <>
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+              <Segmented value={status} onChange={setStatus} options={filters} />
+              <Select
+                className="w-48"
+                value={projectId}
+                onChange={setProjectId}
+                options={[
+                  { label: t("runs.allProjects"), value: "" },
+                  ...(projects.data ?? []).map((p) => ({ label: p.name, value: p.id })),
+                ]}
               />
+              <Select
+                className="w-40"
+                value={appFilter}
+                onChange={setAppFilter}
+                options={[
+                  { label: t("runs.allApps"), value: "" },
+                  { label: "Ansible", value: "ansible" },
+                  { label: "Terraform", value: "terraform" },
+                  { label: "OpenTofu", value: "tofu" },
+                  { label: "Terragrunt", value: "terragrunt" },
+                  { label: "Bash", value: "bash" },
+                  { label: "PowerShell", value: "powershell" },
+                  { label: "Python", value: "python" },
+                ]}
+              />
+              {(status || projectId || appFilter) && (
+                <button
+                  className="btn-ghost text-xs"
+                  onClick={() => {
+                    setStatus("");
+                    setProjectId("");
+                    setAppFilter("");
+                  }}
+                >
+                  {t("common.clearFilters")}
+                </button>
+              )}
             </div>
-          )}
-        </div>
+
+            <div className="card overflow-hidden">
+              {runs.isLoading ? (
+                <div className="flex items-center justify-center py-16 text-ink-faint">
+                  <Spinner />
+                </div>
+              ) : runs.data?.length ? (
+                <div className="divide-y divide-border">
+                  {runs.data.map((r) => (
+                    <RunRow key={r.id} run={r} />
+                  ))}
+                </div>
+              ) : (
+                <div className="p-6">
+                  <EmptyState
+                    icon={<SquareTerminal size={28} />}
+                    title={t("runs.none")}
+                    description={t("runs.noneHint")}
+                    action={<LaunchButton />}
+                  />
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </Page>
 
       <ConfirmDialog

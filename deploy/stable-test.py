@@ -157,6 +157,9 @@ try:
     if os.getenv("VERIFY_SCHEDULES") == "1":
         from verify_schedules import verify
         verify(api, wait, pid, dc, start)
+    if os.getenv("VERIFY_DAILY") == "1":
+        from verify_daily import verify
+        verify(api, wait, pid, rid)
     print("PASS clean HTTPS, secure cookie, no demo, dispatch switch, live WSS, recap and saved log")
 finally:
     dc("down", "-v")
