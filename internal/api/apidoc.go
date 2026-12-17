@@ -293,6 +293,8 @@ var apiCatalog = []EndpointDoc{
 	// ---- Runs ----
 	{Method: "GET", Path: "/api/daily/hosts", Group: "Runs", Auth: true, Summary: "Read observed host results for 25 retained runs. Optional host (exact alias) and offset parameters"},
 	{Method: "GET", Path: "/api/runs/{id}/comparison", Group: "Runs", Auth: true, Summary: "List completed runs of this template or pass other as a second run ID for a comparison"},
+	{Method: "GET", Path: "/api/incidents", Group: "Runs", Auth: true, Summary: "List visible incidents. Use closed=true for history and offset for paging."},
+	{Method: "PUT", Path: "/api/incidents/{id}", Group: "Runs", Auth: true, Summary: "Acknowledge or resolve an incident with project run permission. Resolution requires a reason.", Request: `{"projectId":"prj_...","revision":1,"action":"acknowledge","owner":"","note":"Investigating"}`},
 	{Method: "GET", Path: "/api/runs", Group: "Runs", Auth: true, Summary: "List runs (scoped to active project)",
 		Params: []ParamDoc{{Name: "projectId", In: "query", Desc: "filter by project"}, {Name: "status", In: "query", Desc: "running|success|failed|canceled"}, {Name: "limit", In: "query", Desc: "max rows"}}},
 	{Method: "POST", Path: "/api/runs/review", Group: "Runs", Auth: true, Summary: "Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch."},

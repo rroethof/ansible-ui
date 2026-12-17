@@ -170,11 +170,38 @@ func (s *Store) MarkRunning(ctx context.Context, id string, args []string) error
 // FinishRun records the terminal state, stats, full captured output and the
 // per-line completion timestamps (ms) used by the structured log view.
 func (s *Store) FinishRun(ctx context.Context, id, status string, exitCode int, stats model.RunStats, output []byte, lineTimes []int64) error {
-	_, err := s.pool.Exec(ctx, `
-		UPDATE runs SET status=$2, exit_code=$3, stats=$4, output=$5, log_times=$6, finished_at=now()
-		WHERE id=$1`,
-		id, status, exitCode, marshalJSON(stats, "{}"), output, marshalJSON(lineTimes, "[]"))
-	return err
+	return s.FinishObserved(ctx, id, status, exitCode, stats, output, lineTimes, "")
+}
+
+func (s *Store) FinishObserved(ctx context.Context, id, status string, exitCode int, stats model.RunStats, output []byte, lineTimes []int64, coverage string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	ct, err := tx.Exec(ctx, `UPDATE runs SET status=$2, exit_code=$3, stats=$4, output=$5, log_times=$6, finished_at=now()
+ WHERE id=$1 AND finished_at IS NULL`, id, status, exitCode, marshalJSON(stats, "{}"), output, marshalJSON(lineTimes, "[]"))
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() > 0 && (status == model.StatusFailed || status == model.StatusSuccess) {
+		// Preserve the terminal run and log even if the secondary index cannot be updated.
+		sub, e := tx.Begin(ctx)
+		if e != nil {
+			return e
+		}
+		if e = trackIncident(ctx, sub, id, status, coverage); e != nil {
+			_ = sub.Rollback(ctx)
+			if err = tx.Commit(ctx); err != nil {
+				return err
+			}
+			return e
+		}
+		if e = sub.Commit(ctx); e != nil {
+			return e
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 // UpdateRunLog persists the in-progress output + per-line timestamps so the live
@@ -286,11 +313,26 @@ func (s *Store) MarkOrphansFailed(ctx context.Context) error {
 	// in-memory streaming state is gone. Queued/awaiting runs carry a persisted
 	// launch_envelope, so they survive the restart and the leader re-dispatches /
 	// re-holds them; a queued run with no envelope (legacy) is failed by the drainer.
-	_, err := s.pool.Exec(ctx, `
-		UPDATE runs SET status=$1, finished_at=now()
-		WHERE status IN ($2,$3)`,
-		model.StatusFailed, model.StatusRunning, model.StatusPending)
-	return err
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `UPDATE runs SET status=$1,finished_at=now()
+ WHERE status IN ($2,$3) RETURNING id`, model.StatusFailed, model.StatusRunning, model.StatusPending)
+	if err != nil {
+		return err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err = trackIncident(ctx, tx, id, model.StatusFailed, ""); err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
 }
 
 // SetRunEnvelope stores the AES-encrypted launch envelope for a queued/awaiting run.

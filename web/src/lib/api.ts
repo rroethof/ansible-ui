@@ -462,6 +462,13 @@ export interface Template {
   updatedAt: string;
 }
 
+export interface Incident {
+  id:string; projectId:string; project:string; name:string; origin:string;
+  state:"open"|"acknowledged"|"resolved"|"recovered"; count:number;
+  latest:string; previous:string; recovery:string; first:string; last:string;
+  closed?:string; owner:string; note:string; reason:string; revision:number;
+  verified:boolean; runs:string[]; canManage:boolean;
+}
 export interface Runner {
   draining?: boolean;
   active?: number;
@@ -844,6 +851,8 @@ export type DailyTask = {number:number;line:number};
 export type Observation = {id:string;projectId:string;project:string;inventory:string;inventoryId:string;host:string;at:string;ok:number;changed:number;failed:number;skipped:number;unreachable:number;line:number;failure?:DailyTask};
 export type ComparedRun = {id:string;at:string;status:string;revision:string;inventory:string;inventoryId:string;limit:string;duration:number|null;changes:DailyTask[]|null};
 export const api = {
+  incidents: (closed:boolean,offset:number) => http<{items:Incident[];more:boolean}>("GET",`/api/incidents?closed=${closed}&offset=${offset}`),
+  changeIncident:(id:string,body:{projectId:string;revision:number;action:"resolve"|"acknowledge";owner:string;note:string})=>http<void>("PUT","/api/incidents/"+id,body),
   shortcuts: () => http<{id:string;project:string;pinned:boolean;recent?:string}[]>("GET","/api/daily/templates"),
   pinTask: (id:string,pinned:boolean) => http("PUT","/api/daily/templates/"+id,{pinned}),
   shortcutTemplates: () => http<Template[]>("GET","/api/templates",undefined,true,true),

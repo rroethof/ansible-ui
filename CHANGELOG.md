@@ -4,6 +4,19 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.6.0 - 2026-12-17
+
+### Added
+
+- Group repeated run failures on Operations, with retained failure links and previous comparable success.
+- Acknowledge, assign, annotate and resolve project incidents. Audit operator actions and automatic recoveries.
+- Require matching execution context and host coverage for automatic recovery. Keep ambiguous and partial results open.
+- Link the next five milestones and fifteen issues in the roadmap.
+
+### Upgrade notes
+
+The API adds incident storage, indexes and run metadata at startup. Existing runs remain available without retroactive incident creation. Incidents follow retention of the latest failed run. Before an upgrade, stop dispatch, let active jobs finish and back up the database, secrets and files together.
+
 ## 1.5.0 - 2026-12-17
 
 ### Added

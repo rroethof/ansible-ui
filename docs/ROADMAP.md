@@ -1,8 +1,50 @@
-# Ansible UI roadmap after v1.0.0
+# Ansible UI roadmap after v1.5.0
 
-These milestones cover the first five minor releases after 1.0. See the changelog for release dates.
-Work starts on `develop`. Stable releases reach `master` through release pull requests.
-See the [changelog](../CHANGELOG.md) for shipped features and [milestones](https://github.com/rroethof/ansible-ui/milestones) for scheduled work.
+Each milestone has three tracked issues and a shared acceptance test. Releases follow the order below without fixed dates. All changes must respect project access, scoped token restrictions and audit behavior.
+
+## [v1.6.0 · Operations inbox](https://github.com/rroethof/ansible-ui/milestone/14)
+
+- [#112](https://github.com/rroethof/ansible-ui/issues/112) Group consecutive failures by project, template, inventory and target selection. Keep the first failure, latest run, count and timestamps. Separate manual, scheduled and workflow sources.
+- [#113](https://github.com/rroethof/ansible-ui/issues/113) Let operators acknowledge an incident with a short note and optional assignee. Record changes in Audit. Acknowledgment leaves run results and notification delivery intact.
+- [#114](https://github.com/rroethof/ansible-ui/issues/114) Show open, acknowledged and recovered incidents on Operations. Link to the failing run and the last comparable success. If target coverage cannot be verified, require manual resolution with a reason.
+
+**Acceptance test.** Fail the same scheduled task three times. One incident links all three runs. A successful retry on one host leaves the wider failure open. A confirmed full recovery closes it. A user without project access sees no counts or details.
+
+## [v1.7.0 · Inventory changes](https://github.com/rroethof/ansible-ui/milestone/15)
+
+- [#115](https://github.com/rroethof/ansible-ui/issues/115) Save a bounded, project-scoped snapshot of host identifiers and group memberships after successful supported inventory resolution. Exclude host variables, facts and secrets. Set explicit retention.
+- [#116](https://github.com/rroethof/ansible-ui/issues/116) Compare two snapshots and show additions, removals and group changes. Distinguish incomplete, failed and empty resolutions.
+- [#117](https://github.com/rroethof/ansible-ui/issues/117) Flag unexpected target expansion at launch review and require renewed confirmation when the reviewed selection changes. Explain limitations for dynamic sources.
+
+**Acceptance test.** Move a host between groups, add two hosts and break the next inventory refresh. Preserve the last valid snapshot and show the failure. No false mass removal is recorded.
+
+## [v1.8.0 · Production approvals](https://github.com/rroethof/ansible-ui/milestone/16)
+
+- [#118](https://github.com/rroethof/ansible-ui/issues/118) Add optional separation of duties to existing approvals. Identify the requester and require an eligible second person. Define automated launch behavior for schedules, workflows, webhooks and service accounts.
+- [#119](https://github.com/rroethof/ansible-ui/issues/119) Display the proposed commit, inventory, limit, target count, reason and optional change reference. Expire stale requests and record decisions.
+- [#120](https://github.com/rroethof/ansible-ui/issues/120) Recheck access and the reviewed execution inputs before dispatch. Invalidate approval on material changes. Keep non-secret evidence in Audit.
+
+**Acceptance test.** A requester cannot approve their own protected launch. A changed target set or revoked permission prevents dispatch. A reviewer can approve a fresh request and trace the decision to one run.
+
+## [v1.9.0 · Staged maintenance](https://github.com/rroethof/ansible-ui/milestone/17)
+
+- [#121](https://github.com/rroethof/ansible-ui/issues/121) Extend sequential workflows with explicit pilot and follow-up batches from the reviewed target set. Prevent widening or duplicate execution across retries.
+- [#122](https://github.com/rroethof/ansible-ui/issues/122) Add stop conditions for failed or unreachable hosts, a maintenance deadline and a manual continuation gate.
+- [#123](https://github.com/rroethof/ansible-ui/issues/123) Summarize completed, failed, skipped and remaining hosts. Keep reboot a separate explicitly authorized action.
+
+**Acceptance test.** Two pilot hosts pass before the next batch can start. An unreachable pilot blocks continuation. After a restart the workflow stays paused and completed hosts are not repeated. Test only against disposable systems.
+
+## [v1.10.0 · Upgrade and recovery](https://github.com/rroethof/ansible-ui/milestone/18)
+
+- [#124](https://github.com/rroethof/ansible-ui/issues/124) Add a read-only preflight report for API and runner versions, disk space, active work, upcoming schedules and compatibility. Show unknown when infrastructure data is inaccessible.
+- [#125](https://github.com/rroethof/ansible-ui/issues/125) Publish a release manifest with the source commit, checksums and upgrade notes. Provide an operator-run verification procedure outside the API container.
+- [#126](https://github.com/rroethof/ansible-ui/issues/126) Record the last confirmed backup and isolated restore rehearsal with timestamp, version and outcome. Distinguish a file checksum from a successful restore. Keep deployment credentials and Docker control outside the web application.
+
+**Acceptance test.** A second administrator upgrades an isolated installation, verifies a synthetic credential and run, and restores the previous version using the documented procedure without the author's account or workstation.
+
+To exercise the inbox against disposable localhost targets, build the release images and run `VERIFY_INCIDENTS=1 python3 deploy/stable-test.py v1.6.0`. Use the PostgreSQL store tests for schedule isolation, stale updates and access changes.
+
+## Earlier releases
 
 ## [v1.1.0 · Review targets before running again](https://github.com/rroethof/ansible-ui/milestone/9)
 
