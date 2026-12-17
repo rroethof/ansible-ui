@@ -31,6 +31,16 @@ func (s *Server) maintenance(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, in)
 		return
 	}
+	// The global switch only needs the flag. Avoid scanning runs on each poll.
+	if r.URL.RawQuery == "" {
+		v, ok, err := s.store.GetSetting(ctx, "maintenance")
+		if err != nil || !ok || (v != "true" && v != "false") {
+			writeErr(w, 500, "Maintenance status unavailable")
+			return
+		}
+		writeJSON(w, 200, map[string]bool{"paused": v == "true"})
+		return
+	}
 	runs, e1 := strconv.Atoi(r.URL.Query().Get("runsDays"))
 	audit, e2 := strconv.Atoi(r.URL.Query().Get("auditDays"))
 	if e1 != nil || e2 != nil || runs < 0 || runs > 36500 || audit < 0 || audit > 36500 {

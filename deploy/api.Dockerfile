@@ -2,7 +2,7 @@
 FROM node:26-alpine AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json* ./
-RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
@@ -26,6 +26,8 @@ LABEL org.opencontainers.image.source="https://github.com/rroethof/ansible-ui" \
 RUN apk add --no-cache ca-certificates wget
 RUN addgroup -g 10001 aui && adduser -D -u 10001 -G aui aui && mkdir -p /data && chown aui:aui /data
 ENV HOME=/home/aui
+COPY LICENSE /usr/share/doc/ansible-ui/LICENSE
+COPY LICENSES/ /usr/share/doc/ansible-ui/LICENSES/
 USER 10001:10001
 COPY --from=build /out/api /usr/local/bin/api
 EXPOSE 8080

@@ -27,6 +27,7 @@ import {
   Webhook,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { MaintenanceProvider, MaintenanceSwitch } from "./Maintenance";
 import { LaunchButton } from "./Launcher";
 import { Select } from "./Select";
 import { useConnected } from "../lib/events";
@@ -70,6 +71,7 @@ export function Layout() {
   };
 
   return (
+    <MaintenanceProvider>
     <div className="flex h-screen overflow-hidden">
       <aside className="hidden w-60 shrink-0 select-none flex-col border-r border-border bg-surface md:flex">
         {/* Brand → Dashboard. select-none on the whole sidebar: chrome isn't meant
@@ -158,10 +160,11 @@ export function Layout() {
         <header className="flex h-14 shrink-0 select-none items-center justify-between border-b border-border bg-surface px-4 md:hidden">
           <Link to="/" className="flex items-center gap-2 text-sm font-semibold text-ink">
             {skin === "roethof" ? <AnsibleMark size={24} /> : <Terminal size={16} className="text-accent" />}
-            ansible·ui
+            <span className={user?.role === "admin" ? "hidden sm:inline" : ""}>ansible·ui</span>
           </Link>
           <div className="flex items-center gap-2">
             <Link to="/settings" aria-label={t("nav.settings")} className="btn-ghost"><SettingsIcon size={18} /></Link>
+            <MaintenanceSwitch compact />
             <LaunchButton />
           </div>
         </header>
@@ -170,5 +173,6 @@ export function Layout() {
         </main>
       </div>
     </div>
+    </MaintenanceProvider>
   );
 }

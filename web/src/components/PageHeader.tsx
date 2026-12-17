@@ -1,3 +1,4 @@
+import { MaintenanceSwitch } from "./Maintenance";
 import type { ReactNode } from "react";
 
 export function PageHeader({
@@ -15,7 +16,7 @@ export function PageHeader({
         <h1 className="text-lg font-semibold tracking-tight text-ink">{title}</h1>
         {subtitle && <p className="mt-0.5 text-sm text-ink-dim">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      <div className="flex flex-wrap items-center gap-2 empty:hidden"><MaintenanceSwitch />{actions}</div>
     </div>
   );
 }

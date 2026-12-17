@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **0.9.0** adds maintenance mode, recovery drills and host diagnostics.
-See the [release notes](CHANGELOG.md#090---2026-12-17) and
+Version **1.0.0** includes the admin maintenance switch and verified installation and rollback procedures.
+See the [release notes](CHANGELOG.md#100---2026-12-17) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers
@@ -191,8 +191,10 @@ and `LOG_HTTP_DESTINATIONS` on the API. See the [setup guide](docs/MONITORING.md
 
 ## Maintenance and failed runs
 
-Use **Administration → Logging** to pause dispatch across runners, check storage
-and preview retention before saving. New jobs can still queue. Follow the
+Administrators can switch **Maintenance** on or off in the page header beside
+**New run**. On phones, use the wrench switch. Confirm the change to pause or
+resume dispatch across runners. Open **Administration → Maintenance** to check
+the queue, storage and retention preview. Exports remain under **Monitoring & Logging**. New jobs can still queue. Follow the
 [backup and recovery guide](docs/RECOVERY.md) for a consistent snapshot and rollback.
 
 On a completed run, open **Host recap** to jump to the most severe recorded
@@ -457,6 +459,11 @@ The pull request template asks for verification steps and upgrade impact.
   Changes to `web/` or the Pages workflow on `master` publish the demo.
   You can also run **Deploy demo to GitHub Pages** manually on `master`.
   It uses mock data and the project path `/ansible-ui/`.
+
+## Stable release verification
+
+Follow the [installation and distribution checklist](docs/RELEASE.md) to verify
+a clean HTTPS installation, live WebSocket output, upgrade and rollback.
 
 ## License
 
