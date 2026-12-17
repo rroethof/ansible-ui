@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-17
+
 ### Added
 
 - Pause runner dispatch across replicas, inspect queue and storage usage and preview retention before saving.
