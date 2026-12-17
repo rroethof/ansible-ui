@@ -116,7 +116,7 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	line(&b, "ansibleui_runners", map[string]string{"state": "offline"}, float64(offline))
 	help(&b, "ansibleui_runner_load", "gauge", "Jobs currently dispatched to a runner.")
 	for _, rn := range runners {
-		line(&b, "ansibleui_runner_load", map[string]string{"runner": rn.Name, "runner_id": rn.ID}, float64(load[rn.ID]))
+		line(&b, "ansibleui_runner_load", map[string]string{"runner_id": rn.ID}, float64(load[rn.ID]))
 	}
 
 	h, err := s.store.HealthStats(ctx)
@@ -132,8 +132,27 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	line(&b, "ansibleui_schedules_overdue", nil, float64(h.Overdue))
 	help(&b, "ansibleui_delivery_failures_total", "counter", "Local log delivery errors and drops since startup.")
 	line(&b, "ansibleui_delivery_failures_total", nil, float64(s.monitor.failures.Load()))
+	help(&b, "ansibleui_runner_draining", "gauge", "Runner excluded from new assignments.")
+	help(&b, "ansibleui_runner_temp_free_bytes", "gauge", "Last observed temporary disk space.")
+	help(&b, "ansibleui_runner_preparation_seconds_total", "counter", "Preparation time before successful handoff to playbook.")
+	help(&b, "ansibleui_runner_prepared_total", "counter", "Preparations reaching playbook start.")
+	help(&b, "ansibleui_runner_cache_total", "counter", "Galaxy cache decisions by outcome.")
 	for _, r := range runners {
 		labels := map[string]string{"runner_id": r.ID}
+		h := r.Health
+		drain := 0.0
+		if r.Draining {
+			drain = 1
+		}
+		line(&b, "ansibleui_runner_draining", labels, drain)
+		if h.Ansible != "" && h.Free >= 0 {
+			line(&b, "ansibleui_runner_temp_free_bytes", labels, float64(h.Free))
+		}
+		line(&b, "ansibleui_runner_preparation_seconds_total", labels, float64(h.PrepMS)/1000)
+		line(&b, "ansibleui_runner_prepared_total", labels, float64(h.Prepared))
+		for outcome, n := range map[string]int64{"hit": h.Hits, "miss": h.Misses, "bypass": h.Bypass} {
+			line(&b, "ansibleui_runner_cache_total", map[string]string{"runner_id": r.ID, "outcome": outcome}, float64(n))
+		}
 		line(&b, "ansibleui_runner_capacity", labels, float64(r.MaxConcurrent))
 		online := 0.0
 		if runnerStatus(r) == "online" {

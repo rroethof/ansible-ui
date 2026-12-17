@@ -188,6 +188,63 @@ zabbix_export:
       - lld_macro: '{#NAME}'
         path: $.name
       item_prototypes:
+      - uuid: 13bc2f599ed1499d9da0b700cb18605b
+        type: DEPENDENT
+        name: Runner {#NAME} · Drain mode
+        key: aui.runner.draining[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].draining.first()
+      - uuid: 5897575d8be04a85a391fdba6b30c6e1
+        type: DEPENDENT
+        name: Runner {#NAME} · Mean preparation in seconds
+        key: aui.runner.preparation[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].preparation.first()
+        value_type: FLOAT
+        units: s
+      - uuid: 8b162f2ca5d94607aaac071b2ef19b7b
+        type: DEPENDENT
+        name: Runner {#NAME} · Galaxy hits
+        key: aui.runner.hits[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].hits.first()
+      - uuid: 97ba3abf245e41f8bcd952b4a7573bb8
+        type: DEPENDENT
+        name: Runner {#NAME} · Galaxy misses
+        key: aui.runner.misses[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].misses.first()
+      - uuid: 5b42832a945a470f91e510ac178ebf13
+        type: DEPENDENT
+        name: Runner {#NAME} · Galaxy bypasses
+        key: aui.runner.bypass[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].bypass.first()
       - uuid: 662779f0abf14ab9b99331e40d511867
         type: DEPENDENT
         name: Runner {#NAME} · Online

@@ -20,12 +20,13 @@ import { api } from "../lib/api";
 import { actionLabel, fmtRelative } from "../lib/format";
 import { usePrefs } from "../lib/prefs";
 
-type Tab = "overview" | "activity" | "history";
+import { Operations } from "../components/Operations";
+type Tab = "operations" | "overview" | "activity" | "history";
 
 export function Dashboard() {
   const { t, skin } = usePrefs();
   const { user } = useAuth();
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("operations");
   const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats, refetchInterval: 2000 });
   const d = stats.data;
   const recent = d?.recentRuns ?? [];
@@ -46,8 +47,8 @@ export function Dashboard() {
         actions={<LaunchButton />}
       />
       <Page>
-        <div className="mb-4 flex gap-1 border-b border-border">
-          {(["overview", "activity", "history"] as Tab[]).map((tb) => (
+        <div className="mb-4 flex overflow-x-auto gap-1 border-b border-border">
+          {(["operations","overview", "activity", "history"] as Tab[]).map((tb) => (
             <button
               key={tb}
               onClick={() => setTab(tb)}
@@ -64,7 +65,7 @@ export function Dashboard() {
 
         {tab === "activity" && <ActivityFeed />}
         {tab === "history" && <History />}
-        {tab !== "overview" ? null : (
+        {tab !== "overview" && tab !== "operations" ? null : (
         <>
         {skin === "roethof" && (
           <section className="fox-banner">
@@ -80,6 +81,7 @@ export function Dashboard() {
             <Motto />
           </section>
         )}
+        {tab==="operations" ? <Operations/> : <>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard pixel={0} icon={FolderGit2} label={t("dash.projects")} value={d?.projects} to="/projects" />
           <StatCard pixel={1} icon={ListChecks} label={t("dash.templates")} value={d?.templates} to="/templates" />
@@ -135,6 +137,7 @@ export function Dashboard() {
             </div>
           </div>
         </div>
+        </>}
         </>
         )}
       </Page>

@@ -43,9 +43,15 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.4.0** adds personal task pins, host history and run comparison.
-See the [release notes](CHANGELOG.md#140---2026-12-17) and
+Version **1.5.0** adds Operations, runner health and rolling maintenance.
+See the [release notes](CHANGELOG.md#150---2026-12-17) and
 [image rebuild instructions](#build-container-images).
+
+### Operations
+
+The landing page shows your pinned and recent tasks, failed runs, upcoming schedules in browser time, runner health and waiting jobs. Open a task to review the matching templates and choose targets before launch. Open a queued run for its age and dispatch reason. The previous dashboard remains under **Overview**, with **Activity** and **History** alongside it.
+
+Administrators can [drain a runner](docs/RUNNERS.md#rolling-maintenance) without interrupting assigned work. Use [Monitoring](docs/MONITORING.md#runner-telemetry) to track queue age, preparation time and Galaxy cache outcomes.
 
 ### Sessions and trusted browsers
 

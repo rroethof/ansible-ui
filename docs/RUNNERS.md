@@ -45,7 +45,7 @@ Compose files for future updates. To pause the extra workers, run
    and other directory-only projects can run only on the built-in runner.
 2. Open a template for that project and set **Runner** to `lab`. Leave
    **Runner tag (affinity)** empty on the inventory unless it should override
-   the template. An empty selection or `default` uses the built-in runner.
+   the template. An empty selection uses the `default` pool. Local projects stay on the configured built-in runner.
 3. Launch two independent jobs with overlapping durations. Make sure template
    limits allow them to overlap. Check the activity on **Runners**.
 4. A third job waits if both slots are busy. The dispatcher selects an online
@@ -63,7 +63,7 @@ reach the selected hosts.
 | `API_URL` | API base URL reachable from the worker, without the `/api` suffix. |
 | `RUNNER_ADVERTISE_URL` | Unique WebSocket base URL reachable from the API, without `/v1/exec`. The API also uses HTTP on this address for Git sync. |
 | `RUNNER_NAME` | A recognizable name for the Runners page. |
-| `RUNNER_TAGS` | Comma-separated tags, for example `lab,amsterdam`. Reserve `default` for the built-in runner. |
+| `RUNNER_TAGS` | Comma-separated tags, for example `lab,amsterdam`. Only share `default` with agents trusted to run untagged Git jobs. |
 | `RUNNER_CONCURRENCY` | Concurrent job limit per tagged runner. Zero means unlimited. |
 | `RUNNER_TOKEN` | Shared registration and heartbeat secret on the API and workers. |
 
@@ -78,3 +78,11 @@ empty. The token covers registration and heartbeats only. Keep worker endpoints
 private and use a protected network between hosts. Do not publish port 8081
 to the internet. Use unique addresses instead of scaling a single service with
 a shared advertised URL, because the registry identifies runners by URL.
+
+## Rolling maintenance
+
+In **Runners**, check the tag, active count and Ansible version on the replacement first. Select **Drain** as an administrator. The database excludes this runner when claiming new jobs. Already claimed jobs continue. Wait for zero active jobs before stopping it. Drain state survives registration at the same URL. Verify health after replacement, then **Resume** to accept waiting work.
+
+An inventory tag wins over a template tag. Git work can move to another matching online runner with capacity. Directory-only work stays local. A single-runner installation queues work while drained. The built-in runner also serves Git sync and target previews. Drain covers job dispatch only. Use global maintenance and block traffic before stopping that service for a full upgrade.
+
+Run `VERIFY_RUNNERS=1 python3 deploy/stable-test.py v1.5.0` after building both images. This isolated test uses a throwaway Git repository and a second runner. It checks affinity, in-flight work, fallback and metric recovery.

@@ -29,7 +29,7 @@ const Ctx = createContext<Prefs | null>(null);
 // Translation dictionary. English is the source/fallback; add keys as needed.
 const dict: Record<Lang, Record<string, string>> = {
   en: {
-    "nav.dashboard": "Dashboard",
+    "nav.dashboard": "Operations",
     "nav.projects": "Projects",
     "nav.repositories": "Repositories",
     "nav.templates": "Templates",
@@ -481,7 +481,8 @@ const dict: Record<Lang, Record<string, string>> = {
     "status.failed": "Failed",
     "status.canceled": "Canceled",
     // Dashboard
-    "dash.title": "Dashboard",
+    "dash.tab.operations":"Operations",
+    "dash.title": "Operations",
     "dash.subtitle": "Overview of your automation control plane",
     "dash.tab.overview": "Overview",
     "dash.tab.activity": "Activity",

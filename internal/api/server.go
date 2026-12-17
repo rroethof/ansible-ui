@@ -222,6 +222,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/runners", s.handleListRunners)
 	mux.HandleFunc("POST /api/runners/register", s.handleRegisterRunner)
 	mux.HandleFunc("POST /api/runners/{id}/heartbeat", s.handleRunnerHeartbeat)
+	mux.HandleFunc("PUT /api/runners/{id}/drain", s.drainRunner)
 	mux.HandleFunc("DELETE /api/runners/{id}", s.handleDeleteRunner)
 
 	// external secret managers (HashiCorp Vault, …)

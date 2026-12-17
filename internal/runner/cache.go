@@ -304,11 +304,14 @@ func (c *galaxyCache) prepare(spec *model.ExecSpec, files []string, dir string, 
 			if err := b.restore(dir); err != nil {
 				return err
 			}
+			cacheHits.Add(1)
 			log("Galaxy cache hit · %d bytes · %d hits · last used %s", b.size, hits, last.UTC().Format(time.RFC3339))
 			return nil
 		}
+		misses.Add(1)
 		log("Galaxy cache miss · refresh=%t", spec.RefreshGalaxy)
 	} else {
+		bypass.Add(1)
 		log("Galaxy cache bypass · revalidating dependencies")
 	}
 	for _, file := range files {

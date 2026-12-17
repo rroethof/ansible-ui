@@ -31,7 +31,9 @@ export function Templates() {
   const qc = useQueryClient();
   const { currentId } = useProject();
   const {user}=useAuth();
-  const [daily,setDaily]=useState("");
+  const params=new URLSearchParams(location.search);
+  const view=params.get("view");
+  const [daily,setDaily]=useState(!isDemo() && (view==="pinned"||view==="recent") ? view : "");
   const shortcuts=useQuery({queryKey:["shortcuts",user?.id],queryFn:api.shortcuts,enabled:!isDemo(),refetchInterval:15000,gcTime:0,refetchOnWindowFocus:true});
   const quick=new Map((shortcuts.isError?[]:shortcuts.data??[]).map(x=>[x.id,x]));
   const pin=useMutation({mutationFn: (id:string)=>api.pinTask(id,!quick.get(id)?.pinned),onSuccess:()=>qc.invalidateQueries({queryKey:["shortcuts"]})});
@@ -51,7 +53,7 @@ export function Templates() {
   const [activeView, setActiveView] = useState("");
   const [appFilter, setAppFilter] = useState("");
   const [typeFilter, setTypeFilter] = useState("task");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(params.get("search")??"");
   const [draggingId, setDraggingId] = useState("");
   const [dropTargetId, setDropTargetId] = useState("");
   const [sort, setSort] = useState("manual");

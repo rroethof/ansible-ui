@@ -102,6 +102,7 @@ func (s *Server) leadAndSchedule(ctx context.Context, lead *store.Leadership) {
 // nudge (a launch / finished run on this replica) and on a short poll (to catch
 // runs queued by other replicas). Stops when ctx is cancelled (lost leadership).
 func (s *Server) runDrainer(ctx context.Context) {
+	go s.probeBuiltin(ctx)
 	t := time.NewTicker(2 * time.Second)
 	defer t.Stop()
 	s.drainQueue(ctx) // pick up anything already queued (incl. survivors of a restart)

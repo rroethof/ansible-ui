@@ -315,6 +315,7 @@ func (s *Store) GetRunEnvelope(ctx context.Context, id string) ([]byte, error) {
 func (s *Store) ClaimQueuedRun(ctx context.Context, id, runnerID string) (bool, error) {
 	ct, err := s.pool.Exec(ctx,
 		`UPDATE runs SET status=$2, runner_id=$3 WHERE id=$1 AND status=$4
+        AND ($3='' OR EXISTS (SELECT 1 FROM runners WHERE id=$3 AND NOT draining AND last_seen_at>now()-interval '45 seconds' FOR SHARE))
         AND (SELECT value FROM app_settings WHERE key='maintenance' FOR SHARE)='false'
         AND NOT EXISTS (
           SELECT 1 FROM schedules sc

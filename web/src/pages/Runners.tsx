@@ -44,17 +44,24 @@ function RunnerRow({ runner, isAdmin, lang }: { runner: Runner; isAdmin: boolean
   const qc = useQueryClient();
   const confirm = useConfirm();
   const online = runner.status === "online";
+  const drain = useMutation({
+    mutationFn:()=>api.drainRunner(runner.id,!runner.draining),
+    onSuccess:()=>qc.invalidateQueries({queryKey:["runners"]}),
+  });
+  const h=runner.health;
+  const action=runner.draining?"Resume":"Drain";
   const del = useMutation({
     mutationFn: () => api.deleteRunner(runner.id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["runners"] }),
   });
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-3 px-4 py-3">
       <Server size={18} className={online ? "text-accent" : "text-ink-faint"} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm text-ink">{runner.name || runner.url}</span>
+          {runner.draining && <span className="chip">Draining</span>}
           {runner.builtin && <span className="chip text-[10px] uppercase">{t("runner.builtin")}</span>}
           <span className={clsx("inline-flex items-center gap-1.5 text-xs", online ? "text-success" : "text-ink-faint")}>
             <span className={clsx("h-1.5 w-1.5 rounded-full", online ? "bg-success" : "bg-ink-faint/50")} />
@@ -62,11 +69,17 @@ function RunnerRow({ runner, isAdmin, lang }: { runner: Runner; isAdmin: boolean
           </span>
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 truncate font-mono text-xs text-ink-faint">
-          <span>{runner.url}</span>
+          <span>{runner.url}</span><span>· {runner.active??0} active</span>
+          {runner.version && <span>· {runner.version}</span>}
           {runner.platform && <span>· {runner.platform}</span>}
           <span>· {runner.maxConcurrent && runner.maxConcurrent > 0 ? t("runner.cap").replace("{n}", String(runner.maxConcurrent)) : t("runner.capUnlimited")}</span>
           {!runner.builtin && runner.lastSeenAt && <span>· {t("runner.seen")} {fmtRelative(runner.lastSeenAt, lang)}</span>}
         </div>
+        {h?.ansible && <div className="mt-1 text-xs text-ink-dim">
+          Ansible {h.ansible} · {h.capabilities?.join(", ")} {h.freeBytes>=0 && "· "+(h.freeBytes/1073741824).toFixed(1)+" GiB temp free"}
+          <div>Mean prep {h.prepared?(h.prepMs/h.prepared/1000).toFixed(2)+" s":"—"} · Galaxy {h.hits} hits / {h.misses} misses / {h.bypass} bypasses</div>
+        </div>}
+        {drain.error && <p role="alert">{drain.error.message}</p>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
         {runner.tags?.length ? (
@@ -77,7 +90,10 @@ function RunnerRow({ runner, isAdmin, lang }: { runner: Runner; isAdmin: boolean
           <span className="text-xs text-ink-faint/60">{t("runner.noTags")}</span>
         )}
       </div>
-      {isAdmin && !runner.builtin && (
+      {isAdmin && <button className="btn-outline" disabled={drain.isPending} onClick={()=>confirm({
+        confirmLabel:action,danger:false,title:action+" "+runner.name+"?",body:runner.draining?"Waiting jobs can start immediately.":"Active jobs will finish. Jobs without another eligible runner will wait."
+      }).then(ok=>ok&&drain.mutate())}>{action}</button>}
+      {isAdmin && !runner.builtin && !runner.draining && (
         <button
           className="btn-ghost p-1.5"
           title={t("common.delete")}

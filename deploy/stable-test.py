@@ -50,7 +50,7 @@ def api(path, body=None, method=None):
     request = urllib.request.Request(base + path, json.dumps(body).encode() if body is not None else None,
                                      {"Content-Type": "application/json"}, method=method)
     with client.open(request, timeout=30) as response:
-        return json.load(response)
+        return json.loads(response.read() or "null")
 
 
 def wait(run, expected):
@@ -90,6 +90,9 @@ proxy.write_text(json.dumps({"services": {"proxy": {
     "image": "nginx:alpine", "depends_on": ["api"],
     "ports": ["127.0.0.1:0:443"], "volumes": [str(root) + ":/etc/nginx/conf.d:ro"]
 }}}))
+if os.getenv("VERIFY_RUNNERS") == "1":
+    from verify_runners import configure
+    configure(proxy, source)
 compose.extend(["-f", str(proxy)])
 tls = ssl.create_default_context(cafile=str(cert))
 jar = urllib.request.HTTPCookieProcessor()
@@ -160,6 +163,9 @@ try:
     if os.getenv("VERIFY_DAILY") == "1":
         from verify_daily import verify
         verify(api, wait, pid, rid)
+    if os.getenv("VERIFY_RUNNERS") == "1":
+        from verify_runners import verify
+        verify(api, dc, wait, client, base, env["METRICS_TOKEN"])
     print("PASS clean HTTPS, secure cookie, no demo, dispatch switch, live WSS, recap and saved log")
 finally:
     dc("down", "-v")

@@ -112,4 +112,9 @@
     <field name="result">^success$</field>
     <description>Ansible UI - Second factor disabled ($(actor))</description>
   </rule>
+  <rule id="110619" level="3">
+    <if_sid>110600</if_sid>
+    <field name="event" type="pcre2">^(maintenance[.]updated|runner[.](drained|resumed))$</field>
+    <description>Ansible UI - Dispatch change $(event) by $(actor)</description>
+  </rule>
 </group>

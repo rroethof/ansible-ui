@@ -10,7 +10,7 @@ import (
 )
 
 const runnerSelect = `
-	SELECT id, name, url, tags, platform, version, max_concurrent, builtin, last_seen_at, created_at, updated_at
+	SELECT draining,health,id, name, url, tags, platform, version, max_concurrent, builtin, last_seen_at, created_at, updated_at
 	FROM runners`
 
 // UpsertRunner registers (or refreshes) a runner keyed by its URL, stamping the
@@ -21,18 +21,18 @@ func (s *Store) UpsertRunner(ctx context.Context, r *model.Runner) error {
 	}
 	return s.pool.QueryRow(ctx, `
 		INSERT INTO runners (id, name, url, tags, platform, version, max_concurrent, builtin, last_seen_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now())
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8, CASE WHEN $8 THEN NULL ELSE now() END)
 		ON CONFLICT (url) DO UPDATE SET
 		    name=excluded.name, tags=excluded.tags, platform=excluded.platform,
-		    version=excluded.version, max_concurrent=excluded.max_concurrent, last_seen_at=now(), updated_at=now()
+		    version=excluded.version, max_concurrent=excluded.max_concurrent, last_seen_at=CASE WHEN runners.builtin THEN runners.last_seen_at ELSE now() END, updated_at=now()
 		RETURNING id, created_at, updated_at`,
 		r.ID, r.Name, r.URL, marshalJSON(r.Tags, "[]"), r.Platform, r.Version, r.MaxConcurrent, r.Builtin).
 		Scan(&r.ID, &r.CreatedAt, &r.UpdatedAt)
 }
 
 // HeartbeatRunner stamps a runner's last-seen time.
-func (s *Store) HeartbeatRunner(ctx context.Context, id string) error {
-	ct, err := s.pool.Exec(ctx, `UPDATE runners SET last_seen_at=now() WHERE id=$1`, id)
+func (s *Store) HeartbeatRunner(ctx context.Context, id string, h model.RunnerHealth) error {
+	ct, err := s.pool.Exec(ctx, `UPDATE runners SET last_seen_at=now(), health=$2 WHERE id=$1 AND NOT builtin`, id, marshalJSON(h, "{}"))
 	if err != nil {
 		return err
 	}
@@ -70,7 +70,7 @@ func (s *Store) GetRunner(ctx context.Context, id string) (*model.Runner, error)
 func (s *Store) FindOnlineRunnerByTag(ctx context.Context, tag string) (*model.Runner, error) {
 	return scanRunner(s.pool.QueryRow(ctx, runnerSelect+`
 		WHERE tags @> jsonb_build_array($1::text)
-		  AND (builtin OR last_seen_at > now() - interval '45 seconds')
+		  AND last_seen_at > now() - interval '45 seconds' AND NOT draining
 		ORDER BY last_seen_at DESC NULLS LAST LIMIT 1`, tag))
 }
 
@@ -79,7 +79,7 @@ func (s *Store) FindOnlineRunnerByTag(ctx context.Context, tag string) (*model.R
 func (s *Store) ListOnlineRunnersByTag(ctx context.Context, tag string) ([]*model.Runner, error) {
 	rows, err := s.pool.Query(ctx, runnerSelect+`
 		WHERE tags @> jsonb_build_array($1::text)
-		  AND (builtin OR last_seen_at > now() - interval '45 seconds')
+		  AND last_seen_at > now() - interval '45 seconds' AND NOT draining
 		ORDER BY last_seen_at DESC NULLS LAST`, tag)
 	if err != nil {
 		return nil, err
@@ -110,14 +110,27 @@ func (s *Store) DeleteRunner(ctx context.Context, id string) error {
 
 func scanRunner(row rowScanner) (*model.Runner, error) {
 	var r model.Runner
-	var tags []byte
-	err := row.Scan(&r.ID, &r.Name, &r.URL, &tags, &r.Platform, &r.Version, &r.MaxConcurrent, &r.Builtin, &r.LastSeenAt, &r.CreatedAt, &r.UpdatedAt)
+	var tags, health []byte
+	err := row.Scan(&r.Draining, &health, &r.ID, &r.Name, &r.URL, &tags, &r.Platform, &r.Version, &r.MaxConcurrent, &r.Builtin, &r.LastSeenAt, &r.CreatedAt, &r.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
+	_ = json.Unmarshal(health, &r.Health)
 	_ = json.Unmarshal(tags, &r.Tags)
 	return &r, nil
+}
+
+func (s *Store) ProbeBuiltin(ctx context.Context, url string, h model.RunnerHealth) error {
+	_, err := s.pool.Exec(ctx, `UPDATE runners SET last_seen_at=now(),health=$2 WHERE builtin AND url=$1`, url, marshalJSON(h, "{}"))
+	return err
+}
+func (s *Store) DrainRunner(ctx context.Context, id string, value bool) error {
+	ct, err := s.pool.Exec(ctx, `UPDATE runners SET draining=$2,updated_at=now() WHERE id=$1`, id, value)
+	if err == nil && ct.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
 }

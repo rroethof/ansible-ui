@@ -46,6 +46,9 @@ func (s *Server) handleGetRun(w http.ResponseWriter, r *http.Request) {
 		s.handleStoreErr(w, err)
 		return
 	}
+	if run.Status == model.StatusQueued {
+		run.QueueReason = s.waitReason(r.Context(), run.ID)
+	}
 	if run.RunnerID != "" {
 		if rn, rerr := s.store.GetRunner(r.Context(), run.RunnerID); rerr == nil {
 			run.RunnerName = rn.Name
