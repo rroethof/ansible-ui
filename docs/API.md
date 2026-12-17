@@ -24,7 +24,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 - [Hosts](#hosts) (5)
 - [Notifications](#notifications) (6)
 - [Integrations](#integrations) (5)
-- [Runners](#runners) (4)
+- [Runners](#runners) (5)
 - [Applications](#applications) (4)
 - [Template Views](#template-views) (4)
 - [Users & Tokens](#users--tokens) (6)
@@ -311,8 +311,9 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 
 | Method | Path | Access | Summary |
 |--------|------|--------|---------|
-| `GET` | `/api/runners` | auth | List runners with derived online/offline status + tags |
+| `GET` | `/api/runners` | auth | List runners with online state, tags, active count, drain state and health samples |
 | `POST` | `/api/runners/register` | public | Runner self-registration (auth: X-Runner-Token header, not a user session). Upserts by URL. maxConcurrent caps simultaneous jobs (0 = unlimited). |
+| `PUT` | `/api/runners/{id}/drain` | **admin** | Send `{"draining":true}` to pause assignments or `false` for the field to resume. Active jobs continue. |
 | `DELETE` | `/api/runners/{id}` | **admin** | Remove a runner from the registry (not the built-in) |
 | `POST` | `/api/runners/{id}/heartbeat` | public | Runner heartbeat (auth: X-Runner-Token header) |
 

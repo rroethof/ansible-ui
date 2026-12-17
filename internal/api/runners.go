@@ -18,12 +18,7 @@ func (s *Server) runnerTokenOK(r *http.Request) bool {
 	return r.Header.Get("X-Runner-Token") == s.cfg.RunnerToken
 }
 
-// runnerStatus derives online/offline from the last heartbeat (built-in is
-// always online — it ships with the control plane).
 func runnerStatus(rn *model.Runner) string {
-	if rn.Builtin {
-		return "online"
-	}
 	if rn.LastSeenAt != nil && time.Since(*rn.LastSeenAt) < model.RunnerOnlineWindow {
 		return "online"
 	}
@@ -68,7 +63,15 @@ func (s *Server) handleRunnerHeartbeat(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, "invalid runner token")
 		return
 	}
-	if err := s.store.HeartbeatRunner(r.Context(), r.PathValue("id")); err != nil {
+	var h model.RunnerHealth
+	if r.ContentLength != 0 {
+		r.Body = http.MaxBytesReader(w, r.Body, 4096)
+		if decodeJSON(r, &h) != nil {
+			writeErr(w, 400, "Invalid heartbeat")
+			return
+		}
+	}
+	if err := s.store.HeartbeatRunner(r.Context(), r.PathValue("id"), h); err != nil {
 		s.handleStoreErr(w, err)
 		return
 	}
@@ -82,9 +85,15 @@ func (s *Server) handleListRunners(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	load, err := s.store.CountActiveRunsByRunner(r.Context())
+	if err != nil {
+		s.handleStoreErr(w, err)
+		return
+	}
 	out := make([]*model.Runner, 0, len(runners))
 	for _, rn := range runners {
 		rn.Status = runnerStatus(rn)
+		rn.Active = load[rn.ID]
 		out = append(out, rn)
 	}
 	writeJSON(w, http.StatusOK, out)

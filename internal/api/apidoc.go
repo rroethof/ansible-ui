@@ -334,11 +334,12 @@ var apiCatalog = []EndpointDoc{
 	{Method: "DELETE", Path: "/api/secret-backends/{id}", Group: "Key Store", Admin: true, Summary: "Delete a backend"},
 
 	// ---- Runners (distributed execution) ----
-	{Method: "GET", Path: "/api/runners", Group: "Runners", Auth: true, Summary: "List runners with derived online/offline status + tags"},
+	{Method: "GET", Path: "/api/runners", Group: "Runners", Auth: true, Summary: "List runners with online state, tags, active count, drain state and health samples"},
 	{Method: "POST", Path: "/api/runners/register", Group: "Runners",
 		Summary: "Runner self-registration (auth: X-Runner-Token header, not a user session). Upserts by URL. maxConcurrent caps simultaneous jobs (0 = unlimited).",
 		Request: `{"name":"edge-1","url":"ws://edge-1:8081","tags":["edge","gpu"],"platform":"linux/amd64","version":"1.0","maxConcurrent":2}`},
 	{Method: "POST", Path: "/api/runners/{id}/heartbeat", Group: "Runners", Summary: "Runner heartbeat (auth: X-Runner-Token header)"},
+	{Method: "PUT", Path: "/api/runners/{id}/drain", Group: "Runners", Auth: true, Admin: true, Summary: "Pause or resume new assignments without interrupting active runs", Request: `{"draining":true}`},
 	{Method: "DELETE", Path: "/api/runners/{id}", Group: "Runners", Admin: true, Summary: "Remove a runner from the registry (not the built-in)"},
 
 	// ---- Repositories ----

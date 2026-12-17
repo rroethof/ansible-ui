@@ -36,7 +36,7 @@ Allow only trusted destinations and restrict outgoing connections at the network
 4. Check **Latest data** for the database and version, then allow two or three
    one-minute polls for runner discovery. Verify the last poll in Administration.
    Stop a disposable test runner to check the offline trigger. The built-in runner
-   follows the control plane and has no independent heartbeat.
+   is probed every ten seconds by the leader. A sample expires after 45 seconds.
 
 The [dependent items](https://www.zabbix.com/documentation/7.0/en/manual/config/items/itemtypes/dependent_items)
 and runner discovery share one HTTP master item at `/metrics/zabbix`. The raw
@@ -137,3 +137,13 @@ warning assumes frequent collection. Local timestamps reset when the API restart
 | Runner offline | Check registration, heartbeat connectivity and runner logs. An idle runner still reports zero load. |
 | Delivery errors | Check the exact destination allowlist, receiver port and protocol. Compare the last error with the last local write. |
 | Local test succeeds without a Wazuh alert | Follow the test event through the relay. Remove container wrappers, verify the decoder and run wazuh-logtest on the received line. Check rule 110611 and manager alert thresholds. |
+
+## Runner telemetry
+
+Reimport the runners dashboard and Zabbix template after upgrading. The leader polls only its configured runner at `/v1/health`. Remote runners include samples in heartbeats. Keep these endpoints private. Check sample freshness with `ansibleui_runner_online` before interpreting disk or preparation figures.
+
+- `ansibleui_queue_oldest_seconds` returns to zero when the queue clears. Drain state is independent of connectivity. `ansibleui_runner_draining` is one while dispatch is disabled for that agent.
+- `ansibleui_runner_temp_free_bytes` measures the temporary filesystem. Capabilities report executables found on PATH.
+- `ansibleui_runner_preparation_seconds_total` and `ansibleui_runner_prepared_total` cover workspace and Galaxy preparation reaching playbook start. They exclude queue wait, Git sync and execution. Grafana shows a 15-minute mean. Zabbix shows the process mean.
+- `ansibleui_runner_cache_total` distinguishes hit, miss and bypass. Counters reset on runner restart. Group by runner ID, never by runner name or host.
+- Enable the **settings** category to forward `maintenance.updated`, `runner.drained` and `runner.resumed` to Wazuh. Free-text reasons remain in local audit records.

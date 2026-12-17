@@ -463,6 +463,9 @@ export interface Template {
 }
 
 export interface Runner {
+  draining?: boolean;
+  active?: number;
+  health?: { ansible:string;freeBytes:number;capabilities?:string[];prepared:number;prepMs:number;hits:number;misses:number;bypass:number };
   id: string;
   name: string;
   url: string;
@@ -510,6 +513,7 @@ export interface RunStats {
 }
 
 export interface Run {
+  queueReason?: string;
   source?: { inventoryId: string; templateId: string; branch?: string; runnerTag?: string };
   id: string;
   projectId: string;
@@ -1125,6 +1129,7 @@ export const api = {
 
   // distributed runners
   listRunners: () => http<Runner[]>("GET", "/api/runners"),
+  drainRunner:(id:string,draining:boolean)=>http<void>("PUT", "/api/runners/"+id+"/drain",{draining}),
   deleteRunner: (id: string) => http<void>("DELETE", `/api/runners/${id}`),
 
   // external secret backends (Vault, …)

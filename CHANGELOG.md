@@ -4,6 +4,16 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Open Operations by default with personal task shortcuts, failed runs, schedules, queue and runner health.
+- Inspect execution tools, Ansible core, temporary disk space and queue reasons. Drain one runner at a time while preserving inventory affinity.
+- Export runner preparation, drain and Galaxy cache data through Prometheus, Grafana and Zabbix. Route maintenance and runner audit events to the Wazuh settings category.
+
+### Upgrade notes
+
+Upgrade the API and built-in runner together. The API adds health and drain columns to PostgreSQL. Older built-in runners cannot answer the new health probe. Reimport monitoring templates and use `runner_id` instead of the removed `runner` name label on load metrics. Review any remote agents advertising `default` before resuming dispatch.
+
 ## 1.4.0 - 2026-12-17
 
 ### Added

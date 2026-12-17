@@ -17,6 +17,7 @@ func TestResumePolicy(t *testing.T) {
 	}
 	p := &model.Project{Name: "Ops", Slug: "ops"}
 	check(s.CreateProject(ctx, p))
+	check(s.UpsertRunner(ctx, &model.Runner{ID: "runner", URL: "ws://test"}))
 	tpl := &model.Template{Name: "check", ProjectID: p.ID, Playbook: "check.yml"}
 	check(s.CreateTemplate(ctx, tpl))
 	sc := &model.Schedule{TemplateID: tpl.ID, Name: "Monday", Cron: "0 2 * * 1", Timezone: "Europe/Amsterdam", Overlap: "latest"}
