@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-17
+
 ### Added
 
 - Show queue, Git, Galaxy and playbook timings in live and saved run logs.
