@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ansiToSpans, bannerHead } from "../lib/ansi";
@@ -143,6 +144,14 @@ export function LogView({ runId, active, finished }: { runId: string; active: bo
     return [...values];
   }, [lines]);
   const [selected, select] = useState(-1);
+  const {hash}=useLocation();
+  useEffect(()=>{
+    const target=/^#line-(\d+)$/.exec(hash);
+    if(!finalReady||!target)return;
+    const index=Number(target[1])-1;
+    const el=scrollRef.current?.children[index];
+    if(el){following.current=false;select(index);el.scrollIntoView({block:"center"});}
+  },[hash,finalReady,runId,lines.length]);
 
   if (q.isLoading && !useLive) {
     return (

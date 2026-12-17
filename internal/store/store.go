@@ -382,6 +382,13 @@ ALTER TABLE runs ADD COLUMN IF NOT EXISTS app text NOT NULL DEFAULT 'ansible';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS cancel_requested boolean NOT NULL DEFAULT false;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS action text NOT NULL DEFAULT '';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS launch_source jsonb;
+CREATE TABLE IF NOT EXISTS task_pins (
+ user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ template_id text NOT NULL REFERENCES templates(id) ON DELETE CASCADE,
+ PRIMARY KEY(user_id,template_id)
+);
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS history_pruned boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS runs_template_history_idx ON runs(template_id,created_at DESC);
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS inventory_name text NOT NULL DEFAULT '';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS commit_hash text NOT NULL DEFAULT '';
 -- inventory types: static (inline) | file | dynamic
@@ -434,6 +441,7 @@ ALTER TABLE runs ADD COLUMN IF NOT EXISTS cli_args jsonb NOT NULL DEFAULT '[]';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS workspace text NOT NULL DEFAULT '';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS auto_approve boolean NOT NULL DEFAULT false;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS triggered_by text NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS runs_recent_template_idx ON runs(triggered_by,template_id,created_at DESC);
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS log_times jsonb NOT NULL DEFAULT '[]';
 
 CREATE TABLE IF NOT EXISTS template_views (

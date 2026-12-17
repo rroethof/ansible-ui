@@ -4,6 +4,18 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-17
+
+### Added
+
+- Pin tasks and find recently launched templates across accessible projects without storing previous host selections.
+- Browse host results by project and inventory, follow failures to their log lines and see retention gaps.
+- Compare two completed runs of the same template by revision, inventory, limit, duration and changed tasks.
+
+### Upgrade notes
+
+The API adds a personal pins table, run indexes and a retention marker. Existing runs remain available. Historical runs without inventory IDs are shown separately.
+
 ## 1.3.0 - 2026-12-17
 
 ### Added

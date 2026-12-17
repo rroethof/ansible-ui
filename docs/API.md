@@ -181,6 +181,8 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 
 | Method | Path | Access | Summary |
 |--------|------|--------|---------|
+| `GET` | `/api/daily/templates` | auth | List personal task pins and recent template IDs across visible projects |
+| `PUT` | `/api/daily/templates/{id}` | auth | Set pinned to true or false for one visible task |
 | `GET` | `/api/templates` | auth | List templates (scoped to active project) |
 | `POST` | `/api/templates` | auth | Create a template (any app). type: task\|build\|deploy — deploy ships the latest successful run of buildTemplateId, injecting build_version/build_commit/build_run_id as extra-vars. |
 | `GET` | `/api/templates/all` | auth | List templates across EVERY project the caller can run in (each hydrated with projectName) — powers the cross-project workflow-step picker |
@@ -195,6 +197,8 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | Method | Path | Access | Summary |
 |--------|------|--------|---------|
 | `DELETE` | `/api/runs` | auth | Clear finished runs (optionally ?projectId=…); active/queued runs are kept |
+| `GET` | `/api/daily/hosts` | auth | Read observed host results for 25 retained runs. Optional host (exact alias) and offset parameters |
+| `GET` | `/api/runs/{id}/comparison` | auth | List completed runs of this template or pass other as a second run ID for a comparison |
 | `GET` | `/api/runs` | auth | List runs (scoped to active project) |
 | `POST` | `/api/runs/review` | auth | Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch. |
 | `POST` | `/api/runs` | auth | Launch an ad-hoc run |

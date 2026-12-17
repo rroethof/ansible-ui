@@ -494,9 +494,13 @@ func (s *Store) StreamRuns(ctx context.Context, projectID string, fn func(*model
 func (s *Store) DeleteRunsOlderThan(ctx context.Context, days int) ([]string, error) {
 	cutoff := time.Now().AddDate(0, 0, -days)
 	rows, err := s.pool.Query(ctx, `
-		DELETE FROM runs
-		WHERE status NOT IN ($1,$2,$3,$4) AND created_at < $5
-		RETURNING id`,
+		WITH removed AS (
+          DELETE FROM runs WHERE status NOT IN ($1,$2,$3,$4) AND created_at < $5
+          RETURNING id,project_id
+        ), marked AS (
+          UPDATE projects SET history_pruned=true WHERE NOT history_pruned
+          AND id IN (SELECT project_id FROM removed)
+        ) SELECT id FROM removed`,
 		model.StatusRunning, model.StatusPending, model.StatusQueued, model.StatusAwaiting, cutoff)
 	if err != nil {
 		return nil, err

@@ -2,7 +2,7 @@ import { LimitField } from "../components/LimitField";
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, ClipboardList, GripVertical, ListChecks, Package, Pencil, Play, Plus, Rocket, Search, Trash2, X } from "lucide-react";
+import { Star, ChevronDown, ChevronUp, ClipboardList, GripVertical, ListChecks, Package, Pencil, Play, Plus, Rocket, Search, Trash2, X } from "lucide-react";
 import { LaunchReview } from "../components/LaunchReview";
 import { isDemo } from "../lib/demo";
 import { Page, PageHeader } from "../components/PageHeader";
@@ -13,6 +13,7 @@ import { api, type AppId, type LaunchRequest, type Run, type SurveyVar, type Tem
 import { APP_LIST, AppBadge, appMeta, appText, actionsFor, defaultActionFor } from "../lib/apps";
 import { extraVarsToText, parseExtraVars } from "../lib/extravars";
 import { usePrefs } from "../lib/prefs";
+import { useAuth } from "../lib/auth";
 import { useProject } from "../lib/project";
 
 const templateSortOptions = [
@@ -29,9 +30,15 @@ export function Templates() {
   const prompt = usePrompt();
   const qc = useQueryClient();
   const { currentId } = useProject();
+  const {user}=useAuth();
+  const [daily,setDaily]=useState("");
+  const shortcuts=useQuery({queryKey:["shortcuts",user?.id],queryFn:api.shortcuts,enabled:!isDemo(),refetchInterval:15000,gcTime:0,refetchOnWindowFocus:true});
+  const quick=new Map((shortcuts.isError?[]:shortcuts.data??[]).map(x=>[x.id,x]));
+  const pin=useMutation({mutationFn: (id:string)=>api.pinTask(id,!quick.get(id)?.pinned),onSuccess:()=>qc.invalidateQueries({queryKey:["shortcuts"]})});
   const templates = useQuery({
-    queryKey: ["templates", "ordered", currentId],
-    queryFn: api.listOrderedTemplates,
+    queryKey: ["templates", "ordered", currentId,daily,user?.id],
+    queryFn: daily?api.shortcutTemplates:api.listOrderedTemplates,
+    refetchInterval:15000,refetchOnWindowFocus:true,gcTime:0,
   });
   const reorder = useMutation({
     mutationFn: api.reorderTemplates,
@@ -51,9 +58,11 @@ export function Templates() {
 
   const projectName = (id: string) => projects.data?.find((p) => p.id === id)?.name ?? "project";
 
-  const filtered = (templates.data ?? []).filter((t) => {
+  const filtered = (templates.isError ? [] : templates.data ?? []).filter((t) => {
+    if(daily==="pinned"&&!quick.get(t.id)?.pinned)return false;
+    if(daily==="recent"&&!quick.get(t.id)?.recent)return false;
     if (appFilter && (t.app || "ansible") !== appFilter) return false;
-    if (typeFilter && (t.type || "task") !== typeFilter) return false;
+    if (!daily && typeFilter && (t.type || "task") !== typeFilter) return false;
     if (search) {
       const q = search.toLowerCase();
       if (!t.name.toLowerCase().includes(q) && !t.playbook.toLowerCase().includes(q)) return false;
@@ -61,7 +70,8 @@ export function Templates() {
     return true;
   });
 
-  if (sort === "name-asc" || sort === "name-desc") {
+  if(daily==="recent") filtered.sort((a,b)=>Date.parse(quick.get(b.id)!.recent!)-Date.parse(quick.get(a.id)!.recent!));
+  else if (sort === "name-asc" || sort === "name-desc") {
     const { compare } = new Intl.Collator(lang, { numeric: true, sensitivity: "base" });
     const direction = sort === "name-asc" ? 1 : -1;
     filtered.sort((a, b) => direction * compare(a.name, b.name));
@@ -124,10 +134,15 @@ export function Templates() {
             { value: "deploy", label: t("tpl.typeDeploy") },
             { value: "", label: t("common.all") },
           ].map(({ value, label }) => (
-            <ViewTab key={value} label={label} active={typeFilter === value} onClick={() => setTypeFilter(value)} />
+            <ViewTab key={value} label={label} active={!daily && typeFilter === value} onClick={() => {setDaily("");setTypeFilter(value)}} />
           ))}
+          {!isDemo() && <>
+            <ViewTab label="Pinned" active={daily==="pinned"} onClick={()=>setDaily("pinned")} />
+            <ViewTab label="Recent" active={daily==="recent"} onClick={()=>setDaily("recent")} />
+          </>}
         </div>
-
+        {daily && <p className="mb-3 text-xs text-ink-dim">Across all permitted projects · Uses current template defaults</p>}
+        {(pin.error || shortcuts.error || templates.error) && <ErrorText>{(pin.error || shortcuts.error || templates.error)?.message}</ErrorText>}
         {!!views.data?.length && (
           <div role="group" aria-label="Saved views" className="mb-3 flex flex-wrap items-center gap-1.5">
             <ViewTab label="Clear view" active={!activeView && !appFilter && !search} onClick={() => applyView()} />
@@ -162,6 +177,7 @@ export function Templates() {
           />
           <Select
             className="w-48"
+            disabled={daily==="recent"}
             value={sort}
             onChange={setSort}
             options={templateSortOptions.map(({ label, value }) => ({ label: t(label), value }))}
@@ -175,7 +191,7 @@ export function Templates() {
         </div>
 
         {reorder.error && <div className="mb-4" role="alert"><ErrorText>{reorder.error.message}</ErrorText></div>}
-        {templates.isLoading ? (
+        {templates.isLoading || (!!daily && shortcuts.isLoading) ? (
           <div className="flex justify-center py-20 text-ink-faint">
             <Spinner />
           </div>
@@ -207,9 +223,10 @@ export function Templates() {
                 >
                   <TemplateCard
                     template={template}
-                    projectName={projectName(template.projectId)}
+                    projectName={quick.get(template.id)?.project || projectName(template.projectId)}
+                    pinControl={!isDemo() && (!template.type || template.type==="task") && <button className="btn-ghost p-1" title={quick.get(template.id)?.pinned?"Unpin task":"Pin task"} aria-pressed={!!quick.get(template.id)?.pinned} disabled={pin.isPending || shortcuts.isLoading || shortcuts.isError} onClick={()=>pin.mutate(template.id)}><Star size={16} className={quick.get(template.id)?.pinned?"fill-current text-accent":"text-ink-faint"} /></button>}
                     onEdit={() => setEditing(template)}
-                    reorderControls={sort === "manual" && filtered.length > 1 && (
+                    reorderControls={!daily && sort === "manual" && filtered.length > 1 && (
                       <div className="flex shrink-0 items-center gap-0.5">
                         <span
                           draggable={!reorder.isPending}
@@ -305,11 +322,12 @@ function TemplateCard({
   template,
   projectName,
   onEdit,
-  reorderControls,
+  pinControl, reorderControls,
 }: {
   template: Template;
   projectName: string;
   onEdit: () => void;
+  pinControl?: ReactNode;
   reorderControls?: ReactNode;
 }) {
   const { t } = usePrefs();
@@ -394,7 +412,7 @@ function TemplateCard({
 
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
         <div className="flex min-w-0 items-center gap-1">
-          {reorderControls}
+          {pinControl}{reorderControls}
           <span className="truncate text-xs text-ink-faint">{projectName}</span>
         </div>
         <button className="btn-primary shrink-0 px-3 py-1.5" onClick={run} disabled={busy}>
