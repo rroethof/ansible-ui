@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.3.0** adds schedule previews, overlap rules and maintenance queue review.
-See the [release notes](CHANGELOG.md#130---2026-12-17) and
+Version **1.4.0** adds personal task pins, host history and run comparison.
+See the [release notes](CHANGELOG.md#140---2026-12-17) and
 [image rebuild instructions](#build-container-images).
 
 ### Sessions and trusted browsers

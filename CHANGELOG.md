@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.4.0 - 2026-12-17
+
 ### Added
 
 - Pin tasks and find recently launched templates across accessible projects without storing previous host selections.
