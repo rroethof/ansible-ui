@@ -15,7 +15,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 - [Projects](#projects) (27)
 - [Inventories](#inventories) (8)
 - [Templates](#templates) (7)
-- [Runs](#runs) (13)
+- [Runs](#runs) (15)
 - [Workflows](#workflows) (10)
 - [Schedules](#schedules) (5)
 - [Repositories](#repositories) (7)
@@ -197,6 +197,8 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | Method | Path | Access | Summary |
 |--------|------|--------|---------|
 | `DELETE` | `/api/runs` | auth | Clear finished runs (optionally ?projectId=…); active/queued runs are kept |
+| `GET` | `/api/incidents` | auth | Active incidents in accessible projects. Use `closed=true` for history and `offset` for pages of 20. Scoped tokens excluded. |
+| `PUT` | `/api/incidents/{id}` | operator | Send `projectId`, current `revision`, `action` (acknowledge or resolve), optional `owner` username and `note` (required to resolve, maximum 500 characters). Refresh on 409. |
 | `GET` | `/api/daily/hosts` | auth | Read observed host results for 25 retained runs. Optional host (exact alias) and offset parameters |
 | `GET` | `/api/runs/{id}/comparison` | auth | List completed runs of this template or pass other as a second run ID for a comparison |
 | `GET` | `/api/runs` | auth | List runs (scoped to active project) |

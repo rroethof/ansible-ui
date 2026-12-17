@@ -53,6 +53,16 @@ The landing page shows your pinned and recent tasks, failed runs, upcoming sched
 
 Administrators can [drain a runner](docs/RUNNERS.md#rolling-maintenance) without interrupting assigned work. Use [Monitoring](docs/MONITORING.md#runner-telemetry) to track queue age, preparation time and Galaxy cache outcomes.
 
+### Incident inbox
+
+On **Operations**, expand an active incident to inspect the first and latest failure times, retained run links and the last comparable success. **Acknowledge** records ownership and a short note. Enter the exact username of an active project operator or leave it empty. Use **Edit assignment** to hand over. Acknowledgment does not suppress notifications, change run results or pause a schedule. Notes are visible to project viewers. Keep secrets out of them.
+
+A later successful Ansible play can mark the incident **recovered** when it starts after the latest failure and matches the execution context and observed hosts. The inbox separates projects, playbooks, templates, inventories, limits, tags, environments, check mode, schedules, workflow steps and manual or webhook launches. It uses a digest of sorted host aliases from a single standard recap. Different or missing coverage across failures requires manual review. A partial retry, skipped-only host or ambiguous recap cannot confirm recovery. Choose **Resolve** with a reason after verifying the outcome. **Closed** distinguishes manual resolution from automatic recovery.
+
+The inbox tracks runs finishing from v1.6.0 onwards. Removing the latest failed run, including through retention, removes the associated incident. Previous run links only cover retained history. View access controls reads, and operators need both view and run permissions to make changes. Audit records the actor, incident ID and action without copying notes.
+
+See the [roadmap after v1.5.0](docs/ROADMAP.md) for milestones and acceptance tests.
+
 ### Sessions and trusted browsers
 
 In **My account**, review active sessions and trusted browsers. **End session**

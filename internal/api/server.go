@@ -356,6 +356,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/notification-logs", s.handleListNotificationLogs)
 	mux.HandleFunc("GET /api/secret-access-logs", s.handleListSecretAccessLogs)
 
+	mux.HandleFunc("GET /api/incidents", s.incidents)
+	mux.HandleFunc("PUT /api/incidents/{id}", s.incidents)
 	mux.HandleFunc("GET /api/daily/templates", s.dailyTemplates)
 	mux.HandleFunc("PUT /api/daily/templates/{id}", s.scoped("templates", "view", s.dailyTemplates))
 	mux.HandleFunc("GET /api/daily/hosts", s.hostHistory)
