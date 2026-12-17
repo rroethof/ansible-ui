@@ -107,6 +107,7 @@ func (s *Server) dispatchRun(run *model.Run, env launchEnvelope, url, id string)
 			return errNotReady("workspace sync on runner failed: " + rres.Error)
 		}
 	}
+	env.Spec.QueuedAt = run.CreatedAt
 	s.manager.Start(run, env.Spec, url)
 	return nil
 }

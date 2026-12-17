@@ -740,7 +740,7 @@ export interface TargetPreview {
 export interface LaunchRequest {
   workspace?: string;
   runnerTag?: string;
-  review?: { from?: string; retry: boolean; unreachable: boolean; confirm?: string; acceptUnknown?: boolean };
+  review?: { refreshGalaxy?: boolean; from?: string; retry: boolean; unreachable: boolean; confirm?: string; acceptUnknown?: boolean };
   projectId: string;
   app?: AppId;
   action?: string;

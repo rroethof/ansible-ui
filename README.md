@@ -248,6 +248,22 @@ The runner also supports scripts and infrastructure tools such as Terraform
 and OpenTofu. See the [architecture](docs/ARCHITECTURE.md) for how the API,
 runner and PostgreSQL work together.
 
+### Galaxy dependency cache
+
+The run log shows queue time, checkout, Galaxy installation and playbook time. Git runs use the commit recorded at launch, even after waiting for approval or maintenance. Commit project inputs to Git and declare generated files as artifacts. The runner removes the temporary checkout after execution. Keep infrastructure state outside a Git checkout.
+
+Pin public Galaxy requirements for the fastest warm runs. For example, in `requirements.yml` use
+
+```yaml
+collections:
+  - name: ansible.posix
+    version: "2.1.0"
+```
+
+A runner keeps verified installations in memory per project. The key covers the source, requirement files, resolved versions, configuration and Galaxy runtime. Each run gets a private copy. With a single combined requirements file the runner also checks named SSH Git role branches and unversioned public collections before reuse. These checks still require network access. Unsupported formats, private Galaxy servers, custom Galaxy arguments and unresolved references use the regular installation path. An installation error stops the play.
+
+Choose **Refresh Galaxy dependencies for this run** during target review to rebuild the matching entry. Check the log for hit count, installation size and previous use. Each runner keeps at most 64 entries and 128 MiB of cached files. Installations over 64 MiB are skipped. Entries expire after 24 hours of inactivity and are cleaned up on access or insertion. Restarting a runner clears its cache. A separate runner starts cold.
+
 ### Review and repeat runs
 
 Open a run and choose the rerun action to review the current template, inventory and limit. Supply fresh survey answers and any ad-hoc variables again. Project access and approval rules still apply. For runs recorded before 1.1, select the inventory manually.

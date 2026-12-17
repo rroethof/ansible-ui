@@ -363,19 +363,26 @@ func StartGalaxy(reqFile string, spec model.ExecSpec) (*Process, error) {
 }
 
 // GalaxyRequirements returns the requirements files present in dir (relative).
-func GalaxyRequirements(dir string) []string {
+func GalaxyRequirements(dir string) ([]string, error) {
 	root, err := workspace(dir)
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	defer root.Close()
 	var out []string
 	for _, f := range []string{"requirements.yml", "requirements.yaml", "roles/requirements.yml", "collections/requirements.yml"} {
-		if st, err := root.Stat(f); err == nil && !st.IsDir() {
-			out = append(out, f)
+		st, err := root.Stat(f)
+		if os.IsNotExist(err) {
+			if _, e := root.Lstat(f); os.IsNotExist(e) {
+				continue
+			}
 		}
+		if err != nil || !st.Mode().IsRegular() {
+			return nil, fmt.Errorf("cannot read requirements at %s", f)
+		}
+		out = append(out, f)
 	}
-	return out
+	return out, nil
 }
 
 // Read pulls raw terminal bytes; returns io.EOF when the process exits.

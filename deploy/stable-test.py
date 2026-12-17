@@ -145,6 +145,9 @@ try:
     result = wait(rid, "success")
     assert "PLAY RECAP" in result and "live-stream-confirmed" in result
     assert api("runs/" + rid)["run"]["stats"]["hosts"] == 1
+    if os.getenv("VERIFY_GALAXY") == "1":
+        from verify_cache import verify
+        verify(api, wait, pid, dc)
     print("PASS clean HTTPS, secure cookie, no demo, dispatch switch, live WSS, recap and saved log")
 finally:
     dc("down", "-v")

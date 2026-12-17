@@ -15,6 +15,7 @@ import (
 )
 
 type launchReview struct {
+	RefreshGalaxy bool   `json:"refreshGalaxy"`
 	From          string `json:"from"`
 	Retry         bool   `json:"retry"`
 	Unreachable   bool   `json:"unreachable"`
@@ -88,6 +89,9 @@ func (s *Server) reviewTargets(w http.ResponseWriter, r *http.Request, q *launch
 	} else if q != nil && q.Confirm == "" {
 		writeErr(w, 400, "Review confirmation required")
 		return false
+	}
+	if q != nil {
+		run.RefreshGalaxy = q.RefreshGalaxy
 	}
 	if q == nil {
 		return true

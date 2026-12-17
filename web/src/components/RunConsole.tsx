@@ -30,7 +30,7 @@ export function RunConsole({ runId, initialRun }: Props) {
   // Live elapsed timer while running (RunDetail polls the run + the WS event bus
   // keeps the status fresh; this just re-renders the duration each second).
   useEffect(() => {
-    if (status !== "running" && status !== "pending") return;
+    if (status !== "running" && status !== "pending" && status !== "queued") return;
     const id = window.setInterval(() => force((n) => n + 1), 1000);
     return () => window.clearInterval(id);
   }, [status]);
@@ -72,7 +72,7 @@ export function RunConsole({ runId, initialRun }: Props) {
             <div className="truncate text-xs text-ink-faint">
               <span className={m.color}>{t(`status.${status}`)}</span>
               {run?.projectName && <> · {run.projectName}</>}
-              {run && <> · {runDuration(run.startedAt, run.finishedAt)}</>}
+              {run && <> · {runDuration(status === "queued" ? run.createdAt : run.startedAt, run.finishedAt)}</>}
             </div>
           </div>
         </div>
