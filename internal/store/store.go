@@ -632,6 +632,15 @@ CREATE TABLE IF NOT EXISTS workflow_versions (
 CREATE INDEX IF NOT EXISTS workflow_versions_wf_idx ON workflow_versions(workflow_id, version DESC);
 -- A schedule can target a workflow instead of a template (one of the two).
 ALTER TABLE schedules ALTER COLUMN template_id DROP NOT NULL;
+ALTER TABLE schedules ADD COLUMN IF NOT EXISTS timezone text NOT NULL DEFAULT '';
+ALTER TABLE schedules ADD COLUMN IF NOT EXISTS overlap_policy text NOT NULL DEFAULT 'queue';
+ALTER TABLE schedules ADD COLUMN IF NOT EXISTS blocked_by text NOT NULL DEFAULT '';
+ALTER TABLE schedules ADD COLUMN IF NOT EXISTS skipped_at timestamptz;
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS schedule_id text NOT NULL DEFAULT '';
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS approval_required boolean NOT NULL DEFAULT false;
+ALTER TABLE workflow_runs ADD COLUMN IF NOT EXISTS schedule_id text NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS runs_schedule_idx ON runs(schedule_id,status) WHERE schedule_id<>'';
+CREATE INDEX IF NOT EXISTS wf_schedule_idx ON workflow_runs(schedule_id,status) WHERE schedule_id<>'';
 ALTER TABLE schedules ADD COLUMN IF NOT EXISTS workflow_id text REFERENCES workflows(id) ON DELETE CASCADE;
 -- integrations workflow_id FK — added here (after CREATE TABLE workflows above) so a
 -- FRESH database can satisfy the foreign key; on an existing DB this is a no-op.

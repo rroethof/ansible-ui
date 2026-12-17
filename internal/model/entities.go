@@ -192,6 +192,11 @@ type Integration struct {
 
 // Schedule triggers a template on a cron expression, or once at a set time.
 type Schedule struct {
+	Timezone  string     `json:"timezone"`
+	Overlap   string     `json:"overlap"`
+	BlockedBy string     `json:"blockedBy,omitempty"`
+	SkippedAt *time.Time `json:"skippedAt,omitempty"`
+
 	ID         string     `json:"id"`
 	TemplateID string     `json:"templateId"`
 	WorkflowID string     `json:"workflowId,omitempty"` // set instead of TemplateID for a workflow schedule

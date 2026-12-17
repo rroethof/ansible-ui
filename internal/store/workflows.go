@@ -167,9 +167,9 @@ func (s *Store) CreateWorkflowRun(ctx context.Context, wr *model.WorkflowRun) er
 		wr.Status = model.WFStatusRunning
 	}
 	return s.pool.QueryRow(ctx, `
-		INSERT INTO workflow_runs (id, workflow_id, project_id, name, triggered_by, status, steps, variables, started_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now()) RETURNING created_at, started_at`,
-		wr.ID, wr.WorkflowID, wr.ProjectID, wr.Name, wr.TriggeredBy, wr.Status, marshalJSON(wr.Steps, "[]"), marshalJSON(wr.Variables, "{}")).
+		INSERT INTO workflow_runs (id, workflow_id, project_id, name, triggered_by, status, steps, variables, started_at,schedule_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now(),$9) RETURNING created_at, started_at`,
+		wr.ID, wr.WorkflowID, wr.ProjectID, wr.Name, wr.TriggeredBy, wr.Status, marshalJSON(wr.Steps, "[]"), marshalJSON(wr.Variables, "{}"), scheduleID(ctx)).
 		Scan(&wr.CreatedAt, &wr.StartedAt)
 }
 

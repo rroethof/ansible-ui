@@ -63,14 +63,14 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var change struct {
-		Name, Cron, RunAt, TemplateID, WorkflowID *string
-		Active, Once                              *bool
+		Name, Cron, RunAt, TemplateID, WorkflowID, Timezone, Overlap *string
+		Active, Once                                                 *bool
 	}
 	if err := decodeJSON(r, &change); err != nil {
 		writeErr(w, 400, "invalid schedule")
 		return
 	}
-	in := scheduleInput{TemplateID: sc.TemplateID, WorkflowID: sc.WorkflowID, Name: sc.Name, Cron: sc.Cron, Once: sc.Once, Active: &sc.Active, RunAt: change.RunAt}
+	in := scheduleInput{Timezone: sc.Timezone, Overlap: sc.Overlap, TemplateID: sc.TemplateID, WorkflowID: sc.WorkflowID, Name: sc.Name, Cron: sc.Cron, Once: sc.Once, Active: &sc.Active, RunAt: change.RunAt}
 	if change.TemplateID != nil || change.WorkflowID != nil {
 		in.TemplateID, in.WorkflowID = "", ""
 		if change.TemplateID != nil {
@@ -88,6 +88,12 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 	}
 	if change.Once != nil {
 		in.Once = *change.Once
+	}
+	if change.Timezone != nil {
+		in.Timezone = *change.Timezone
+	}
+	if change.Overlap != nil {
+		in.Overlap = *change.Overlap
 	}
 	if change.Cron != nil {
 		in.Cron = *change.Cron
@@ -129,13 +135,14 @@ func (s *Server) handleDeleteSchedule(w http.ResponseWriter, r *http.Request) {
 }
 
 type scheduleInput struct {
-	TemplateID string  `json:"templateId"`
-	WorkflowID string  `json:"workflowId"`
-	Name       string  `json:"name"`
-	Cron       string  `json:"cron"`
-	Once       bool    `json:"once"`
-	RunAt      *string `json:"runAt"` // RFC3339, for one-time schedules
-	Active     *bool   `json:"active"`
+	Timezone, Overlap string
+	TemplateID        string  `json:"templateId"`
+	WorkflowID        string  `json:"workflowId"`
+	Name              string  `json:"name"`
+	Cron              string  `json:"cron"`
+	Once              bool    `json:"once"`
+	RunAt             *string `json:"runAt"` // RFC3339, for one-time schedules
+	Active            *bool   `json:"active"`
 }
 
 func (s *Server) applySchedule(w http.ResponseWriter, r *http.Request, sc *model.Schedule, in scheduleInput) bool {
@@ -175,6 +182,20 @@ func (s *Server) applySchedule(w http.ResponseWriter, r *http.Request, sc *model
 		return false
 	}
 	sc.ProjectID, sc.TemplateID, sc.WorkflowID, sc.Name, sc.Active = projectID, in.TemplateID, in.WorkflowID, in.Name, active
+	if in.Overlap == "" {
+		in.Overlap = "queue"
+	}
+	switch in.Overlap {
+	case "queue", "skip", "latest":
+	default:
+		writeErr(w, 400, "Invalid overlap policy")
+		return false
+	}
+	if _, err := scheduleLocation(in.Timezone); err != nil {
+		writeErr(w, 400, "Invalid timezone")
+		return false
+	}
+	sc.Timezone, sc.Overlap = in.Timezone, in.Overlap
 	sc.Once, sc.Cron = false, ""
 	if in.Once {
 		if in.RunAt == nil || *in.RunAt == "" {
@@ -193,7 +214,7 @@ func (s *Server) applySchedule(w http.ResponseWriter, r *http.Request, sc *model
 			writeErr(w, http.StatusBadRequest, "cron is required (or set once + runAt)")
 			return false
 		}
-		sched, err := parseCron(in.Cron)
+		sched, err := zonedCron(in.Cron, in.Timezone)
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, "invalid cron expression (use 5 fields: min hour dom month dow)")
 			return false
