@@ -209,6 +209,8 @@ resume dispatch across runners. Open **Administration → Maintenance** to check
 the queue, storage and retention preview. Exports remain under **Monitoring & Logging**. New jobs can still queue. Follow the
 [backup and recovery guide](docs/RECOVERY.md) for a consistent snapshot and rollback.
 
+Run logs refresh during quiet tasks even when the viewer connected before dispatch. Canceling a live run from the viewer requires project run access.
+
 When pausing, enter an optional public reason and expected end. All signed-in users see the banner. The end time is informational. An administrator must resume dispatch. Review queued work by project and schedule before resuming. To cancel a stale standalone job, choose **Cancel run**, provide an audit reason and confirm. Workflow steps and approval-protected jobs are excluded from this cancellation control. Check for new arrivals before resuming.
 
 On a completed run, open **Host recap** to jump to the most severe recorded

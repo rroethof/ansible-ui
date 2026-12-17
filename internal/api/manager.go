@@ -106,7 +106,35 @@ func (m *Manager) execute(run *model.Run, spec model.ExecSpec, ar *activeRun, di
 
 	gotExit := false
 	exitCode := -1
-	var lastFlush time.Time
+	// A viewer can subscribe before dispatch or through another replica.
+	// Flush even if a long-running task emits nothing after its first line.
+	stopFlush, flushed := make(chan struct{}), make(chan struct{})
+	go func(id string) {
+		defer close(flushed)
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		saved := 0
+		for {
+			select {
+			case <-stopFlush:
+				return
+			case <-ticker.C:
+				ar.mu.Lock()
+				if ar.buf.Len() == saved {
+					ar.mu.Unlock()
+					continue
+				}
+				out := append([]byte(nil), ar.buf.Bytes()...)
+				lt := append([]int64(nil), ar.lineTimes...)
+				ar.mu.Unlock()
+				flushCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+				if err := m.store.UpdateRunLog(flushCtx, id, out, lt); err == nil {
+					saved = len(out)
+				}
+				cancel()
+			}
+		}
+	}(run.ID)
 	for {
 		f, rerr := conn.Recv()
 		if rerr != nil {
@@ -127,21 +155,13 @@ func (m *Manager) execute(run *model.Run, spec model.ExecSpec, ar *activeRun, di
 			exitCode = f.Code
 			gotExit = true
 		}
-		// Throttled flush so the live structured log view can show a running run
-		// (the xterm streams over WS; this persists for the polled /log endpoint).
-		if !gotExit && time.Since(lastFlush) > time.Second {
-			ar.mu.Lock()
-			out := append([]byte(nil), ar.buf.Bytes()...)
-			lt := append([]int64(nil), ar.lineTimes...)
-			ar.mu.Unlock()
-			_ = m.store.UpdateRunLog(ctx, run.ID, out, lt)
-			lastFlush = time.Now()
-		}
 		if gotExit {
 			break
 		}
 	}
 	_ = conn.Close()
+	close(stopFlush)
+	<-flushed // FinishRun must always be the final log writer.
 	if !gotExit {
 		ar.append([]byte("\r\n\x1b[33m[runner] stream ended unexpectedly\x1b[0m\r\n"))
 	}

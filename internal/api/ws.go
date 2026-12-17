@@ -93,7 +93,7 @@ func (s *Server) handleRunWS(w http.ResponseWriter, r *http.Request) {
 			// In progress but not streaming on THIS replica → it's executing on
 			// another replica. Tail the Postgres-persisted output (flushed ~1/s by
 			// the owning replica) so the live terminal works from any replica.
-			s.tailRunWS(r.Context(), conn, id)
+			s.tailRunWS(r.Context(), conn, id, func() bool { return s.projectCaps(r, run.ProjectID, currentUser(r))[model.CapRun] })
 			return
 		}
 		// Finished run: replay the stored output, then close.
@@ -173,7 +173,7 @@ func (s *Server) handleRunWS(w http.ResponseWriter, r *http.Request) {
 // bytes until the run reaches a terminal status. This makes /ws/runs/{id} work
 // from any replica — no sticky ingress or pub/sub bus needed (true active-active).
 // A cancel control frame from the browser is relayed cross-replica via the DB.
-func (s *Server) tailRunWS(ctx context.Context, conn *websocket.Conn, id string) {
+func (s *Server) tailRunWS(ctx context.Context, conn *websocket.Conn, id string, canCancel func() bool) {
 	sent := 0
 	flush := func() bool { // false = write error (client gone)
 		out, err := s.store.GetRunOutput(ctx, id)
@@ -203,7 +203,7 @@ func (s *Server) tailRunWS(ctx context.Context, conn *websocket.Conn, id string)
 			if json.Unmarshal(data, &f) != nil {
 				continue
 			}
-			if f.Type == model.FrameCancel {
+			if f.Type == model.FrameCancel && canCancel() {
 				_ = s.store.RequestCancel(ctx, id) // the owning replica picks it up
 			}
 			// resize is cosmetic for a remote viewer — ignore.

@@ -8,6 +8,7 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ### Added
 
+- Keep logs current for viewers connected before dispatch and enforce run access on cancellation through the queue viewer.
 - Preview the next five cron occurrences with timezone offsets and clock changes.
 - Choose queue, skip or keep latest per schedule and see the previous run that caused a skip.
 - Show a maintenance banner with an optional reason and expected end. Review the queue by project and schedule, and cancel eligible queued runs with an audit reason.

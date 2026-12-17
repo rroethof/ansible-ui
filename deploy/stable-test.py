@@ -124,6 +124,9 @@ try:
     for paused in (True, False):
         api("settings/maintenance", {"paused": paused}, "PUT")
         assert api("settings/maintenance")["paused"] is paused
+    # Subscribe before dispatch so the database-backed viewer must receive
+    # the first task even while the next task is silent.
+    api("settings/maintenance", {"paused": True}, "PUT")
     rid = api("runs", {"projectId": pid, "playbook": "first.yml"})["id"]
     origin = base.removesuffix("/api/")
     req = urllib.request.Request(base + "projects")
@@ -133,6 +136,9 @@ try:
     live = False
     with connect("wss" + origin[5:] + "/ws/runs/" + rid, ssl=tls, origin=origin,
                  additional_headers={"Cookie": req.get_header("Cookie")}, proxy=None) as conn:
+        initial = json.loads(conn.recv(timeout=30))
+        assert initial["type"] == "status" and initial["status"] == "queued"
+        api("settings/maintenance", {"paused": False}, "PUT")
         while True:
             frame = conn.recv(timeout=30)
             if isinstance(frame, bytes):
