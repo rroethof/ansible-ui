@@ -3,11 +3,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, ClipboardList, GripVertical, ListChecks, Package, Pencil, Play, Plus, Rocket, Search, Trash2, X } from "lucide-react";
+import { LaunchReview } from "../components/LaunchReview";
+import { isDemo } from "../lib/demo";
 import { Page, PageHeader } from "../components/PageHeader";
 import { Checkbox, EmptyState, ErrorText, Field, Modal, Segmented, Spinner, Toggle } from "../components/ui";
 import { useConfirm, usePrompt } from "../components/feedback";
 import { Select } from "../components/Select";
-import { api, type AppId, type LaunchRequest, type SurveyVar, type Template } from "../lib/api";
+import { api, type AppId, type LaunchRequest, type Run, type SurveyVar, type Template } from "../lib/api";
 import { APP_LIST, AppBadge, appMeta, appText, actionsFor, defaultActionFor } from "../lib/apps";
 import { extraVarsToText, parseExtraVars } from "../lib/extravars";
 import { usePrefs } from "../lib/prefs";
@@ -316,6 +318,7 @@ function TemplateCard({
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState(false);
+  const [review, setReview] = useState<Partial<LaunchRequest>>();
 
   const del = useMutation({
     mutationFn: () => api.deleteTemplate(template.id),
@@ -323,6 +326,11 @@ function TemplateCard({
   });
 
   const launch = async (overrides?: Partial<LaunchRequest>) => {
+    if (!isDemo() && (!template.app || template.app === "ansible")) {
+      setDialog(false);
+      setReview({ check: template.check, diff: template.diff, tags: template.tags, skipTags: template.skipTags, ...overrides });
+      return;
+    }
     setBusy(true);
     try {
       const r = await api.runTemplate(template.id, overrides);
@@ -337,7 +345,7 @@ function TemplateCard({
   // any "prompt at launch" field enabled; otherwise run straight away.
   const anyPrompt = !!template.prompts && Object.values(template.prompts).some(Boolean);
   const run = () => {
-    if (template.surveyVars?.length || anyPrompt) setDialog(true);
+    if (template.surveyVars?.length || anyPrompt || (template.inventoryIds?.length && !template.inventoryId)) setDialog(true);
     else launch();
   };
 
@@ -393,6 +401,8 @@ function TemplateCard({
           {busy ? <Spinner /> : <Play size={14} />} {t("common.run")}
         </button>
       </div>
+      {review && <LaunchReview body={review} templateId={template.id} close={() => setReview(undefined)}
+        back={() => {setReview(undefined); setDialog(!!template.surveyVars?.length || anyPrompt);}} />}
       {dialog && (
         <RunTemplateDialog template={template} busy={busy} onClose={() => setDialog(false)} onSubmit={launch} />
       )}
@@ -874,13 +884,14 @@ function SurveyEditor({ value, onChange }: { value: SurveyVar[]; onChange: (v: S
 // its survey variables AND any built-in field the template marks as a launch
 // prompt (inventory / branch / limit / tags / skip-tags / CLI args / verbosity).
 // Each is pre-filled with the template's saved value; the operator tweaks then runs.
-function RunTemplateDialog({
-  template,
+export function RunTemplateDialog({
+  template, previous,
   busy,
   onClose,
   onSubmit,
 }: {
   template: Template;
+  previous?: Run;
   busy: boolean;
   onClose: () => void;
   onSubmit: (overrides: Partial<LaunchRequest>) => void;
@@ -892,7 +903,7 @@ function RunTemplateDialog({
   const inventories = useQuery({
     queryKey: ["inventories", template.projectId],
     queryFn: () => api.listInventories(template.projectId),
-    enabled: !!p.inventory,
+    enabled: !!p.inventory || !!previous || !!template.inventoryIds?.length,
   });
   const allowedInventories = (inventories.data ?? []).filter(inv =>
     !template.inventoryIds?.length || template.inventoryIds.includes(inv.id) || inv.id === template.inventoryId
@@ -901,15 +912,15 @@ function RunTemplateDialog({
   const vaultCreds = (creds.data ?? []).filter((c) => c.type === "vault");
 
   const [answers, setAnswers] = useState<Record<string, string>>(() =>
-    Object.fromEntries(surveyVars.map((v) => [v.name, v.default ?? ""])),
+    Object.fromEntries(surveyVars.map((v) => [v.name, v.type === "secret" ? "" : (v.default ?? "")])),
   );
-  const [inventoryId, setInventoryId] = useState(template.inventoryId ?? "");
-  const [branch, setBranch] = useState("");
-  const [limit, setLimit] = useState(template.limit ?? "");
-  const [tags, setTags] = useState(template.tags ?? "");
-  const [skipTags, setSkipTags] = useState(template.skipTags ?? "");
+  const [inventoryId, setInventoryId] = useState(previous?.source?.inventoryId ?? (previous ? "__choose__" : template.inventoryId ?? ""));
+  const [branch, setBranch] = useState(previous?.source?.branch ?? "");
+  const [limit, setLimit] = useState(previous?.limit ?? template.limit ?? "");
+  const [tags, setTags] = useState(previous?.tags ?? template.tags ?? "");
+  const [skipTags, setSkipTags] = useState(previous?.skipTags ?? template.skipTags ?? "");
   const [cliArgs, setCliArgs] = useState((template.cliArgs ?? []).join(" "));
-  const [verbosity, setVerbosity] = useState(template.verbosity ?? 0);
+  const [verbosity, setVerbosity] = useState(previous?.verbosity ?? template.verbosity ?? 0);
   const [vaults, setVaults] = useState<string[]>(() => {
     const base = [...(template.vaults ?? [])];
     if (template.vaultCredentialId) base.push(template.vaultCredentialId);
@@ -935,7 +946,16 @@ function RunTemplateDialog({
       }
       ov.extraVars = extra;
     }
-    if (p.inventory && isAnsible) ov.inventoryId = inventoryId;
+    if (isAnsible && (inventoryId === "__choose__" || (template.inventoryIds?.length && !inventoryId))) {setError("Select an inventory to continue"); return;}
+    if ((p.inventory || previous || template.inventoryIds?.length) && isAnsible) ov.inventoryId = inventoryId;
+    if (previous && isAnsible) {
+      ov.limit = p.limit ? limit : template.limit;
+      ov.tags = p.tags ? tags : template.tags;
+      ov.skipTags = p.skipTags ? skipTags : template.skipTags;
+      ov.check = previous.check || template.check;
+      ov.diff = previous.diff;
+      ov.verbosity = verbosity;
+    }
     if (p.branch && branch.trim()) ov.branch = branch.trim();
     if (p.limit && isAnsible) ov.limit = limit;
     if (p.tags && isAnsible) ov.tags = tags;
@@ -956,12 +976,13 @@ function RunTemplateDialog({
         <>
           <button className="btn-outline" onClick={onClose}>{t("common.cancel")}</button>
           <button className="btn-primary" onClick={submit} disabled={busy}>
-            {busy ? <Spinner /> : <Play size={14} />} {t("launch.go")}
+            {busy ? <Spinner /> : <Play size={14} />} {isAnsible && !isDemo() ? "Review targets" : t("launch.go")}
           </button>
         </>
       }
     >
       <div className="space-y-4">
+        {previous && <div className="text-sm text-ink-dim">Reviewing {previous.name}. Enter fresh values. Previous variables and secrets are not reused.</div>}
         {surveyVars.map((v) => (
           <Field key={v.name} label={(v.title || v.name) + (v.required ? " *" : "")} hint={v.description}>
             {v.type === "enum" ? (
@@ -981,13 +1002,14 @@ function RunTemplateDialog({
           </Field>
         ))}
 
-        {p.inventory && isAnsible && (
+        {(p.inventory || previous || !!template.inventoryIds?.length) && isAnsible && !previous?.source && (
           <Field label={t("pd.inventories")} hint={(template.inventoryIds?.length ?? 0) > 0 ? t("tpl.curatedInvHint") : undefined}>
             <Select
               value={inventoryId}
               onChange={setInventoryId}
               options={[
-                { label: t("launch.projectDefault"), value: "" },
+                ...(previous || template.inventoryIds?.length ? [{label:"Choose an inventory", value:"__choose__"}] : []),
+                ...(!template.inventoryIds?.length && (!previous || !template.inventoryId) ? [{ label: t("launch.projectDefault"), value: "" }] : []),
                 ...allowedInventories.map((inv) => ({ label: inv.name, value: inv.id })),
               ]}
             />
@@ -1000,7 +1022,7 @@ function RunTemplateDialog({
         )}
         {p.limit && isAnsible && (
           <LimitField key={template.projectId} projectId={template.projectId} inventoryId={inventoryId}
-            inventories={allowedInventories} onInventoryChange={p.inventory ? setInventoryId : undefined}
+            inventories={allowedInventories} onInventoryChange={p.inventory && !previous?.source ? setInventoryId : undefined}
             value={limit} onChange={setLimit} />
         )}
         {p.tags && isAnsible && (

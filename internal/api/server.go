@@ -353,6 +353,8 @@ func (s *Server) Routes() http.Handler {
 
 	mux.HandleFunc("GET /api/runs", s.handleListRuns)
 	mux.HandleFunc("POST /api/runs", s.handleCreateRun)
+	mux.HandleFunc("POST /api/runs/review", s.handleCreateRun)
+	mux.HandleFunc("POST /api/templates/{id}/review", s.scoped("templates", "run", s.handleRunTemplate))
 	mux.HandleFunc("DELETE /api/runs", s.handleClearRuns)
 	mux.HandleFunc("GET /api/runs/{id}", s.scoped("runs", "view", s.handleGetRun))
 	mux.HandleFunc("GET /api/runs/{id}/output", s.scoped("runs", "view", s.handleRunOutput))

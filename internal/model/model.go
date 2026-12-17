@@ -202,8 +202,24 @@ type RunStats struct {
 	Ignored     int `json:"ignored"`
 }
 
+// LaunchSource keeps identifiers separate from foreign keys cleared on deletion.
+type LaunchSource struct {
+	InventoryID string `json:"inventoryId"`
+	TemplateID  string `json:"templateId"`
+	Branch      string `json:"branch,omitempty"`
+	RunnerTag   string `json:"runnerTag,omitempty"`
+}
+type TargetGuard struct {
+	Hosts         []string `json:"hosts"`
+	OriginalLimit string   `json:"originalLimit,omitempty"`
+	Retry         bool     `json:"retry,omitempty"`
+}
+
 // Run is one execution of a playbook.
 type Run struct {
+	Source *LaunchSource `json:"source,omitempty"`
+	Guard  *TargetGuard  `json:"-"`
+
 	InventoryName string         `json:"inventoryName,omitempty"`
 	ID            string         `json:"id"`
 	ProjectID     string         `json:"projectId"`
@@ -398,6 +414,7 @@ const RunnerOnlineWindow = 45 * time.Second
 // ExecSpec is what the api sends the runner to start an execution. The runner
 // builds the ansible-playbook command line from it and runs it inside a PTY.
 type ExecSpec struct {
+	Guard          *TargetGuard      `json:"guard,omitempty"`
 	RunID          string            `json:"runId"`
 	App            string            `json:"app"`       // execution backend (default ansible)
 	AppBin         string            `json:"appBin"`    // custom app: binary to execute (overrides dispatch)
@@ -458,6 +475,8 @@ type GitSyncResult struct {
 // same way they would at run time). InlineContent (when set) is written to
 // Filename inside Dir first, for static/inline inventories.
 type InventoryListSpec struct {
+	Playbook      string            `json:"playbook,omitempty"`
+	Limit         string            `json:"limit,omitempty"`
 	Dir           string            `json:"dir"`           // project working dir (ansible.cfg, group_vars live here)
 	InventoryArg  string            `json:"inventoryArg"`  // -i value (path relative to Dir, or a written filename)
 	InlineContent string            `json:"inlineContent"` // static inventory text to materialise before listing
@@ -468,8 +487,9 @@ type InventoryListSpec struct {
 // InventoryListResult is the runner's reply: the raw `ansible-inventory --list`
 // JSON (stdout) or an error with the captured stderr.
 type InventoryListResult struct {
-	JSON  string `json:"json"`
-	Error string `json:"error,omitempty"`
+	Targets []string `json:"targets"`
+	JSON    string   `json:"json"`
+	Error   string   `json:"error,omitempty"`
 }
 
 // FactsGatherSpec asks the runner to gather Ansible facts (`ansible <pattern>

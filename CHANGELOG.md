@@ -4,6 +4,17 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Review Ansible targets before launch and repeat runs with the original inventory and current approval rules.
+- Retry failed hosts from a verified recap and optionally include unreachable hosts.
+- Correct the repository link label to **Ronny's Ansible UI**.
+- Outline proposed milestones for reruns, dependency caching, schedules, daily operations and runner monitoring in the [roadmap](docs/ROADMAP.md).
+
+### Upgrade notes
+
+Upgrade the API and runners together. Older runs lack the saved inventory identity and require manual selection. Existing API clients can still launch without a review.
+
 ## 1.0.0 - 2026-12-17
 
 ### Added

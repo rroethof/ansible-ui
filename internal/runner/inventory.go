@@ -40,6 +40,9 @@ func ListInventory(spec model.InventoryListSpec) model.InventoryListResult {
 		return model.InventoryListResult{Error: "no inventory to resolve"}
 	}
 
+	if spec.Playbook != "" {
+		return listTargets(root, invArg, spec.Playbook, spec.Limit)
+	}
 	cmd := exec.Command("ansible-inventory", "-i", invArg, "--list")
 	cmd.Dir = dir
 	env := append(os.Environ(), "HOME=/tmp", "ANSIBLE_LOCALHOST_WARNING=False",

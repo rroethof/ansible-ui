@@ -506,6 +506,7 @@ export interface RunStats {
 }
 
 export interface Run {
+  source?: { inventoryId: string; templateId: string; branch?: string; runnerTag?: string };
   id: string;
   projectId: string;
   templateId?: string | null;
@@ -730,7 +731,16 @@ export function browserTimezone(): string {
   }
 }
 
+export interface TargetPreview {
+  inventory: string; inventoryId: string; playbook: string; limit: string;
+  hosts: string[] | null; approval: boolean; ansible: boolean; retry: boolean;
+  canRetry: boolean; failed: number; unreachable: number; fingerprint: string;
+}
+
 export interface LaunchRequest {
+  workspace?: string;
+  runnerTag?: string;
+  review?: { from?: string; retry: boolean; unreachable: boolean; confirm?: string; acceptUnknown?: boolean };
   projectId: string;
   app?: AppId;
   action?: string;
@@ -1124,6 +1134,8 @@ export const api = {
   updateView: (id: string, b: Partial<TemplateView>) => http<TemplateView>("PUT", `/api/views/${id}`, b),
   deleteView: (id: string) => http<void>("DELETE", `/api/views/${id}`),
 
+  previewLaunch: (body: Partial<LaunchRequest>, templateId?: string) =>
+    http<TargetPreview>("POST", templateId ? "/api/templates/" + templateId + "/review" : "/api/runs/review", body),
   runTemplate: (id: string, overrides?: Partial<LaunchRequest>) =>
     http<Run>("POST", `/api/templates/${id}/run`, { timezone: browserTimezone(), ...(overrides ?? {}) }),
 
