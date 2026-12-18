@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.6.0** adds the Operations incident inbox and verified recovery.
-See the [release notes](CHANGELOG.md#160---2026-12-17) and
+Version **1.7.0** adds inventory history and target expansion warnings.
+See the [release notes](CHANGELOG.md#170---2026-12-18) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations

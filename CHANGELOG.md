@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.7.0 - 2026-12-18
+
 ### Added
 
 - Compare host additions, removals and direct group membership changes in saved inventories.
