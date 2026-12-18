@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.9.0 - 2026-12-18
+
 ### Added
 
 - Staged maintenance for single-task Ansible workflows with a reviewed pilot, follow-up batches and a latest start time.
