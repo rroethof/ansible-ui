@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-18
+
 ### Added
 
 - Optional independent approval for Git-backed Ansible templates. Review the commit, inventory, limit, target count, reason and optional change reference.
