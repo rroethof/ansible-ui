@@ -273,6 +273,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/projects/{id}/templates", s.scoped("projects", "view", s.handleProjectTemplates))
 
 	mux.HandleFunc("GET /api/inventories/{id}", s.scoped("inventories", "view", s.handleGetInventory))
+	mux.HandleFunc("GET /api/inventories/{id}/snapshots", s.scoped("inventories", "view", s.inventorySnapshots))
 	mux.HandleFunc("GET /api/inventories/{id}/hosts", s.scoped("inventories", "view", s.handleInventoryHosts))
 	mux.HandleFunc("POST /api/inventories/{id}/facts/gather", s.scoped("inventories", "run", s.handleGatherFacts))
 	mux.HandleFunc("POST /api/inventories/{id}/monitor", s.scoped("inventories", "edit", s.handleEnableMonitor))

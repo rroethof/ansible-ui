@@ -2,10 +2,12 @@ package runner
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/rroethof/ansible-ui/internal/model"
 )
@@ -43,7 +45,9 @@ func ListInventory(spec model.InventoryListSpec) model.InventoryListResult {
 	if spec.Playbook != "" {
 		return listTargets(root, invArg, spec.Playbook, spec.Limit)
 	}
-	cmd := exec.Command("ansible-inventory", "-i", invArg, "--list")
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "ansible-inventory", "-i", invArg, "--list")
 	cmd.Dir = dir
 	env := append(os.Environ(), "HOME=/tmp", "ANSIBLE_LOCALHOST_WARNING=False",
 		"ANSIBLE_INVENTORY_UNPARSED_WARNING=False")
@@ -56,7 +60,7 @@ func ListInventory(spec model.InventoryListSpec) model.InventoryListResult {
 	// Only names and group membership are needed for previews and monitor
 	// discovery. Loading group_vars/host_vars here would require run-time
 	// Vault credentials even when the inventory itself is readable.
-	env = append(env, "ANSIBLE_VARS_ENABLED=", "ANSIBLE_RUN_VARS_PLUGINS=demand")
+	env = append(env, "ANSIBLE_VARS_ENABLED=", "ANSIBLE_RUN_VARS_PLUGINS=demand", "ANSIBLE_INVENTORY_UNPARSED_FAILED=True")
 	cmd.Env = withHostKeyChecking(env)
 
 	var stdout, stderr bytes.Buffer
@@ -69,5 +73,5 @@ func ListInventory(spec model.InventoryListSpec) model.InventoryListResult {
 		}
 		return model.InventoryListResult{Error: msg}
 	}
-	return model.InventoryListResult{JSON: stdout.String()}
+	return model.InventoryListResult{JSON: stdout.String(), Incomplete: strings.TrimSpace(stderr.String()) != ""}
 }

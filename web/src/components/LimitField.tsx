@@ -44,7 +44,7 @@ export function LimitField({ projectId, inventoryId, inventories = [], onInvento
   const selected = new Set(value.split(",").map(s => s.trim()).filter(Boolean));
   const groups = sources.map((source, i) => {
     const result = results[i];
-    const hosts = result.data?.hosts ?? [];
+    const hosts = result.isError ? [] : result.data?.hosts ?? [];
     const matches = open ? hosts.filter(h => h.toLowerCase().includes(query)) : [];
     return { ...source, result, hosts, matches };
   });
@@ -111,6 +111,7 @@ export function LimitField({ projectId, inventoryId, inventories = [], onInvento
                         <span className="font-normal text-ink-faint">{hosts.length}</span>
                       </div>
                     )}
+                    {result.data?.state==="incomplete" && <p className="text-warn">Incomplete inventory. Verify the selection.</p>}
                     {result.isLoading ? <Spinner /> : result.isError ? (
                       <span role="alert">
                         {/vault secrets|decrypt/i.test(result.error.message)

@@ -150,3 +150,22 @@ the matches. It does not execute a playbook.
 
 For implementation details, see [inventory resolution](ARCHITECTURE.md#inventory-previews)
 and the [inventory endpoints](API.md#inventories).
+
+## Inventory history
+
+Open **Projects → Inventories → View hosts** and refresh a saved static,
+file or dynamic inventory. The Limit picker also records successful lookups.
+Select two versions in **Inventory changes** to inspect aliases and direct
+group memberships. A rename appears as a removal and an addition.
+
+Each inventory keeps up to 20 distinct successive versions, with a limit of
+10,000 hosts and 1 MiB per snapshot. Variables and credentials are excluded.
+Deleting the inventory deletes its history. Empty, incomplete or failed
+lookups leave previous versions intact. Check the refresh status before
+using a comparison. Implicit defaults and URL or cloud sources have no history.
+
+Launch review uses a separate baseline from the previous reviewed run for
+the same project, template, playbook and inventory. Check newly targeted
+aliases before accepting. A changed preview requires another review.
+Schedules and API calls without review do not receive this interactive check.
+Dynamic sources can change between lookup and execution.

@@ -33,6 +33,7 @@ import { Select } from "../components/Select";
 import { LaunchButton, useLauncher } from "../components/Launcher";
 import { isDemo } from "../lib/demo";
 import { ProjectAccess } from "./ProjectAccess";
+import { InventoryChanges } from "../components/InventoryChanges";
 import { api, type FileNode, type Inventory } from "../lib/api";
 import { usePrefs } from "../lib/prefs";
 import { useAuth } from "../lib/auth";
@@ -824,7 +825,7 @@ function InventoryHostsModal({ inventory, onClose }: { inventory: Inventory; onC
     onSuccess: (res) => toast.success(t("pd.monitorEnabled").replace("{n}", String(res.monitored))),
     onError: (e) => toast.error((e as Error).message),
   });
-  const canGather = !hosts.data?.unsupported && (hosts.data?.total ?? 0) > 0;
+  const canGather = !hosts.isError && !hosts.isFetching && hosts.data?.state !== "incomplete" && !hosts.data?.unsupported && (hosts.data?.total ?? 0) > 0;
   return (
     <Modal open onClose={onClose} title={`${t("pd.viewHosts")} · ${inventory.name}`}
       footer={canGather ? (
@@ -837,6 +838,9 @@ function InventoryHostsModal({ inventory, onClose }: { inventory: Inventory; onC
           </button>
         </>
       ) : undefined}>
+      {!isDemo() && ["static","file","dynamic"].includes(inventory.type) &&
+        <InventoryChanges id={inventory.id} dynamic={inventory.type==="dynamic"} busy={hosts.isFetching}
+          stamp={hosts.dataUpdatedAt+hosts.errorUpdatedAt} refresh={()=>void hosts.refetch()}/>}
       {hosts.isLoading ? (
         <div className="flex justify-center py-10 text-ink-faint"><Spinner /></div>
       ) : hosts.isError ? (

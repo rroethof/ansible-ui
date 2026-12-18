@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.6.0** adds the Operations incident inbox and verified recovery.
-See the [release notes](CHANGELOG.md#160---2026-12-17) and
+Version **1.7.0** adds inventory history and target expansion warnings.
+See the [release notes](CHANGELOG.md#170---2026-12-18) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations
@@ -302,6 +302,14 @@ Open a run and choose the rerun action to review the current template, inventory
 The preview uses Ansible's list of hosts for the current checkout. Zero matches block launch. Confirm an unrestricted limit or an unavailable preview explicitly. A preview cannot predict changes to dynamic inventories or playbook behaviour at execution time.
 
 For new runs with an unambiguous final PLAY RECAP, choose **Retry failed hosts** and optionally include unreachable hosts. Retry requires a verified target list within the original scope. If the inventory was removed or the recap cannot be verified, start a new run after checking the targets.
+
+### Inventory changes
+
+Open **Projects → Inventories → View hosts → Inventory changes** to compare
+two saved versions. Refresh the host list to capture a change. History starts
+with the first complete, non-empty result. Reviewed launches flag newly
+targeted hosts even when the total stays the same.
+See [inventory history and limits](docs/INVENTORIES.md#inventory-history).
 
 ### Choose hosts with Limit
 

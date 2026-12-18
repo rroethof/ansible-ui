@@ -3,22 +3,23 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"github.com/rroethof/ansible-ui/internal/store"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
+	"time"
 
 	"github.com/rroethof/ansible-ui/internal/model"
 	"github.com/rroethof/ansible-ui/internal/runnerclient"
 )
 
-type inventoryGroup struct {
-	Name     string   `json:"name"`
-	Hosts    []string `json:"hosts"`
-	Children []string `json:"children,omitempty"`
-}
+type inventoryGroup = store.Membership
 
 type inventoryHostsResult struct {
+	State       string           `json:"state,omitempty"`
 	Groups      []inventoryGroup `json:"groups"`
 	Hosts       []string         `json:"hosts"` // every distinct host, sorted
 	Total       int              `json:"total"`
@@ -82,7 +83,7 @@ func (s *Server) handleInventoryHosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.writeInventoryHosts(w, r, spec)
+	s.writeInventoryHosts(w, r, spec, inv)
 }
 
 // Match launchRun's explicit default. Do not guess hosts from another inventory.
@@ -101,24 +102,49 @@ func (s *Server) handleProjectInventoryHosts(w http.ResponseWriter, r *http.Requ
 		writeJSON(w, http.StatusOK, inventoryHostsResult{Unsupported: true, Message: "No inventory.ini available. Select an inventory or enter a limit manually."})
 		return
 	}
-	s.writeInventoryHosts(w, r, model.InventoryListSpec{Dir: dir, InventoryArg: "inventory.ini"})
+	s.writeInventoryHosts(w, r, model.InventoryListSpec{Dir: dir, InventoryArg: "inventory.ini"}, nil)
 }
 
-func (s *Server) writeInventoryHosts(w http.ResponseWriter, r *http.Request, spec model.InventoryListSpec) {
+func (s *Server) writeInventoryHosts(w http.ResponseWriter, r *http.Request, spec model.InventoryListSpec, inv *model.Inventory) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	at := time.Now()
 	res, err := runnerclient.ListInventory(r.Context(), s.cfg.RunnerHTTP, spec)
-	if err != nil {
-		writeErr(w, http.StatusBadGateway, "resolve inventory: "+err.Error())
+	var out inventoryHostsResult
+	state := "failed"
+	if err == nil && res.Error == "" {
+		out, err = parseAnsibleInventory(res.JSON)
+		if err == nil {
+			state = "complete"
+			if res.Incomplete {
+				state = "incomplete"
+			} else if out.Total == 0 {
+				state = "empty"
+			}
+		} else {
+			state = "incomplete"
+		}
+	}
+	if inv != nil {
+		recorded, e := s.store.RecordResolution(r.Context(), inv, at, state, out.Total, out.Groups)
+		if e != nil {
+			s.handleStoreErr(w, e)
+			return
+		}
+		if recorded == "stale" {
+			writeErr(w, 409, "Inventory changed. Refresh again.")
+			return
+		}
+		state = recorded
+	}
+	if state == "failed" {
+		writeErr(w, 400, "Inventory resolution failed. Check the source and runner.")
 		return
 	}
-	if res.Error != "" {
-		writeErr(w, http.StatusBadRequest, res.Error)
+	if state == "incomplete" && err != nil {
+		writeErr(w, 400, "Incomplete inventory response. Check the source.")
 		return
 	}
-	out, perr := parseAnsibleInventory(res.JSON)
-	if perr != nil {
-		writeErr(w, http.StatusBadRequest, "parse inventory: "+perr.Error())
-		return
-	}
+	out.State = state
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -130,6 +156,9 @@ func parseAnsibleInventory(raw string) (inventoryHostsResult, error) {
 	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
 		return inventoryHostsResult{}, err
 	}
+	if doc == nil {
+		return inventoryHostsResult{}, errors.New("invalid inventory")
+	}
 	hostSet := map[string]struct{}{}
 	groups := []inventoryGroup{}
 	for name, body := range doc {
@@ -140,7 +169,20 @@ func parseAnsibleInventory(raw string) (inventoryHostsResult, error) {
 			Hosts    []string `json:"hosts"`
 			Children []string `json:"children"`
 		}
-		_ = json.Unmarshal(body, &g)
+		if name == "" || strings.ContainsRune(name, 0) || string(body) == "null" || json.Unmarshal(body, &g) != nil {
+			return inventoryHostsResult{}, errors.New("invalid group")
+		}
+		for _, names := range [][]string{g.Hosts, g.Children} {
+			for _, id := range names {
+				if strings.TrimSpace(id) == "" || strings.ContainsRune(id, 0) {
+					return inventoryHostsResult{}, errors.New("invalid identifier")
+				}
+			}
+			sort.Strings(names)
+		}
+		if g.Hosts == nil {
+			g.Hosts = []string{}
+		}
 		// "all" is the implicit root — keep it only if it directly lists hosts.
 		if name == "all" && len(g.Hosts) == 0 {
 			continue
@@ -149,6 +191,14 @@ func parseAnsibleInventory(raw string) (inventoryHostsResult, error) {
 			hostSet[h] = struct{}{}
 		}
 		groups = append(groups, inventoryGroup{Name: name, Hosts: g.Hosts, Children: g.Children})
+	}
+	// Ansible can emit an implicit ungrouped child with no group body.
+	for _, group := range groups {
+		for _, child := range group.Children {
+			if _, ok := doc[child]; !ok && child != "ungrouped" {
+				return inventoryHostsResult{}, errors.New("missing group")
+			}
+		}
 	}
 	sort.Slice(groups, func(i, j int) bool { return groups[i].Name < groups[j].Name })
 	hosts := make([]string, 0, len(hostSet))

@@ -33,7 +33,8 @@ export function LaunchReview({ body, templateId, previous, close, back }: {
   const unknown = preview?.ansible && preview.hosts === null;
   const legacy = previous && !previous.source && preview?.ansible;
   const unrestricted = preview?.ansible && (!preview.limit.trim() || ["all", "*"].includes(preview.limit.trim()));
-  const needsAck = unknown || unrestricted || legacy;
+  const expanded = !!preview?.added?.length;
+  const needsAck = unknown || unrestricted || legacy || expanded;
   const empty = preview?.ansible && preview.hosts?.length === 0;
   const submit = async () => {
     if (!preview || busy || empty || (needsAck && !accepted)) return;
@@ -88,11 +89,19 @@ export function LaunchReview({ body, templateId, previous, close, back }: {
           <div className="label">{preview.hosts.length} matching hosts</div>
           <div className="max-h-40 overflow-auto break-all font-mono text-xs">{preview.hosts.join(", ")}</div>
         </div>}
+        {preview.dynamic && <p className="text-sm text-ink-dim">Dynamic sources can change between checks. Verified targets are checked again on the runner.</p>}
+        {preview.baseline && preview.hosts && <div className="rounded-md border border-border p-3 text-sm">
+          <p>Previous reviewed selection · {preview.previousCount} hosts → {preview.hosts.length} now</p>
+          {expanded && <div role="alert" className="mt-1 text-warn">
+            <strong>{preview.added!.length} newly targeted {preview.added!.length === 1 ? "host" : "hosts"}</strong>
+            <p className="max-h-24 overflow-auto break-all font-mono text-xs">{preview.added!.join(", ")}</p>
+          </div>}
+        </div>}
         {empty && <ErrorText>No hosts match. Go back and review the selection.</ErrorText>}
         {unknown && <p className="text-warn">Target preview unavailable. Verify the inventory and play before continuing.</p>}
         {legacy && <p className="text-warn">Historical run without an inventory ID. Verify your selection manually.</p>}
         {unrestricted && <p className="text-warn">No host restriction. All hosts matched by the play may run.</p>}
-        {!empty && needsAck && <Checkbox checked={accepted} onChange={setAccepted} label="I reviewed the inventory and target scope" />}
+        {!empty && needsAck && <Checkbox checked={accepted} onChange={setAccepted} label={expanded ? "I reviewed the newly targeted hosts and accept this scope" : "I reviewed the inventory and target scope"} />}
       </>}
     </div>
   </Modal>;

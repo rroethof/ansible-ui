@@ -35,7 +35,7 @@ func (s *Store) UpdateInventory(ctx context.Context, inv *model.Inventory) error
 		inv.Type = model.InventoryStatic
 	}
 	ct, err := s.pool.Exec(ctx, `
-		UPDATE inventories SET name=$2, type=$3, content=$4, provider=$5, credential_id=$6, region=$7, runner_tag=$8, conn_credential_ids=$9, updated_at=now() WHERE id=$1`,
+		UPDATE inventories SET resolution_state='never',resolution_at=NULL,name=$2, type=$3, content=$4, provider=$5, credential_id=$6, region=$7, runner_tag=$8, conn_credential_ids=$9, updated_at=now() WHERE id=$1`,
 		inv.ID, inv.Name, inv.Type, inv.Content, inv.Provider, inv.CredentialID, inv.Region, inv.RunnerTag, marshalJSON(inv.ConnCredentialIDs, "[]"))
 	if err != nil {
 		return err
