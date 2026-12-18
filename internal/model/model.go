@@ -509,9 +509,10 @@ type InventoryListSpec struct {
 // InventoryListResult is the runner's reply: the raw `ansible-inventory --list`
 // JSON (stdout) or an error with the captured stderr.
 type InventoryListResult struct {
-	Targets []string `json:"targets"`
-	JSON    string   `json:"json"`
-	Error   string   `json:"error,omitempty"`
+	Incomplete bool     `json:"incomplete,omitempty"`
+	Targets    []string `json:"targets"`
+	JSON       string   `json:"json"`
+	Error      string   `json:"error,omitempty"`
 }
 
 // FactsGatherSpec asks the runner to gather Ansible facts (`ansible <pattern>

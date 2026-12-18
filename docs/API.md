@@ -13,7 +13,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 - [Meta](#meta) (30)
 - [Auth](#auth) (21)
 - [Projects](#projects) (27)
-- [Inventories](#inventories) (8)
+- [Inventories](#inventories) (9)
 - [Templates](#templates) (7)
 - [Runs](#runs) (15)
 - [Workflows](#workflows) (10)
@@ -142,6 +142,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 | `DELETE` | `/api/inventories/{id}` | auth | Delete an inventory |
 | `GET` | `/api/inventories/{id}` | auth | Get an inventory |
 | `PUT` | `/api/inventories/{id}` | auth | Update an inventory |
+| `GET` | `/api/inventories/{id}/snapshots` | auth | Compare saved host aliases and direct group memberships with ?from=ID&to=ID or omit both to list versions and the latest lookup status. |
 | `POST` | `/api/inventories/{id}/facts/gather` | auth | Gather Ansible facts for the inventory's hosts (runner `ansible -m setup`) and store them in the central host registry. Needs the project `run` capability. Optional ?pattern (default all). |
 | `GET` | `/api/projects/{id}/inventory-hosts` | auth | Preview groups and hosts from the project's default `inventory.ini`. Requires project view access. A missing file returns `unsupported: true` and a message. |
 | `GET` | `/api/inventories/{id}/hosts` | auth | Resolve the inventory's groups + hosts via ansible-inventory (the runner). Works for static/file/dynamic; cloud/url resolve at run time only. |

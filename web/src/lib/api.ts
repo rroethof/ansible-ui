@@ -395,7 +395,15 @@ export interface SecretAccessLog {
   createdAt: string;
 }
 
+export type InventoryChange = { name: string; before: string[] | null; after: string[] | null };
+export type InventoryDiff = { added: string[]; removed: string[]; changed: InventoryChange[]; groups: InventoryChange[] };
+export type InventoryHistory = {
+  status: string;
+  checked?: string;
+  versions: { id: string; at: string; total: number }[];
+};
 export interface InventoryHosts {
+  state?: string;
   groups: { name: string; hosts: string[]; children?: string[] }[];
   hosts: string[];
   total: number;
@@ -747,6 +755,7 @@ export function browserTimezone(): string {
 }
 
 export interface TargetPreview {
+  dynamic?: boolean; baseline?: string; previousCount?: number; added?: string[];
   inventory: string; inventoryId: string; playbook: string; limit: string;
   hosts: string[] | null; approval: boolean; ansible: boolean; retry: boolean;
   canRetry: boolean; failed: number; unreachable: number; fingerprint: string;
@@ -1007,6 +1016,8 @@ export const api = {
     http<Inventory>("PUT", `/api/inventories/${id}`, b),
   deleteInventory: (id: string) => http<void>("DELETE", `/api/inventories/${id}`),
   projectHosts: (id: string) => http<InventoryHosts>("GET", `/api/projects/${id}/inventory-hosts`),
+  inventoryHistory: (id:string) => http<InventoryHistory>("GET", `/api/inventories/${id}/snapshots`),
+  compareInventory: (id:string, from:string, to:string) => http<InventoryDiff>("GET", `/api/inventories/${id}/snapshots?`+new URLSearchParams({from,to})),
   inventoryHosts: (id: string) => http<InventoryHosts>("GET", `/api/inventories/${id}/hosts`),
   gatherFacts: (id: string, pattern?: string) =>
     http<{ gathered: string[]; count: number }>("POST", `/api/inventories/${id}/facts/gather${pattern ? `?pattern=${encodeURIComponent(pattern)}` : ""}`, {}),

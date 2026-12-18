@@ -649,6 +649,17 @@ ALTER TABLE schedules ADD COLUMN IF NOT EXISTS skipped_at timestamptz;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS schedule_id text NOT NULL DEFAULT '';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS approval_required boolean NOT NULL DEFAULT false;
 ALTER TABLE workflow_runs ADD COLUMN IF NOT EXISTS schedule_id text NOT NULL DEFAULT '';
+ALTER TABLE inventories ADD COLUMN IF NOT EXISTS resolution_state text NOT NULL DEFAULT 'never';
+ALTER TABLE inventories ADD COLUMN IF NOT EXISTS resolution_at timestamptz;
+CREATE TABLE IF NOT EXISTS inventory_snapshots (
+ id text PRIMARY KEY, inventory_id text NOT NULL REFERENCES inventories(id) ON DELETE CASCADE,
+ project_id text NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+ captured_at timestamptz NOT NULL, host_count integer NOT NULL,
+ groups_data jsonb NOT NULL
+);
+CREATE INDEX IF NOT EXISTS snapshot_inventory_idx ON inventory_snapshots(inventory_id,captured_at DESC);
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS reviewed_targets jsonb;
+CREATE INDEX IF NOT EXISTS reviewed_run_idx ON runs(project_id,playbook,created_at DESC) WHERE reviewed_targets IS NOT NULL;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS incident_key text;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS coverage text;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS incident_id text;
