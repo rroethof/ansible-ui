@@ -25,5 +25,10 @@ def check(source, repo, branch, before, after):
 
 
 if __name__ == "__main__":
+    current = subprocess.check_output(["git", "show", "HEAD:CHANGELOG.md"], text=True)
+    sections = re.split(r"^## ", current, flags=re.M)
+    if not any(section.startswith(".".join(map(str, versions("HEAD")[0])) + " - ") and
+               re.search(r"^### Upgrade notes\s+\S", section, re.M) for section in sections):
+        raise SystemExit("Include upgrade notes in the new release entry.")
     check(os.environ["SOURCE"], os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_HEAD_REF"],
           versions(os.environ["BASE"]), versions("HEAD"))

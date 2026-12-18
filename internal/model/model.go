@@ -422,6 +422,7 @@ type RunArtifact struct {
 // dispatched to a runner advertising the template's RunnerTag; with no tag the
 // built-in runner handles it. Status is derived from the last heartbeat.
 type RunnerHealth struct {
+	Version      string   `json:"version,omitempty"`
 	Ansible      string   `json:"ansible"`
 	Free         int64    `json:"freeBytes"`
 	Capabilities []string `json:"capabilities"`

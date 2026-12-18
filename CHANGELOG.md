@@ -4,6 +4,16 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Administrator preflight with live API and runner versions, disk space, work in progress and upcoming schedules.
+- Separate manual evidence for backups, checksum checks and isolated restore rehearsals.
+- Release manifest, source archive, upgrade notes and an external verification tool. The recovery drill now uses a second administrator.
+
+### Upgrade notes
+
+Verify the release against the approved merge commit. Back up the database, data, original secrets and images before upgrading the API and runners together. The API creates the recovery_checks table on startup. Older built-in runners can report an unknown version until updated. Recovery records start empty. Follow docs/RECOVERY.md for verification and rollback.
+
 ## 1.9.0 - 2026-12-18
 
 ### Added

@@ -613,6 +613,16 @@ export interface SyslogConfig {
   httpFormat: string; // splunk | elasticsearch | generic
 }
 
+export type RecoveryResult = {
+  kind:"backup"|"checksum"|"restore"; version:string; outcome:"passed"|"failed"; observedAt:string;
+};
+export interface Preflight {
+  asOf:string; apiVersion:string; dataFreeBytes:number|null;
+  work:{active:number;queued:number;awaiting:number;workflows:number;pausedPlans:number;paused:boolean|null}|null;
+  runners:{name:string;online:boolean;version:string;compatibility:string;freeBytes:number|null}[]|null;
+  schedules:{name:string;next:string|null}[]|null;
+  checks:(RecoveryResult & {actor:string; recordedAt:string})[]|null;
+}
 export interface SystemInfo {
   system: { version: string; goVersion: string; platform: string };
   ansible?: string;
@@ -1110,6 +1120,8 @@ export const api = {
       "GET",
       `/api/insights?days=${params?.days ?? 14}${params?.projectId ? `&projectId=${encodeURIComponent(params.projectId)}` : ""}`,
     ),
+  preflight:()=>http<Preflight>("GET","/api/settings/preflight"),
+  recordRecovery:(result:RecoveryResult)=>http<RecoveryResult>("POST","/api/settings/recovery",result),
   getSystemInfo: () => http<SystemInfo>("GET", "/api/system"),
   getCluster: () => http<ClusterInfo>("GET", "/api/cluster"),
   getTaskSettings: () => http<{ maxDurationSec: number; longRunAlertSec: number; maxParallel: number }>("GET", "/api/settings/tasks"),

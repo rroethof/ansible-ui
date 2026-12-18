@@ -149,6 +149,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PUT /api/settings/tasks", s.handleSetTaskSettings)
 	mux.HandleFunc("GET /api/settings/syslog", s.handleGetSyslog)
 	mux.HandleFunc("PUT /api/settings/syslog", s.handleSetSyslog)
+	mux.HandleFunc("GET /api/settings/preflight", s.preflight)
+	mux.HandleFunc("POST /api/settings/recovery", s.recordRecovery)
 	mux.HandleFunc("GET /api/system", s.handleSystemInfo)
 	mux.HandleFunc("GET /api/cluster", s.handleCluster)
 	mux.HandleFunc("GET /api/audit/export", s.handleExportAudit)
