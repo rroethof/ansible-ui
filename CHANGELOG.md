@@ -4,6 +4,17 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Compare host additions, removals and direct group membership changes in saved inventories.
+- Require confirmation for newly targeted hosts compared with a previous reviewed launch.
+
+### Upgrade notes
+
+Upgrade the API and runner together. The API adds inventory history tables and
+review metadata on startup. History begins with fresh host lookups. Failed,
+partial and empty results preserve the last valid comparison.
+
 ## 1.6.0 - 2026-12-17
 
 ### Added

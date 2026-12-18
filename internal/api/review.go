@@ -24,18 +24,22 @@ type launchReview struct {
 }
 
 type targetPreview struct {
-	Inventory   string   `json:"inventory"`
-	InventoryID string   `json:"inventoryId"`
-	Playbook    string   `json:"playbook"`
-	Limit       string   `json:"limit"`
-	Hosts       []string `json:"hosts"`
-	Approval    bool     `json:"approval"`
-	Ansible     bool     `json:"ansible"`
-	Retry       bool     `json:"retry"`
-	CanRetry    bool     `json:"canRetry"`
-	Unreachable int      `json:"unreachable"`
-	Failed      int      `json:"failed"`
-	Fingerprint string   `json:"fingerprint"`
+	Dynamic       bool     `json:"dynamic,omitempty"`
+	Baseline      string   `json:"baseline,omitempty"`
+	PreviousCount int      `json:"previousCount,omitempty"`
+	Added         []string `json:"added,omitempty"`
+	Inventory     string   `json:"inventory"`
+	InventoryID   string   `json:"inventoryId"`
+	Playbook      string   `json:"playbook"`
+	Limit         string   `json:"limit"`
+	Hosts         []string `json:"hosts"`
+	Approval      bool     `json:"approval"`
+	Ansible       bool     `json:"ansible"`
+	Retry         bool     `json:"retry"`
+	CanRetry      bool     `json:"canRetry"`
+	Unreachable   int      `json:"unreachable"`
+	Failed        int      `json:"failed"`
+	Fingerprint   string   `json:"fingerprint"`
 }
 
 var finalRow = regexp.MustCompile(`^([A-Za-z0-9_][A-Za-z0-9_.-]*)\s+:\s+` + recapRe.String() + `\s*$`)
@@ -157,6 +161,7 @@ func (s *Server) reviewTargets(w http.ResponseWriter, r *http.Request, q *launch
 				return reject("Selected inventory no longer available in this project")
 			}
 			p.Inventory = inv.Name
+			p.Dynamic = inv.Type == model.InventoryDynamic || inv.Type == model.InventoryCloud || inv.Type == model.InventoryURL
 			invUpdated = inv.UpdatedAt
 			var ok bool
 			spec.Dir, spec.InventoryArg, spec.InlineContent, spec.Filename, ok = s.invResolveParams(ctx, inv)
@@ -164,7 +169,7 @@ func (s *Server) reviewTargets(w http.ResponseWriter, r *http.Request, q *launch
 		}
 		if supported {
 			res, err := runnerclient.ListInventory(ctx, s.cfg.RunnerHTTP, spec)
-			if err == nil && res.Error == "" {
+			if err == nil && res.Error == "" && !res.Incomplete {
 				p.Hosts = res.Targets
 			}
 		}
@@ -201,6 +206,13 @@ func (s *Server) reviewTargets(w http.ResponseWriter, r *http.Request, q *launch
 	if q.Retry && !p.CanRetry {
 		return reject("Failed hosts cannot be verified against the original selection")
 	}
+	if len(p.Hosts) > 0 {
+		var err error
+		p.Baseline, p.PreviousCount, p.Added, err = s.store.AddedTargets(ctx, run, inventoryID, p.Hosts)
+		if err != nil {
+			return reject("Could not verify previous selection. Review again.")
+		}
+	}
 	raw, _ := json.Marshal([]any{p, updated, invUpdated, run.ProjectID, run.TemplateID, branch, run.Tags, run.SkipTags, run.Check, run.Diff, run.Verbosity, run.EnvironmentID, q.From})
 	p.Fingerprint = fmt.Sprintf("%x", sha256.Sum256(raw))
 	if q.Confirm == "" {
@@ -211,6 +223,9 @@ func (s *Server) reviewTargets(w http.ResponseWriter, r *http.Request, q *launch
 		return reject("Targets or launch settings changed. Review again.")
 	}
 	if p.Ansible {
+		if len(p.Added) > 0 && !q.AcceptUnknown {
+			return reject("Confirm the newly targeted hosts")
+		}
 		if (strings.TrimSpace(p.Limit) == "" || p.Limit == "all" || p.Limit == "*") && !q.AcceptUnknown {
 			return reject("Confirm the unrestricted selection")
 		}

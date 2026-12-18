@@ -303,6 +303,14 @@ The preview uses Ansible's list of hosts for the current checkout. Zero matches 
 
 For new runs with an unambiguous final PLAY RECAP, choose **Retry failed hosts** and optionally include unreachable hosts. Retry requires a verified target list within the original scope. If the inventory was removed or the recap cannot be verified, start a new run after checking the targets.
 
+### Inventory changes
+
+Open **Projects → Inventories → View hosts → Inventory changes** to compare
+two saved versions. Refresh the host list to capture a change. History starts
+with the first complete, non-empty result. Reviewed launches flag newly
+targeted hosts even when the total stays the same.
+See [inventory history and limits](docs/INVENTORIES.md#inventory-history).
+
 ### Choose hosts with Limit
 
 Open **Hosts** next to **Limit** in **New run** or an Ansible template.

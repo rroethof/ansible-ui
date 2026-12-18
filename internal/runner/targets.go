@@ -69,7 +69,7 @@ func listTargets(root *workRoot, inv, play, limit string) model.InventoryListRes
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "ansible-playbook", append(args, "--", play)...)
 	cmd.Dir = root.dir
-	cmd.Env = append(os.Environ(), "HOME=/tmp", "ANSIBLE_FORCE_COLOR=False", "ANSIBLE_NOCOLOR=True", "ANSIBLE_INVENTORY_UNPARSED_IS_FAILED=True")
+	cmd.Env = append(os.Environ(), "HOME=/tmp", "ANSIBLE_FORCE_COLOR=False", "ANSIBLE_NOCOLOR=True", "ANSIBLE_INVENTORY_UNPARSED_FAILED=True", "ANSIBLE_INVENTORY_ANY_UNPARSED_IS_FAILED=True")
 	if _, err := root.Stat("ansible.cfg"); err == nil {
 		cmd.Env = append(cmd.Env, "ANSIBLE_CONFIG="+filepath.Join(root.dir, "ansible.cfg"))
 	}
