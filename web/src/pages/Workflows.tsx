@@ -6,6 +6,8 @@ import { Select } from "../components/Select";
 import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner } from "../components/ui";
 import { useConfirm, useToast } from "../components/feedback";
 import { api, type Template, type Workflow, type WorkflowCondition, type WorkflowRun, type WorkflowStep } from "../lib/api";
+import { isDemo } from "../lib/demo";
+import { StageLauncher, StageProgress } from "../components/Stages";
 import { usePrefs } from "../lib/prefs";
 import { fmtRelative } from "../lib/format";
 
@@ -267,7 +269,7 @@ function WorkflowCard({
         <WorkflowGraph steps={wf.steps} tName={tName} />
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-        <span className="text-xs text-ink-faint">{wf.steps.length} {t("wf.steps")}</span>
+        {!isDemo() && wf.steps.length === 1 ? <StageLauncher wf={wf}/> : <span className="text-xs text-ink-faint">{wf.steps.length} {t("wf.steps")}</span>}
         <button className="btn-primary px-3 py-1.5" onClick={onRun} disabled={busy || !wf.steps.length}>
           <Play size={14} /> {t("wf.run")}
         </button>
@@ -505,7 +507,7 @@ function WorkflowRunsPanel({ projectId, templates }: { projectId: string; templa
     queryKey: ["workflowRuns", projectId],
     queryFn: () => api.listWorkflowRuns({ projectId }),
     enabled: !!projectId,
-    refetchInterval: (q) => (q.state.data?.some((r) => r.status === "running") ? 2000 : false),
+    refetchInterval: (q) => (q.state.data?.some((r) => ["running","paused"].includes(r.status)) ? 2000 : false),
   });
   const tName = (id: string) => templates.find((x) => x.id === id)?.name ?? id;
   if (!runs.data?.length) return null;
@@ -531,11 +533,12 @@ function WorkflowRunRow({ wr, tName }: { wr: WorkflowRun; tName: (id: string) =>
         <div className="flex min-w-0 items-center gap-2">
           <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${STEP_DOT[wr.status] ?? "bg-ink-faint"}`} />
           <span className="truncate text-sm text-ink">{wr.name || wr.workflowName}</span>
-          <span className={`chip text-[10px] uppercase ${tone}`}>{t("status." + wr.status) || wr.status}</span>
+          <span className={`chip text-[10px] uppercase ${tone}`}>{wr.status==="paused" ? "Paused" : t("status." + wr.status) || wr.status}</span>
         </div>
         <span className="shrink-0 text-xs text-ink-faint">{wr.triggeredBy} · {fmtRelative(wr.createdAt, lang)}</span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {wr.steps[0]?.batch && <StageProgress wr={wr}/>}
         {wr.steps.map((st, i) => {
           const inner = (
             <span className="chip inline-flex items-center gap-1 text-xs">

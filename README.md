@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.8.0** adds independent production approvals and personal display names.
-See the [release notes](CHANGELOG.md#180---2026-12-18) and
+Version **1.9.0** adds staged maintenance with manual continuation and host summaries.
+See the [release notes](CHANGELOG.md#190---2026-12-18) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations
@@ -302,6 +302,33 @@ Open a run and choose the rerun action to review the current template, inventory
 The preview uses Ansible's list of hosts for the current checkout. Zero matches block launch. Confirm an unrestricted limit or an unavailable preview explicitly. A preview cannot predict changes to dynamic inventories or playbook behaviour at execution time.
 
 For new runs with an unambiguous final PLAY RECAP, choose **Retry failed hosts** and optionally include unreachable hosts. Retry requires a verified target list within the original scope. If the inventory was removed or the recap cannot be verified, start a new run after checking the targets.
+
+### Staged maintenance
+
+In **Workflows**, choose **Staged run** on a single, unconditional Ansible
+task in the same project. **Run** still executes the ordinary workflow.
+Use a template with saved defaults and a complete host preview. Surveys,
+custom arguments, build and deploy templates and independent approvals are
+unsupported. Standard template approvals still apply per batch.
+
+1. Choose **Review hosts**. Select the pilot aliases and enter a follow-up
+   batch size and the latest start time in your browser's local time zone.
+   Check the entire list before selecting **Start pilot**. Plans support
+   2–1,000 aliases across 2–100 batches.
+2. Open **Recent runs** on the Workflows page. Check the per-host results
+   and run log. A complete, successful recap is required. Failed, unreachable,
+   skipped-only or missing hosts block progression. Remaining includes hosts
+   without a confirmed result.
+3. Choose **Continue batch** for each subsequent batch. Pauses survive a
+   restart. A changed target list or Git revision requires a fresh review.
+   A deadline prevents new starts and leaves running playbooks to finish.
+   If a plan stops, review the remaining aliases before creating a new plan.
+   A new plan is independent of earlier runs.
+
+The runner checks Ansible target aliases. Delegation, inventory aliases pointing
+to the same machine and tasks inside playbooks still require human review.
+Use a separate explicitly authorized playbook for reboots. Staging never adds
+a reboot. Prefer committed Git inputs because local files can change in place.
 
 ### Independent production approvals
 

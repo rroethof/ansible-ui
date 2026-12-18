@@ -105,6 +105,12 @@ func (s *Server) dispatchRun(run *model.Run, env launchEnvelope, url, id string)
 		s.approvalEvent(context.Background(), run, "system", "invalidated")
 		return errNotReady("Approval expired, access revoked or inputs changed. Review a new launch.")
 	}
+	if g := env.Spec.Guard; g != nil && g.Deadline != nil {
+		ctx := context.Background()
+		if !time.Now().Before(*g.Deadline) || !s.store.CanLaunchAs(ctx, g.Operator, run.ProjectID, model.CapRun) || !s.store.CanLaunchAs(ctx, g.Operator, run.ProjectID, model.CapView) {
+			return errNotReady("Maintenance deadline passed or operator access revoked")
+		}
+	}
 	env.Spec.QueuedAt = run.CreatedAt
 	s.manager.Start(run, env.Spec, url)
 	return nil

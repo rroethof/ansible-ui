@@ -4,6 +4,18 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.9.0 - 2026-12-18
+
+### Added
+
+- Staged maintenance for single-task Ansible workflows with a reviewed pilot, follow-up batches and a latest start time.
+- Manual continuation after each successful batch. A restart preserves the gate. A repeated request cannot advance it twice.
+- Host summaries for completed, failed, skipped and remaining work. Failed or unreachable hosts stop the plan.
+
+### Upgrade notes
+
+Upgrade API and runner together before starting staged work. Existing workflow launches and schedules keep their current behavior. No reboot is added.
+
 ## 1.8.0 - 2026-12-18
 
 ### Added

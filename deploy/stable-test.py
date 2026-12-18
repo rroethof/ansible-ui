@@ -169,6 +169,9 @@ try:
     if os.getenv("VERIFY_INCIDENTS") == "1":
         from verify_incidents import verify
         verify(api, wait, pid)
+    if os.getenv("VERIFY_STAGES") == "1":
+        from verify_stages import verify
+        verify(api, pid, dc, start)
     if os.getenv("VERIFY_APPROVAL") == "1":
         from verify_approval import verify
         verify(api, dc, wait, base, tls)

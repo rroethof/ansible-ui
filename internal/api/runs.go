@@ -595,7 +595,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 			return errNotReady("Template changed or requires an interactive approval request")
 		}
 	}
-	run.Source = &model.LaunchSource{Approval: run.Approval, InventoryID: inventoryID, TemplateID: derefStr(run.TemplateID), Branch: branch, RunnerTag: runnerTag}
+	run.Source = &model.LaunchSource{Staged: run.Stage != nil, Approval: run.Approval, InventoryID: inventoryID, TemplateID: derefStr(run.TemplateID), Branch: branch, RunnerTag: runnerTag}
 	// Inventory→runner affinity + SSH connection credentials. An inventory can pin
 	// its runs to a runner advertising a tag (its hosts may only be reachable from
 	// that runner — wins over the template/run tag), and can carry Key Store SSH
@@ -938,6 +938,9 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	// remote runners) and starts the PTY in s.dispatchRun.
 	if run.Approval != nil && (!gitBacked || run.Commit == "") {
 		return errNotReady("Independent approval requires a pinned Git commit")
+	}
+	if run.Stage != nil && (customBin != "" || run.Commit != run.ExpectedRevision || !time.Now().Before(*run.Guard.Deadline) || len(run.CliArgs) > 0) {
+		return errNotReady("Stage changed or expired")
 	}
 	envelope := launchEnvelope{InputStamp: run.InputStamp, Spec: spec, RepoSpec: repoSpec, GitBacked: gitBacked, Tag: runnerTag}
 	if requiresApproval {

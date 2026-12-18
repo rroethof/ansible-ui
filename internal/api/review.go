@@ -123,6 +123,9 @@ func (s *Server) reviewTargets(w http.ResponseWriter, r *http.Request, q *launch
 		if err != nil || old.ProjectID != run.ProjectID || !model.IsTerminalStatus(old.Status) {
 			return reject("Original run unavailable")
 		}
+		if old.Source != nil && old.Source.Staged {
+			return reject("Staged batches cannot be rerun. Review a new plan.")
+		}
 		if derefStr(old.TemplateID) != derefStr(run.TemplateID) || old.Source != nil && old.Source.TemplateID != derefStr(run.TemplateID) {
 			return reject("Original template is no longer available")
 		}

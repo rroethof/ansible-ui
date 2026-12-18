@@ -215,6 +215,7 @@ type Approval struct {
 	Expires     time.Time `json:"expires"`
 }
 type LaunchSource struct {
+	Staged      bool      `json:"staged,omitempty"`
 	Approval    *Approval `json:"approval,omitempty"`
 	InventoryID string    `json:"inventoryId"`
 	TemplateID  string    `json:"templateId"`
@@ -222,19 +223,23 @@ type LaunchSource struct {
 	RunnerTag   string    `json:"runnerTag,omitempty"`
 }
 type TargetGuard struct {
-	Hosts         []string `json:"hosts"`
-	OriginalLimit string   `json:"originalLimit,omitempty"`
-	Retry         bool     `json:"retry,omitempty"`
+	Deadline      *time.Time `json:"deadline,omitempty"`
+	Operator      string     `json:"operator,omitempty"`
+	Hosts         []string   `json:"hosts"`
+	OriginalLimit string     `json:"originalLimit,omitempty"`
+	Retry         bool       `json:"retry,omitempty"`
 }
 
 // Run is one execution of a playbook.
 type Run struct {
-	Approval      *Approval     `json:"-"`
-	InputStamp    string        `json:"-"`
-	QueueReason   string        `json:"queueReason,omitempty"`
-	RefreshGalaxy bool          `json:"-"`
-	Source        *LaunchSource `json:"source,omitempty"`
-	Guard         *TargetGuard  `json:"-"`
+	ExpectedRevision string        `json:"-"`
+	Stage            *WorkflowRun  `json:"-"`
+	Approval         *Approval     `json:"-"`
+	InputStamp       string        `json:"-"`
+	QueueReason      string        `json:"queueReason,omitempty"`
+	RefreshGalaxy    bool          `json:"-"`
+	Source           *LaunchSource `json:"source,omitempty"`
+	Guard            *TargetGuard  `json:"-"`
 
 	InventoryName string         `json:"inventoryName,omitempty"`
 	ID            string         `json:"id"`
@@ -333,7 +338,16 @@ type WorkflowVersion struct {
 }
 
 // WorkflowRunStep is a step's state within one workflow execution.
+type Batch struct {
+	Hosts       []string  `json:"hosts"`
+	Deadline    time.Time `json:"deadline"`
+	Fingerprint string    `json:"fingerprint"`
+	Completed   []string  `json:"completed,omitempty"`
+	Failed      []string  `json:"failed,omitempty"`
+	Skipped     []string  `json:"skipped,omitempty"`
+}
 type WorkflowRunStep struct {
+	Batch             *Batch `json:"batch,omitempty"`
 	Name              string `json:"name"`
 	TemplateID        string `json:"templateId"`
 	Condition         string `json:"condition"`
