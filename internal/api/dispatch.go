@@ -21,10 +21,11 @@ import (
 // decrypted secrets (Spec) + git credentials (RepoSpec), so it is only ever stored
 // encrypted (see persistEnvelope) and dropped once the run is dispatched.
 type launchEnvelope struct {
-	Spec      model.ExecSpec    `json:"spec"`
-	RepoSpec  model.GitSyncSpec `json:"repoSpec"`
-	GitBacked bool              `json:"gitBacked"`
-	Tag       string            `json:"tag"`
+	InputStamp string            `json:"inputStamp,omitempty"`
+	Spec       model.ExecSpec    `json:"spec"`
+	RepoSpec   model.GitSyncSpec `json:"repoSpec"`
+	GitBacked  bool              `json:"gitBacked"`
+	Tag        string            `json:"tag"`
 }
 
 func (s *Server) persistEnvelope(ctx context.Context, run *model.Run, env launchEnvelope) error {
@@ -78,8 +79,7 @@ func (s *Server) holdForApproval(ctx context.Context, run *model.Run, env launch
 	if err := s.persistEnvelope(ctx, run, env); err != nil {
 		return err
 	}
-	s.recordActivity(withRun(ctx, run), run.TriggeredBy, "run.awaiting", run.Name, run.App)
-	s.events.Publish(map[string]any{"type": "run.updated", "run": run})
+	s.approvalEvent(ctx, run, run.TriggeredBy, "awaiting")
 	return nil
 }
 
@@ -100,6 +100,10 @@ func (s *Server) dispatchRun(run *model.Run, env launchEnvelope, url, id string)
 		if rres.Error != "" {
 			return errNotReady("workspace sync on runner failed: " + rres.Error)
 		}
+	}
+	if !s.validApproval(context.Background(), run, env) {
+		s.approvalEvent(context.Background(), run, "system", "invalidated")
+		return errNotReady("Approval expired, access revoked or inputs changed. Review a new launch.")
 	}
 	env.Spec.QueuedAt = run.CreatedAt
 	s.manager.Start(run, env.Spec, url)

@@ -73,7 +73,7 @@ export function Dashboard() {
               <AnsibleMark size={20} /> Ansible UI
             </div>
             <h2 className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
-              Welcome{user?.username && `, ${user.username}`}
+              Welcome{user?.username && `, ${user.displayName || user.username}`}
             </h2>
             <p className="mt-2 text-sm text-slate-200">
               {d ? `${t("dash.activeNow")}: ${d.active} · ${t("dash.totalRuns")}: ${d.runsTotal}` : t("dash.subtitle")}

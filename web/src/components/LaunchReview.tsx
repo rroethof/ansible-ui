@@ -15,6 +15,8 @@ export function LaunchReview({ body, templateId, previous, close, back }: {
   const [refreshGalaxy, setRefreshGalaxy] = useState(false);
   const [retry, setRetry] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
+  const [reason,setReason]=useState("");
+  const [reference,setReference]=useState("");
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -40,7 +42,7 @@ export function LaunchReview({ body, templateId, previous, close, back }: {
     if (!preview || busy || empty || (needsAck && !accepted)) return;
     setBusy(true);
     try {
-      const input = { ...body, review: { from, retry, unreachable, refreshGalaxy, confirm: preview.fingerprint, acceptUnknown: accepted } };
+      const input = { ...body, review: { reason, reference, from, retry, unreachable, refreshGalaxy, confirm: preview.fingerprint, acceptUnknown: accepted } };
       const run = templateId ? await api.runTemplate(templateId, input) : await api.createRun(input as LaunchRequest);
       void qc.invalidateQueries({queryKey:["runs"]});
       close();
@@ -54,11 +56,17 @@ export function LaunchReview({ body, templateId, previous, close, back }: {
     subtitle="Nothing starts until you confirm."
     footer={<>
       <button className="btn-outline" onClick={back} disabled={busy}>Back</button>
-      <button className="btn-primary" onClick={submit} disabled={!preview || !!error || empty || busy || (needsAck && !accepted)}>
+      <button className="btn-primary" onClick={submit} disabled={!preview || (preview.independent && (unknown || !reason.trim())) || !!error || empty || busy || (needsAck && !accepted)}>
         {busy && <Spinner />}{preview?.approval ? "Request approval" : "Confirm launch"}
       </button>
     </>}>
     <div className="space-y-4 text-sm">
+      {preview?.independent && <div className="space-y-2">
+        <p>A different manager must approve within one hour. Do not include secrets.</p>
+        <label className="block">Reason for change<input required className="input" maxLength={240} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+        <label className="block">Change reference (optional)<input className="input" maxLength={80} value={reference} onChange={e=>setReference(e.target.value)}/></label>
+        {unknown && <ErrorText>Resolve the inventory and playbook before requesting approval.</ErrorText>}
+      </div>}
       {previous && <div className="rounded-lg border border-border p-3 text-ink-dim">
         <div className="label">Previous run</div>
         <p className="break-all">{previous.playbook} · {previous.inventoryName || "Inventory not recorded"}</p>

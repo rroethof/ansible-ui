@@ -303,6 +303,33 @@ The preview uses Ansible's list of hosts for the current checkout. Zero matches 
 
 For new runs with an unambiguous final PLAY RECAP, choose **Retry failed hosts** and optionally include unreachable hosts. Retry requires a verified target list within the original scope. If the inventory was removed or the recap cannot be verified, start a new run after checking the targets.
 
+### Independent production approvals
+
+For a Git-backed Ansible template, enable **Require approval before each run**
+and **Require a different approver**. Project managers control this option.
+Ordinary approvals keep their existing behavior. This is a template policy.
+Review other templates and ad hoc run permissions separately.
+
+1. Review the resolved targets, enter a reason and optionally a change reference.
+   These fields appear in run history. Keep credentials and secrets out of them.
+2. A different signed-in manager opens the run, checks the Git commit, inventory,
+   limit and target count, then approves or rejects it within one hour.
+3. The server verifies both accounts, the current Git revision, input versions
+   and resolved hosts at approval and again before dispatch. The runner checks
+   targets again. If a check fails or the deadline passes, submit a fresh request.
+   Look up the run ID in Audit to trace the decision.
+
+Independent requests require an interactive session and a complete target preview.
+Schedules, workflows, webhooks, commit triggers and bearer tokens cannot launch
+these templates. Check automation dependencies before enabling the option.
+The rule does not retroactively stop work already running.
+
+### Personal greeting
+
+Open **Settings → Display name** to set your name for the dashboard and sidebar.
+Clear the field and save to use your username again. Sign-in, audit attribution
+and approval identities always use the original account.
+
 ### Inventory changes
 
 Open **Projects → Inventories → View hosts → Inventory changes** to compare

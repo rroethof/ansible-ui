@@ -437,6 +437,15 @@ func (s *Server) handleCreateTemplate(w http.ResponseWriter, r *http.Request) {
 	if t.ExtraVars == nil {
 		t.ExtraVars = map[string]any{}
 	}
+	if t.Prompts.Independent {
+		if !s.requireProjectCap(w, r, t.ProjectID, model.CapManage) {
+			return
+		}
+		if !t.RequiresApproval {
+			writeErr(w, 400, "Enable approvals first")
+			return
+		}
+	}
 	if !s.checkTemplateLinks(w, r, &t) {
 		return
 	}
@@ -466,9 +475,13 @@ func (s *Server) handleUpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	if !s.requireProjectCap(w, r, t.ProjectID, model.CapEdit) {
 		return
 	}
+	protected := t.Prompts.Independent
 	owner := t.ProjectID
 	if err := decodeJSON(r, t); err != nil {
 		writeErr(w, 400, "invalid body")
+		return
+	}
+	if (protected || t.Prompts.Independent) && !s.requireProjectCap(w, r, owner, model.CapManage) {
 		return
 	}
 	t.ProjectID = owner
@@ -481,6 +494,10 @@ func (s *Server) handleUpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 	if t.Type != model.TemplateTypeDeploy {
 		t.BuildTemplateID = nil
+	}
+	if t.Prompts.Independent && !t.RequiresApproval {
+		writeErr(w, 400, "Enable approvals first")
+		return
 	}
 	if !s.checkTemplateLinks(w, r, t) {
 		return
@@ -497,6 +514,9 @@ func (s *Server) handleDeleteTemplate(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("id")
 	if t, err := s.store.GetTemplate(r.Context(), name); err == nil {
 		if !s.requireProjectCap(w, r, t.ProjectID, model.CapEdit) {
+			return
+		}
+		if t.Prompts.Independent && !s.requireProjectCap(w, r, t.ProjectID, model.CapManage) {
 			return
 		}
 		name = t.Name

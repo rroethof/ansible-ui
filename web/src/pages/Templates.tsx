@@ -537,7 +537,7 @@ function TemplateForm({ template, onClose }: { template: Template | null; onClos
         diff: isAnsible ? diff : false,
         verbosity: isAnsible ? verbosity : 0,
         cliArgs: cliArgs.trim() ? cliArgs.trim().split(/\s+/) : [],
-        prompts,
+        prompts: {...prompts, independent: requiresApproval && !!prompts.independent},
         allowParallel,
         maxConcurrent: allowParallel ? Math.max(0, parseInt(maxConcurrent) || 0) : 0,
         autorunOnCommit,
@@ -794,6 +794,10 @@ function TemplateForm({ template, onClose }: { template: Template | null; onClos
             <Toggle checked={suppressSuccess} onChange={setSuppressSuccess} label={t("tpl.suppress")} />
             <Toggle checked={suppressAll} onChange={setSuppressAll} label={t("tpl.suppressAll")} />
             <Toggle checked={requiresApproval} onChange={setRequiresApproval} label={t("tpl.requiresApproval")} />
+            {requiresApproval && <div className="space-y-1">
+              <Toggle checked={!!prompts.independent} onChange={independent=>setPrompts({...prompts,independent})} label="Require a different approver" />
+              <p className="text-xs text-ink-dim">For Git-backed Ansible templates. Requires an interactive request and a second project manager within one hour. Automated launches are blocked.</p>
+            </div>}
           </div>
           <div>
             <div className="label">{t("tpl.promptsTitle")}</div>

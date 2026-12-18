@@ -11,7 +11,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 ## Contents
 
 - [Meta](#meta) (30)
-- [Auth](#auth) (21)
+- [Auth](#auth) (22)
 - [Projects](#projects) (27)
 - [Inventories](#inventories) (9)
 - [Templates](#templates) (7)
@@ -88,6 +88,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 | `GET` | `/api/auth/github/login` | public | Begin GitHub OAuth sign-in (redirect) |
 | `POST` | `/api/auth/login` | public | Log in (sets the session cookie). If the account has 2FA on, returns {twoFactorRequired:true} (TOTP) or {emailOtpRequired:true} (email) — repeat with the `code`. |
 | `POST` | `/api/auth/logout` | auth | Log out (clears the session) |
+| `PUT` | `/api/auth/profile` | auth | Set `displayName` (up to 80 characters). An empty string restores your username. Browser session only. |
 | `GET` | `/api/auth/me` | auth | The current user |
 | `GET` | `/api/auth/oidc/callback` | public | OIDC callback (PKCE verify, required-claim restriction, account-linking by email, sign in) |
 | `GET` | `/api/auth/oidc/login` | public | Begin OIDC SSO with PKCE (redirect to the IdP) |
@@ -207,7 +208,7 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | `POST` | `/api/runs` | auth | Launch an ad-hoc run |
 | `DELETE` | `/api/runs/{id}` | auth | Delete a single run from history |
 | `GET` | `/api/runs/{id}` | auth | Get a run (+ active flag) |
-| `POST` | `/api/runs/{id}/approve` | auth | Approve a run awaiting approval (project admin) → it dispatches |
+| `POST` | `/api/runs/{id}/approve` | auth | Approve a waiting run with manage access. Independent requests require a different signed-in reviewer and revalidation. |
 | `GET` | `/api/runs/{id}/artifacts` | auth | Files captured from the run's working dir (per the template's artifact globs) |
 | `GET` | `/api/runs/{id}/artifacts/{artifactId}` | auth | Download one captured artifact (attachment) |
 | `POST` | `/api/runs/{id}/cancel` | auth | Cancel an active or queued run |
