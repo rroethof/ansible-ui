@@ -42,8 +42,28 @@ func (s *Store) CreateRunWithEnvelope(ctx context.Context, r *model.Run, blob []
 	if r.App == "" {
 		r.App = model.AppAnsible
 	}
-	return s.pool.QueryRow(ctx, `
-		INSERT INTO runs (id, project_id, template_id, environment_id, name, triggered_by, app, action, commit_hash,
+	if r.Stage == nil {
+		return s.insertRun(ctx, s.pool, r, blob)
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err = claimBatch(ctx, tx, r); err != nil {
+		return err
+	}
+	if err = s.insertRun(ctx, tx, r, blob); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Store) insertRun(ctx context.Context, db interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, r *model.Run, blob []byte) error {
+	return db.QueryRow(ctx, `
+  INSERT INTO runs (id, project_id, template_id, environment_id, name, triggered_by, app, action, commit_hash,
 		    version, runner_id, playbook, status, limit_pattern, tags, skip_tags, extra_vars, check_mode, diff_mode,
 		    verbosity, cli_args, workspace, auto_approve, args, stats, secret_vars, artifact_paths,
 		    workflow_run_id, workflow_step,inventory_name,launch_source,schedule_id,approval_required,launch_envelope,reviewed_targets)

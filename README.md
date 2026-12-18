@@ -303,6 +303,33 @@ The preview uses Ansible's list of hosts for the current checkout. Zero matches 
 
 For new runs with an unambiguous final PLAY RECAP, choose **Retry failed hosts** and optionally include unreachable hosts. Retry requires a verified target list within the original scope. If the inventory was removed or the recap cannot be verified, start a new run after checking the targets.
 
+### Staged maintenance
+
+In **Workflows**, choose **Staged run** on a single, unconditional Ansible
+task in the same project. **Run** still executes the ordinary workflow.
+Use a template with saved defaults and a complete host preview. Surveys,
+custom arguments, build and deploy templates and independent approvals are
+unsupported. Standard template approvals still apply per batch.
+
+1. Choose **Review hosts**. Select the pilot aliases and enter a follow-up
+   batch size and the latest start time in your browser's local time zone.
+   Check the entire list before selecting **Start pilot**. Plans support
+   2–1,000 aliases across 2–100 batches.
+2. Open **Recent runs** on the Workflows page. Check the per-host results
+   and run log. A complete, successful recap is required. Failed, unreachable,
+   skipped-only or missing hosts block progression. Remaining includes hosts
+   without a confirmed result.
+3. Choose **Continue batch** for each subsequent batch. Pauses survive a
+   restart. A changed target list or Git revision requires a fresh review.
+   A deadline prevents new starts and leaves running playbooks to finish.
+   If a plan stops, review the remaining aliases before creating a new plan.
+   A new plan is independent of earlier runs.
+
+The runner checks Ansible target aliases. Delegation, inventory aliases pointing
+to the same machine and tasks inside playbooks still require human review.
+Use a separate explicitly authorized playbook for reboots. Staging never adds
+a reboot. Prefer committed Git inputs because local files can change in place.
+
 ### Independent production approvals
 
 For a Git-backed Ansible template, enable **Require approval before each run**

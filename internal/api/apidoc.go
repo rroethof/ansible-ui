@@ -283,6 +283,8 @@ var apiCatalog = []EndpointDoc{
 	{Method: "GET", Path: "/api/workflows/{id}/versions", Group: "Workflows", Auth: true, Summary: "Version history — an immutable snapshot of the workflow definition is captured before each edit/rollback", Response: `[{"id":"wfv_…","version":2,"name":"deploy","steps":[],"actor":"admin","createdAt":"…"}]`},
 	{Method: "POST", Path: "/api/workflows/{id}/rollback/{versionId}", Group: "Workflows", Auth: true, Summary: "Roll the workflow back to a past version (the current definition is snapshotted first, so rollback is itself reversible)"},
 	{Method: "GET", Path: "/api/workflow-runs", Group: "Workflows", Auth: true, Summary: "List workflow runs (optional ?projectId / ?workflowId)"},
+	{Method: "POST", Path: "/api/workflows/{id}/stages", Group: "Workflows", Auth: true, Summary: "Send {} to preview hosts. Submit requestId, fingerprint, batches (arrays of aliases) and deadline (RFC 3339) to start the pilot. Browser session only."},
+	{Method: "POST", Path: "/api/workflow-runs/{id}/continue", Group: "Workflows", Auth: true, Summary: "Submit previous (the last successful batch run ID) to advance a paused plan once. Browser session only."},
 	{Method: "GET", Path: "/api/workflow-runs/{id}", Group: "Workflows", Auth: true, Summary: "Get a workflow run with its per-step status + run ids"},
 
 	// ---- Template Views ----

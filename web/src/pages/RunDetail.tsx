@@ -103,7 +103,7 @@ export function RunDetail() {
             </>
           )}
           {review === run.id && <Rerun run={run} close={() => setReview(undefined)} />}
-          <button className="btn-outline" disabled={!["success","failed","canceled"].includes(run.status)} onClick={() => setReview(run.id)}>
+          <button className="btn-outline" disabled={run.source?.staged || !["success","failed","canceled"].includes(run.status)} onClick={() => setReview(run.id)}>
             <RotateCw size={14} /> {t("common.rerun")}
           </button>
         </div>
