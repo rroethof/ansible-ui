@@ -70,6 +70,7 @@ func (s *Server) leadAndSchedule(ctx context.Context, lead *store.Leadership) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			s.expireApprovals(ctx)
 			// If we've lost the DB session, the advisory lock is already released —
 			// step down so a healthy replica can lead.
 			if err := lead.Ping(ctx); err != nil {

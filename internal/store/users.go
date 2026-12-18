@@ -162,12 +162,12 @@ func (s *Store) CountUsers(ctx context.Context) (int, error) {
 func (s *Store) SessionUser(ctx context.Context, token string) (*model.User, error) {
 	var u model.User
 	err := s.pool.QueryRow(ctx, `
-		SELECT u.id, u.username, u.email, u.role, u.created_at, u.two_factor_enabled, u.email_otp_enabled,u.must_change
+		SELECT u.id, u.username, u.email, u.role, u.created_at, u.two_factor_enabled, u.email_otp_enabled,u.must_change,u.display_name
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token=$1 AND NOT u.suspended AND s.expires_at > now() AND s.factor_version=u.factor_version
         AND (s.verified OR (NOT u.two_factor_enabled AND NOT u.email_otp_enabled AND
         EXISTS(SELECT 1 FROM app_settings WHERE key='auth.require2fa' AND value='false')))`, token).
-		Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.CreatedAt, &u.TwoFactorEnabled, &u.EmailOTPEnabled, &u.MustChange)
+		Scan(&u.ID, &u.Username, &u.Email, &u.Role, &u.CreatedAt, &u.TwoFactorEnabled, &u.EmailOTPEnabled, &u.MustChange, &u.DisplayName)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

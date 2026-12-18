@@ -38,13 +38,16 @@ export function RunDetail() {
     queryFn: () => api.getProject(run!.projectId),
     enabled: !!run && run.status === "awaiting",
   });
-  const canApprove = user?.role === "admin" || proj.data?.myRole === "admin";
+  const approval=run?.source?.approval;
+  const [decisionError,setDecisionError]=useState("");
+  const canApprove = (!approval || approval.requesterId !== user?.id) &&
+    (user?.role === "admin" || proj.data?.myRole === "admin" || proj.data?.capabilities?.includes("manage"));
 
   const decide = async (approve: boolean) => {
     if (!run) return;
     try {
       await (approve ? api.approveRun(run.id) : api.rejectRun(run.id));
-    } finally {
+    } catch (e) { setDecisionError((e as Error).message); } finally {
       query.refetch();
     }
   };
@@ -106,6 +109,13 @@ export function RunDetail() {
         </div>
       </div>
 
+      {decisionError && <p role="alert" className="px-4 text-danger">{decisionError}</p>}
+      {approval && <section className="mx-4 mt-2 max-h-48 overflow-auto rounded-lg border border-border p-3 text-sm break-all">
+        <strong>Independent approval · {approval.requester}</strong>
+        <p>{approval.reason} {approval.reference && " · "+approval.reference}</p>
+        <p>Commit <code>{run.commit}</code> · Inventory {run.inventoryName || run.source?.inventoryId || "inventory.ini"} · Limit {run.limit || "all"} · {approval.count} targets</p>
+        <p>{approval.reviewer ? "Reviewed by "+approval.reviewer : run.status==="awaiting" ? "Waiting for a different manager" : "No reviewer"} · Deadline {new Date(approval.expires).toLocaleString()}</p>
+      </section>}
       <div className="flex min-h-0 flex-1 gap-4 p-4">
         <div className="min-w-0 flex-1">
           <RunConsole key={id} runId={id} initialRun={run} />

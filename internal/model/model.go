@@ -110,14 +110,15 @@ type Inventory struct {
 
 // TemplatePrompts marks which fields the operator is asked for at launch.
 type TemplatePrompts struct {
-	CliArgs   bool `json:"cliArgs"`
-	Branch    bool `json:"branch"`
-	Inventory bool `json:"inventory"`
-	Limit     bool `json:"limit"`
-	Tags      bool `json:"tags"`
-	SkipTags  bool `json:"skipTags"`
-	Debug     bool `json:"debug"`
-	Vaults    bool `json:"vaults"` // prompt the operator to choose vault credentials at launch
+	Independent bool `json:"independent,omitempty"`
+	CliArgs     bool `json:"cliArgs"`
+	Branch      bool `json:"branch"`
+	Inventory   bool `json:"inventory"`
+	Limit       bool `json:"limit"`
+	Tags        bool `json:"tags"`
+	SkipTags    bool `json:"skipTags"`
+	Debug       bool `json:"debug"`
+	Vaults      bool `json:"vaults"` // prompt the operator to choose vault credentials at launch
 }
 
 // Template is a reusable run configuration (Semaphore's "task template").
@@ -203,11 +204,22 @@ type RunStats struct {
 }
 
 // LaunchSource keeps identifiers separate from foreign keys cleared on deletion.
+type Approval struct {
+	RequesterID string    `json:"requesterId"`
+	Requester   string    `json:"requester"`
+	ReviewerID  string    `json:"reviewerId,omitempty"`
+	Reviewer    string    `json:"reviewer,omitempty"`
+	Reason      string    `json:"reason"`
+	Reference   string    `json:"reference,omitempty"`
+	Count       int       `json:"count"`
+	Expires     time.Time `json:"expires"`
+}
 type LaunchSource struct {
-	InventoryID string `json:"inventoryId"`
-	TemplateID  string `json:"templateId"`
-	Branch      string `json:"branch,omitempty"`
-	RunnerTag   string `json:"runnerTag,omitempty"`
+	Approval    *Approval `json:"approval,omitempty"`
+	InventoryID string    `json:"inventoryId"`
+	TemplateID  string    `json:"templateId"`
+	Branch      string    `json:"branch,omitempty"`
+	RunnerTag   string    `json:"runnerTag,omitempty"`
 }
 type TargetGuard struct {
 	Hosts         []string `json:"hosts"`
@@ -217,6 +229,8 @@ type TargetGuard struct {
 
 // Run is one execution of a playbook.
 type Run struct {
+	Approval      *Approval     `json:"-"`
+	InputStamp    string        `json:"-"`
 	QueueReason   string        `json:"queueReason,omitempty"`
 	RefreshGalaxy bool          `json:"-"`
 	Source        *LaunchSource `json:"source,omitempty"`

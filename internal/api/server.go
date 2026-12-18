@@ -168,6 +168,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/users/{id}/2fa/forget", s.revokeBrowser)
 	mux.HandleFunc("PUT /api/settings/2fa", s.factorPolicy)
 	mux.HandleFunc("POST /api/auth/logout", s.handleLogout)
+	mux.HandleFunc("PUT /api/auth/profile", s.updateProfile)
 	mux.HandleFunc("GET /api/auth/me", s.handleMe)
 	mux.HandleFunc("POST /api/auth/2fa/setup", s.handle2FASetup)
 	mux.HandleFunc("POST /api/auth/2fa/enable", s.handle2FAEnable)

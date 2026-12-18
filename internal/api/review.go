@@ -15,6 +15,8 @@ import (
 )
 
 type launchReview struct {
+	Reason        string `json:"reason"`
+	Reference     string `json:"reference"`
 	RefreshGalaxy bool   `json:"refreshGalaxy"`
 	From          string `json:"from"`
 	Retry         bool   `json:"retry"`
@@ -24,6 +26,7 @@ type launchReview struct {
 }
 
 type targetPreview struct {
+	Independent   bool     `json:"independent"`
 	Dynamic       bool     `json:"dynamic,omitempty"`
 	Baseline      string   `json:"baseline,omitempty"`
 	PreviousCount int      `json:"previousCount,omitempty"`
@@ -109,6 +112,7 @@ func (s *Server) reviewTargets(w http.ResponseWriter, r *http.Request, q *launch
 	var updated, invUpdated time.Time
 	if t != nil {
 		p.Approval = t.RequiresApproval
+		p.Independent = t.Prompts.Independent
 		updated = t.UpdatedAt
 
 	}

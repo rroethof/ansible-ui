@@ -60,55 +60,8 @@ func (s *Server) handleGetRun(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleApproveRun releases a run held for approval — project admin only. The
-// approved run is then dispatched (respecting runner capacity / the queue).
-func (s *Server) handleApproveRun(w http.ResponseWriter, r *http.Request) {
-	run, err := s.store.GetRun(r.Context(), r.PathValue("id"))
-	if err != nil {
-		s.handleStoreErr(w, err)
-		return
-	}
-	if !s.requireProjectCap(w, r, run.ProjectID, model.CapManage) {
-		return
-	}
-	if run.Status != model.StatusAwaiting {
-		writeErr(w, http.StatusConflict, "run is not awaiting approval")
-		return
-	}
-	// Move it into the queue; the leader's drainer dispatches it (its launch
-	// envelope is already persisted).
-	if err := s.store.SetRunStatus(r.Context(), run.ID, model.StatusQueued); err != nil {
-		s.handleStoreErr(w, err)
-		return
-	}
-	run.Status = model.StatusQueued
-	s.recordActivity(r.Context(), s.actor(r.Context()), "run.approved", run.Name, run.App)
-	s.events.Publish(map[string]any{"type": "run.updated", "run": run})
-	s.nudgeDrainer()
-	writeJSON(w, http.StatusAccepted, map[string]string{"status": "approved"})
-}
-
-// handleRejectRun rejects a run held for approval — project admin only.
-func (s *Server) handleRejectRun(w http.ResponseWriter, r *http.Request) {
-	run, err := s.store.GetRun(r.Context(), r.PathValue("id"))
-	if err != nil {
-		s.handleStoreErr(w, err)
-		return
-	}
-	if !s.requireProjectCap(w, r, run.ProjectID, model.CapManage) {
-		return
-	}
-	if run.Status != model.StatusAwaiting {
-		writeErr(w, http.StatusConflict, "run is not awaiting approval")
-		return
-	}
-	_ = s.store.SetRunEnvelope(r.Context(), run.ID, nil)
-	_ = s.store.FinishRun(r.Context(), run.ID, model.StatusCanceled, -1, model.RunStats{}, []byte("Rejected by "+s.actor(r.Context())+"\r\n"), nil)
-	run.Status = model.StatusCanceled
-	s.recordActivity(r.Context(), s.actor(r.Context()), "run.rejected", run.Name, run.App)
-	s.events.Publish(map[string]any{"type": "run.updated", "run": run})
-	writeJSON(w, http.StatusAccepted, map[string]string{"status": "rejected"})
-}
+func (s *Server) handleApproveRun(w http.ResponseWriter, r *http.Request) { s.decideRun(w, r, true) }
+func (s *Server) handleRejectRun(w http.ResponseWriter, r *http.Request)  { s.decideRun(w, r, false) }
 
 // handleRunSecrets reveals a run's real secret extra-var values — admin only.
 // The run record/log only ever store masked values; this decrypts the stashed
@@ -426,6 +379,9 @@ func (s *Server) handleRunTemplate(w http.ResponseWriter, r *http.Request) {
 	if !s.reviewTargets(w, r, ov.Review, run, t, inventoryID, branchOverride) {
 		return
 	}
+	if !s.requestApproval(w, r, t, run, ov.Review, inventoryID) {
+		return
+	}
 	s.applyTemplateArtifact(r.Context(), run, t)
 	if err := s.launchRun(r.Context(), run, inventoryID, vaultIDs, environmentID, tz, branchOverride, t.RunnerTag, t.RequiresApproval); err != nil {
 		s.launchError(w, err)
@@ -633,7 +589,13 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 		run.TriggeredBy = s.actor(ctx)
 	}
 
-	run.Source = &model.LaunchSource{InventoryID: inventoryID, TemplateID: derefStr(run.TemplateID), Branch: branch, RunnerTag: runnerTag}
+	if run.TemplateID != nil {
+		current, err := s.store.GetTemplate(ctx, *run.TemplateID)
+		if err != nil || current.RequiresApproval != requiresApproval || current.Prompts.Independent != (run.Approval != nil) {
+			return errNotReady("Template changed or requires an interactive approval request")
+		}
+	}
+	run.Source = &model.LaunchSource{Approval: run.Approval, InventoryID: inventoryID, TemplateID: derefStr(run.TemplateID), Branch: branch, RunnerTag: runnerTag}
 	// Inventory→runner affinity + SSH connection credentials. An inventory can pin
 	// its runs to a runner advertising a tag (its hosts may only be reachable from
 	// that runner — wins over the template/run tag), and can carry Key Store SSH
@@ -974,7 +936,10 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	// this run on any replica (the workspace-sync spec + the exec spec). It is
 	// persisted AES-encrypted; the drainer materialises the workspace (git-backed
 	// remote runners) and starts the PTY in s.dispatchRun.
-	envelope := launchEnvelope{Spec: spec, RepoSpec: repoSpec, GitBacked: gitBacked, Tag: runnerTag}
+	if run.Approval != nil && (!gitBacked || run.Commit == "") {
+		return errNotReady("Independent approval requires a pinned Git commit")
+	}
+	envelope := launchEnvelope{InputStamp: run.InputStamp, Spec: spec, RepoSpec: repoSpec, GitBacked: gitBacked, Tag: runnerTag}
 	if requiresApproval {
 		return s.holdForApproval(ctx, run, envelope)
 	}
