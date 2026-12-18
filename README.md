@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.9.0** adds staged maintenance with manual continuation and host summaries.
-See the [release notes](CHANGELOG.md#190---2026-12-18) and
+Version **1.10.0** adds an upgrade preflight, recovery records and verifiable release assets.
+See the [release notes](CHANGELOG.md#1100---2026-12-18) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations

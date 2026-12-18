@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.10.0 - 2026-12-18
+
 ### Added
 
 - Administrator preflight with live API and runner versions, disk space, work in progress and upcoming schedules.
