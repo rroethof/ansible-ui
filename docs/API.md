@@ -16,7 +16,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 - [Inventories](#inventories) (9)
 - [Templates](#templates) (7)
 - [Runs](#runs) (15)
-- [Workflows](#workflows) (10)
+- [Workflows](#workflows) (12)
 - [Schedules](#schedules) (5)
 - [Repositories](#repositories) (7)
 - [Key Store](#key-store) (10)
@@ -224,6 +224,8 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | `GET` | `/api/projects/{id}/workflows` | auth | List a project's workflows (sequential template pipelines) |
 | `POST` | `/api/projects/{id}/workflows` | auth | Create a workflow. Steps run in order, gated by condition (on_success/on_failure/always) + an optional `when` guard (key \| !key \| key==v \| key!=v vs the workflow variables). `variables` are injected as extra-vars into every step; a step can export more via aui_output.json. A step's templateId may belong to ANOTHER project (cross-project workflow) — the caller must have run access there; the step runs in the template's project. |
 | `GET` | `/api/workflow-runs` | auth | List workflow runs (optional ?projectId / ?workflowId) |
+| `POST` | `/api/workflows/{id}/stages` | auth | Send {} to preview hosts. Submit requestId, fingerprint, batches (arrays of aliases) and deadline (RFC 3339) to start the pilot. Browser session only. |
+| `POST` | `/api/workflow-runs/{id}/continue` | auth | Submit previous (the last successful batch run ID) to advance a paused plan once. Browser session only. |
 | `GET` | `/api/workflow-runs/{id}` | auth | Get a workflow run with its per-step status + run ids |
 | `DELETE` | `/api/workflows/{id}` | auth | Delete a workflow |
 | `GET` | `/api/workflows/{id}` | auth | Get a workflow |

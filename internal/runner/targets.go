@@ -110,5 +110,5 @@ func targetsUnchanged(spec model.ExecSpec) bool {
 			}
 		}
 	}
-	return true
+	return g.Deadline == nil || time.Now().Before(*g.Deadline)
 }

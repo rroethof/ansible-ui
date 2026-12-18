@@ -192,6 +192,13 @@ func (s *Server) advanceWorkflow(run *model.Run, status string) {
 	if run.WorkflowStep < 0 || run.WorkflowStep >= len(wr.Steps) {
 		return
 	}
+	if wr.Steps[run.WorkflowStep].Batch != nil {
+		if wr.Steps[run.WorkflowStep].RunID != run.ID {
+			return
+		}
+		s.finishBatch(ctx, wr, run.WorkflowStep, status)
+		return
+	}
 	wr.Steps[run.WorkflowStep].Status = status
 	wr.Steps[run.WorkflowStep].RunID = run.ID
 	// Merge any variables the step exported (aui_output.json) so later steps see them.
