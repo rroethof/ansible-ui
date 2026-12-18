@@ -658,6 +658,7 @@ CREATE TABLE IF NOT EXISTS inventory_snapshots (
  groups_data jsonb NOT NULL
 );
 CREATE INDEX IF NOT EXISTS snapshot_inventory_idx ON inventory_snapshots(inventory_id,captured_at DESC);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name text NOT NULL DEFAULT '';
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS reviewed_targets jsonb;
 CREATE INDEX IF NOT EXISTS reviewed_run_idx ON runs(project_id,playbook,created_at DESC) WHERE reviewed_targets IS NOT NULL;
 ALTER TABLE runs ADD COLUMN IF NOT EXISTS incident_key text;

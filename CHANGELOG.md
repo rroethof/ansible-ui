@@ -4,6 +4,20 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-18
+
+### Added
+
+- Optional independent approval for Git-backed Ansible templates. Review the commit, inventory, limit, target count, reason and optional change reference.
+- One-hour request expiry, decision audit events and access and target checks before dispatch.
+- Personal display names in the dashboard greeting and sidebar, editable in Settings.
+
+### Upgrade notes
+
+Upgrade API and runner together. Existing templates retain their current approval settings.
+Independent approval blocks automation and requires a second signed-in manager.
+The API adds a display name column at startup. Existing usernames remain unchanged.
+
 ## 1.7.0 - 2026-12-18
 
 ### Added

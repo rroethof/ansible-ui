@@ -141,7 +141,7 @@ export function Layout() {
           </NavLink>
           <div className="flex items-center justify-between rounded-lg px-3 py-2">
             <div className="min-w-0">
-              <div className="truncate text-sm text-ink">{user?.username}</div>
+              <div className="truncate text-sm text-ink">{user?.displayName || user?.username}</div>
               <div className="flex items-center gap-1.5 text-[11px] text-ink-faint">
                 <span className={clsx("h-1.5 w-1.5 rounded-full", connected ? "bg-success" : "bg-ink-faint")} />
                 {connected ? t("common.live") : t("common.reconnecting")}

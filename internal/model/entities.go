@@ -373,6 +373,7 @@ type CustomRole struct {
 
 // User is a local account.
 type User struct {
+	DisplayName      string     `json:"displayName,omitempty"`
 	Suspended        bool       `json:"suspended"`
 	MustChange       bool       `json:"mustChange"`
 	External         bool       `json:"external"`

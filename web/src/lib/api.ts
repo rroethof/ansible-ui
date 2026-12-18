@@ -48,6 +48,7 @@ export interface LoginDevice {
 }
 
 export interface User {
+  displayName?: string;
   suspended?: boolean;
   mustChange?: boolean;
   external?: boolean;
@@ -496,6 +497,7 @@ export interface Runner {
 }
 
 export interface TemplatePrompts {
+  independent?: boolean;
   cliArgs?: boolean;
   branch?: boolean;
   inventory?: boolean;
@@ -529,7 +531,7 @@ export interface RunStats {
 
 export interface Run {
   queueReason?: string;
-  source?: { inventoryId: string; templateId: string; branch?: string; runnerTag?: string };
+  source?: { approval?: {requesterId:string; requester:string; reviewer?:string; reason:string; reference?:string; count:number; expires:string}; inventoryId: string; templateId: string; branch?: string; runnerTag?: string };
   id: string;
   projectId: string;
   templateId?: string | null;
@@ -757,7 +759,7 @@ export function browserTimezone(): string {
 export interface TargetPreview {
   dynamic?: boolean; baseline?: string; previousCount?: number; added?: string[];
   inventory: string; inventoryId: string; playbook: string; limit: string;
-  hosts: string[] | null; approval: boolean; ansible: boolean; retry: boolean;
+  hosts: string[] | null; approval: boolean; independent?: boolean; ansible: boolean; retry: boolean;
   canRetry: boolean; failed: number; unreachable: number; fingerprint: string;
 }
 
@@ -874,6 +876,7 @@ export const api = {
   stats: () => http<DashboardStats>("GET", "/api/stats"),
 
   // auth
+  saveProfile: (displayName:string) => http<{displayName:string}>("PUT","/api/auth/profile",{displayName}),
   authStatus: () => http<AuthStatus>("GET", "/api/auth/status"),
   me: () => http<User>("GET", "/api/auth/me"),
   login: (username: string, password: string) =>

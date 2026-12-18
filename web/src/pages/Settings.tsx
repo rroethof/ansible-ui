@@ -39,6 +39,7 @@ export function Settings() {
           </div>
         </div>
 
+        {!isDemo() && user && <ProfileName key={user.id} initial={user.displayName || ''} />}
         <Preferences />
 
         <TwoFactorCard />
@@ -1377,4 +1378,31 @@ function Devices() {
     })}
     <p className="p-4 text-xs text-ink-faint">The connection IP may belong to a proxy. Sessions created before browser tracking must be ended separately.</p>
   </section>;
+}
+
+function ProfileName({initial}:{initial:string}) {
+  const {refresh}=useAuth();
+  const [name,setName]=useState(initial);
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  return <form className="card mb-4 p-4" onSubmit={async e=>{
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const result=await api.saveProfile(name);
+      await refresh();
+      setName(result.displayName);
+      setMessage("Saved");
+    } catch (error) { setMessage((error as Error).message); }
+    finally { setBusy(false); }
+  }}>
+    <label className="label" htmlFor="display-name">Display name</label>
+    <div className="flex items-center gap-2">
+      <input id="display-name" className="input min-w-0 max-w-md" autoComplete="name" disabled={busy} maxLength={80}
+        value={name} onChange={e=>{setName(e.target.value); setMessage("");}}/>
+      <button className="btn-primary" disabled={busy}>Save</button>
+    </div>
+    <p className="mt-2 text-xs text-ink-dim">Shown in your welcome message and sidebar. Leave blank to use your username.</p>
+    <p role="status" className="text-sm">{message}</p>
+  </form>;
 }
