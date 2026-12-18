@@ -303,6 +303,17 @@ The preview uses Ansible's list of hosts for the current checkout. Zero matches 
 
 For new runs with an unambiguous final PLAY RECAP, choose **Retry failed hosts** and optionally include unreachable hosts. Retry requires a verified target list within the original scope. If the inventory was removed or the recap cannot be verified, start a new run after checking the targets.
 
+### Upgrade and recovery
+
+Open **Administration → Upgrade & recovery** for a read-only preflight.
+Compare API and runner versions, check free space, review work and upcoming
+schedules, and see the latest operator-reported backup and restore results.
+The separate record form never runs Docker or requests deployment credentials.
+
+Starting with v1.10.0, releases include `manifest.json`, `source.tar` and
+`upgrade.md`. Follow the [operator guide](docs/RECOVERY.md) to verify these
+assets against a trusted commit and rehearse an upgrade with a second account.
+
 ### Staged maintenance
 
 In **Workflows**, choose **Staged run** on a single, unconditional Ansible

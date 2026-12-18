@@ -1,4 +1,7 @@
 """Publish the dated section added by a stable release merge."""
+import hashlib
+import json
+import tempfile
 import os
 import re
 import runpy
@@ -22,7 +25,23 @@ def output(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-def publish(sha, tag, notes):
+def release_assets(directory, sha, tag, notes):
+    if not re.fullmatch(r"[a-f0-9]{40}", sha) or not re.fullmatch("v" + policy["version"], tag):
+        raise ValueError("Invalid source revision or tag")
+    if "### Upgrade notes" not in notes:
+        raise ValueError("Add upgrade notes to the changelog")
+    archive = directory / "source.tar"
+    upgrade = directory / "upgrade.md"
+    manifest = directory / "manifest.json"
+    subprocess.run(["git", "archive", "--format=tar", "--output", str(archive), sha], check=True)
+    upgrade.write_text(notes + "\n", encoding="utf-8")
+    data = {"schema": 1, "version": tag, "commit": sha, "upgradeNotes": notes,
+            "sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (archive, upgrade)}}
+    manifest.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return [str(p) for p in (archive, upgrade, manifest)]
+
+
+def publish(sha, tag, notes, assets=()):
     ref = "refs/tags/" + tag
     if output("git", "tag", "--list", tag):
         if output("git", "rev-list", "-1", ref) != sha:
@@ -33,7 +52,7 @@ def publish(sha, tag, notes):
     if subprocess.run(["gh", "release", "view", tag, "--json", "url"]).returncode == 0:
         return
     subprocess.run(["gh", "release", "create", tag, "--verify-tag", "--title", tag,
-                    "--notes-file", "-"], input=notes, text=True, check=True)
+                    "--notes-file", "-", *assets], input=notes, text=True, check=True)
 
 
 if __name__ == "__main__":
@@ -53,4 +72,6 @@ if __name__ == "__main__":
                 raise ValueError("Unexpected release history")
             for item in previous:
                 publish(*item)
-        publish(head, tag, notes)
+        with tempfile.TemporaryDirectory() as tmp:
+            assets = release_assets(Path(tmp), head, tag, notes)
+            publish(head, tag, notes, assets)

@@ -129,6 +129,8 @@ var apiCatalog = []EndpointDoc{
 	{Method: "POST", Path: "/api/auth/2fa/email/disable", Group: "Auth", Auth: true, Summary: "Disable email-OTP login for the current user"},
 	{Method: "GET", Path: "/api/settings/auth-mapping", Group: "Meta", Auth: true, Admin: true, Summary: "LDAP/OIDC group → role mapping rules + the LDAP group attr / OIDC groups claim + ldapDebug flag", Response: `{"rules":[{"group":"admins","role":"admin"}],"ldapGroupAttr":"memberOf","oidcGroupsClaim":"groups","ldapDebug":false}`},
 	{Method: "PUT", Path: "/api/settings/auth-mapping", Group: "Meta", Auth: true, Admin: true, Summary: "Set group→role mapping (applied on each LDAP/OIDC login; admin wins, else default role) + toggle ldapDebug (verbose LDAP login logging). Note: local accounts are always tried first, so a directory outage never locks them out."},
+	{Method: "GET", Path: "/api/settings/preflight", Group: "Meta", Auth: true, Admin: true, Summary: "Read API and runner compatibility, storage, work, upcoming schedules and reported recovery results. Null means unknown."},
+	{Method: "POST", Path: "/api/settings/recovery", Group: "Meta", Auth: true, Admin: true, Summary: "Record kind (backup, checksum or restore), version (vX.Y.Z), outcome (passed or failed) and observedAt (RFC 3339). Requires an administrator browser session."},
 	{Method: "GET", Path: "/api/system", Group: "Meta", Auth: true, Admin: true, Summary: "System information — version, runtime, the runner's `ansible --version`, enabled auth + notification capabilities, task limits, feature flags, runner fleet"},
 	{Method: "GET", Path: "/api/cluster", Group: "Meta", Auth: true, Admin: true, Summary: "Cluster/HA dashboard — leader flag, per-runner capacity (active/max), and the live queued + running tasks"},
 
