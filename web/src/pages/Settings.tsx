@@ -8,6 +8,7 @@ import { useConfirm, useToast } from "../components/feedback";
 import { Select } from "../components/Select";
 import { StatusBadge } from "../components/StatusBadge";
 import { ApiTokens, Services } from "./Services";
+import { RecoveryReport } from "./RecoveryReport";
 import { Monitoring } from "./Monitoring";
 import { Security, Recovery } from "./Security";
 import { AccountDetails, accountSource } from "./AccountDetails";
@@ -61,6 +62,7 @@ const sections = {
   notifications: "Notifications",
   logging: "Monitoring & Logging",
   maintenance: "Maintenance",
+  recovery: "Upgrade & recovery",
   system: "System",
 };
 
@@ -84,6 +86,7 @@ export function Administration() {
       {section === "notifications" && <><NotificationsCard /><SMTPCard /><NotifyProxyCard /><NotificationLogCard /></>}
       {section === "logging" && <><Monitoring />{!isDemo() && <SyslogCard />}<SecretAccessLogCard /><ExportCard /></>}
       {section === "maintenance" && <><MaintenanceCard />{!isDemo() && <RetentionCard />}</>}
+      {section === "recovery" && (isDemo() ? <p>Upgrade checks require a live installation.</p> : <RecoveryReport />)}
       {section === "system" && <><SystemInfoCard /><DocsToggleCard /><FlagsCard /><TaskSettingsCard /><GalaxyCard /></>}
     </Page>
   </>;

@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.9.0** adds staged maintenance with manual continuation and host summaries.
-See the [release notes](CHANGELOG.md#190---2026-12-18) and
+Version **1.10.0** adds an upgrade preflight, recovery records and verifiable release assets.
+See the [release notes](CHANGELOG.md#1100---2026-12-18) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations
@@ -302,6 +302,17 @@ Open a run and choose the rerun action to review the current template, inventory
 The preview uses Ansible's list of hosts for the current checkout. Zero matches block launch. Confirm an unrestricted limit or an unavailable preview explicitly. A preview cannot predict changes to dynamic inventories or playbook behaviour at execution time.
 
 For new runs with an unambiguous final PLAY RECAP, choose **Retry failed hosts** and optionally include unreachable hosts. Retry requires a verified target list within the original scope. If the inventory was removed or the recap cannot be verified, start a new run after checking the targets.
+
+### Upgrade and recovery
+
+Open **Administration → Upgrade & recovery** for a read-only preflight.
+Compare API and runner versions, check free space, review work and upcoming
+schedules, and see the latest operator-reported backup and restore results.
+The separate record form never runs Docker or requests deployment credentials.
+
+Starting with v1.10.0, releases include `manifest.json`, `source.tar` and
+`upgrade.md`. Follow the [operator guide](docs/RECOVERY.md) to verify these
+assets against a trusted commit and rehearse an upgrade with a second account.
 
 ### Staged maintenance
 

@@ -10,7 +10,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 
 ## Contents
 
-- [Meta](#meta) (30)
+- [Meta](#meta) (32)
 - [Auth](#auth) (22)
 - [Projects](#projects) (27)
 - [Inventories](#inventories) (9)
@@ -69,6 +69,8 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 | `GET` | `/api/settings/tasks` | **admin** | Task limits |
 | `PUT` | `/api/settings/tasks` | **admin** | Set task limits — maxDurationSec auto-cancels an overrunning run; longRunAlertSec notifies long-running-subscribed channels; maxParallel is a global cap on concurrent runs (new launches → 409 when reached). 0 = off/unlimited. |
 | `GET` | `/api/stats` | auth | Dashboard counters + recent runs |
+| `GET` | `/api/settings/preflight` | **admin** | Read API and runner compatibility, storage, work, upcoming schedules and reported recovery results. Null means unknown. |
+| `POST` | `/api/settings/recovery` | **admin** | Record kind (backup, checksum or restore), version (vX.Y.Z), outcome (passed or failed) and observedAt (RFC 3339). Requires an administrator browser session. |
 | `GET` | `/api/system` | **admin** | System information — version, runtime, the runner's `ansible --version`, enabled auth + notification capabilities, task limits, feature flags, runner fleet |
 | GET | /metrics | bearer | Prometheus metrics. An unset METRICS_TOKEN denies access. |
 | GET | /metrics/zabbix | bearer | Requires the metrics token and Zabbix opt-in. |

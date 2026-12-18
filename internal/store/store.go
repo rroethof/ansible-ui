@@ -651,6 +651,16 @@ ALTER TABLE runs ADD COLUMN IF NOT EXISTS approval_required boolean NOT NULL DEF
 ALTER TABLE workflow_runs ADD COLUMN IF NOT EXISTS schedule_id text NOT NULL DEFAULT '';
 ALTER TABLE inventories ADD COLUMN IF NOT EXISTS resolution_state text NOT NULL DEFAULT 'never';
 ALTER TABLE inventories ADD COLUMN IF NOT EXISTS resolution_at timestamptz;
+CREATE TABLE IF NOT EXISTS recovery_checks (
+ id bigserial PRIMARY KEY,
+ kind text NOT NULL CHECK(kind IN ('checksum','backup','restore')),
+ version text NOT NULL,
+ outcome text NOT NULL CHECK(outcome IN ('passed','failed')),
+ actor text NOT NULL,
+ observed_at timestamptz NOT NULL,
+ recorded_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS recovery_checks_latest ON recovery_checks(kind,observed_at DESC,id DESC);
 CREATE TABLE IF NOT EXISTS inventory_snapshots (
  id text PRIMARY KEY, inventory_id text NOT NULL REFERENCES inventories(id) ON DELETE CASCADE,
  project_id text NOT NULL REFERENCES projects(id) ON DELETE CASCADE,

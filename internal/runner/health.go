@@ -2,6 +2,7 @@ package runner
 
 import (
 	"github.com/rroethof/ansible-ui/internal/model"
+	"github.com/rroethof/ansible-ui/internal/version"
 	"os"
 	"os/exec"
 	"regexp"
@@ -13,7 +14,7 @@ var prepared, prepMS, cacheHits, misses, bypass atomic.Int64
 var coreVersion = regexp.MustCompile(`\[core ([0-9a-zA-Z.+_-]+)\]`)
 
 func Health() model.RunnerHealth {
-	h := model.RunnerHealth{Free: -1, Prepared: prepared.Load(), PrepMS: prepMS.Load(), Hits: cacheHits.Load(), Misses: misses.Load(), Bypass: bypass.Load()}
+	h := model.RunnerHealth{Version: version.Release, Free: -1, Prepared: prepared.Load(), PrepMS: prepMS.Load(), Hits: cacheHits.Load(), Misses: misses.Load(), Bypass: bypass.Load()}
 	if m := coreVersion.FindStringSubmatch(runtimeID()); len(m) == 2 {
 		h.Ansible = m[1]
 	}
