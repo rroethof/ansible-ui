@@ -4,6 +4,21 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.11.0 - 2026-12-19
+
+### Added
+
+- Start staged maintenance directly from a task template and inspect batch results in run details.
+- Review all batches of a Git-backed plan with an independent approver. Only the requester can advance the plan after a successful batch.
+
+### Changed
+
+- Updated React and React DOM to 19, Tailwind CSS to 4 with its PostCSS plugin, editor and query packages, Go LDAP and crypto dependencies, and runner Python to 3.14.
+
+### Upgrade notes
+
+- Back up PostgreSQL and configuration before upgrading. Direct plans allow a null workflow ID in workflow runs. Rebuild both images and test custom runner dependencies on Python 3.14. For rollback restore the matching database and previous images.
+
 ## 1.10.0 - 2026-12-18
 
 ### Added

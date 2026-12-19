@@ -310,6 +310,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/workflows/{id}", s.scoped("workflows", "view", s.handleGetWorkflow))
 	mux.HandleFunc("PUT /api/workflows/{id}", s.scoped("workflows", "edit", s.handleUpdateWorkflow))
 	mux.HandleFunc("DELETE /api/workflows/{id}", s.scoped("workflows", "edit", s.handleDeleteWorkflow))
+	mux.HandleFunc("POST /api/templates/{id}/stages", s.scoped("templates", "run", s.stageWorkflow))
 	mux.HandleFunc("POST /api/workflows/{id}/stages", s.scoped("workflows", "run", s.stageWorkflow))
 	mux.HandleFunc("POST /api/workflow-runs/{id}/continue", s.scoped("workflow-runs", "run", s.continueStage))
 	mux.HandleFunc("POST /api/workflows/{id}/run", s.scoped("workflows", "run", s.handleRunWorkflow))

@@ -17,7 +17,7 @@ func claimBatch(ctx context.Context, tx pgx.Tx, r *model.Run) error {
 	steps := marshalJSON(wr.Steps, "[]")
 	if i == 0 {
 		_, err := tx.Exec(ctx, `INSERT INTO workflow_runs(id,workflow_id,project_id,name,triggered_by,status,steps,started_at)
- VALUES($1,$2,$3,$4,$5,'running',$6,now())`, wr.ID, wr.WorkflowID, wr.ProjectID, wr.Name, wr.TriggeredBy, steps)
+ VALUES($1,NULLIF($2,''),$3,$4,$5,'running',$6,now())`, wr.ID, wr.WorkflowID, wr.ProjectID, wr.Name, wr.TriggeredBy, steps)
 		return err
 	}
 	ct, err := tx.Exec(ctx, `UPDATE workflow_runs SET status='running', steps=$2

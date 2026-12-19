@@ -1,6 +1,48 @@
-# Ansible UI roadmap after v1.5.0
+# Ansible UI roadmap after v1.10.0
 
-Each milestone has three tracked issues and a shared acceptance test. Releases follow the order below without fixed dates. All changes must respect project access, scoped token restrictions and audit behavior.
+Each milestone has three tracked issues and a shared acceptance test. Releases have no fixed dates. Project access, scoped tokens and audit requirements apply throughout. System updates stay operator-initiated. Reboots require separate authorization.
+
+## [v1.11.0 · Staged maintenance from templates](https://github.com/rroethof/ansible-ui/milestone/19)
+
+- [#137](https://github.com/rroethof/ansible-ui/issues/137) Offer **Staged run** on eligible task templates. Show why a template is ineligible and link to the relevant setting. Keep ordinary launches unchanged.
+- [#138](https://github.com/rroethof/ansible-ui/issues/138) Reuse the workflow engine for a reviewed pilot and follow-up batches without requiring a manually created one-step workflow. Show the inventory, limit, revision, batch membership and deadline before launch.
+- [#139](https://github.com/rroethof/ansible-ui/issues/139) Support independent approval for staged work. Bind the decision to the exact plan and revision. Keep manual continuation between batches and require renewed approval if it expires. Block changed inputs and revoked access.
+
+**Acceptance test.** Starting with no workflows, select two pilot hosts out of ten. The requester cannot approve. A second manager approves the plan. Only the two pilot hosts run. Restart the API, change inventory membership and confirm that the next batch stays blocked.
+
+## [v1.12.0 · Maintenance calendar](https://github.com/rroethof/ansible-ui/milestone/20)
+
+- [#140](https://github.com/rroethof/ansible-ui/issues/140) Show upcoming schedules, planned maintenance and paused batches together in a project calendar with an explicit time zone.
+- [#141](https://github.com/rroethof/ansible-ui/issues/141) Flag overlapping time windows involving the same hosts. Mark unresolved dynamic targets as unknown. Do not expose hidden projects or hostnames.
+- [#142](https://github.com/rroethof/ansible-ui/issues/142) Allow a project manager to define a maintenance window and excluded dates. Recheck the window before dispatch and explain blocked starts. Opening a window never triggers an update by itself.
+
+**Acceptance test.** Plan two changes that share one host across a daylight-saving transition. Show the conflict and local times correctly. A job queued inside the window cannot start after it closes.
+
+## [v1.13.0 · Service health checks](https://github.com/rroethof/ansible-ui/milestone/21)
+
+- [#143](https://github.com/rroethof/ansible-ui/issues/143) Let operators attach a reviewed, read-only validation playbook to a maintenance plan. Reuse the exact batch aliases and revision.
+- [#144](https://github.com/rroethof/ansible-ui/issues/144) Display pre- and post-change results per host. Treat missing results, timeouts and failed checks as reasons to stop.
+- [#145](https://github.com/rroethof/ansible-ui/issues/145) Show a recovery checklist and link to a separately authorized remediation task. Keep manual continuation even when validation succeeds.
+
+**Acceptance test.** Both pilot updates succeed but one service check fails. The next batch stays blocked. Show the affected host and check output. No automatic reboot, rollback or retry occurs.
+
+## [v1.14.0 · Host history](https://github.com/rroethof/ansible-ui/milestone/22)
+
+- [#146](https://github.com/rroethof/ansible-ui/issues/146) Search by inventory alias within a project. Keep identical aliases from different inventories separate.
+- [#147](https://github.com/rroethof/ansible-ui/issues/147) Link inventory membership changes, verified run outcomes and open incidents in one timeline. Show the observation time and gaps in retained history.
+- [#148](https://github.com/rroethof/ansible-ui/issues/148) Link directly from failed batch results to the relevant host history. Derive results from retained evidence without adding reachability polling.
+
+**Acceptance test.** Use the same alias in two inventories. A failure in one remains isolated. Removing project access hides the timeline and search results. An old successful run never implies current availability.
+
+## [v1.15.0 · Change reports](https://github.com/rroethof/ansible-ui/milestone/23)
+
+- [#149](https://github.com/rroethof/ansible-ui/issues/149) Gather the change reference, requester, approver, Git revision, reviewed scope and actual batch outcomes into one report.
+- [#150](https://github.com/rroethof/ansible-ui/issues/150) Show completed, failed, skipped and outstanding hosts with links to validation results and relevant run IDs. Identify missing evidence after retention.
+- [#151](https://github.com/rroethof/ansible-ui/issues/151) Export a printable report and a versioned JSON summary. Use an allowlist of fields, exclude raw logs, secrets and variables, recheck access and audit exports.
+
+**Acceptance test.** Stop a ten-host plan after a two-host pilot with one failure. Both exports show one completion, one failure and eight outstanding hosts. A synthetic secret in the log is absent. A user who lost access cannot export.
+
+## Completed releases through v1.10.0
 
 ## [v1.6.0 · Operations inbox](https://github.com/rroethof/ansible-ui/milestone/14)
 

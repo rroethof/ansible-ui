@@ -153,10 +153,10 @@ func scanWorkflowVersion(row rowScanner) (*model.WorkflowVersion, error) {
 // ---- workflow runs -----------------------------------------------------
 
 const wfRunSelect = `
-	SELECT wr.id, wr.workflow_id, wr.project_id, wr.name, wr.triggered_by, wr.status, wr.steps, wr.variables,
-	       wr.created_at, wr.started_at, wr.finished_at, w.name, p.name
+	SELECT wr.id, COALESCE(wr.workflow_id,''), wr.project_id, wr.name, wr.triggered_by, wr.status, wr.steps, wr.variables,
+	       wr.created_at, wr.started_at, wr.finished_at, COALESCE(w.name,wr.name), p.name
 	FROM workflow_runs wr
-	JOIN workflows w ON w.id = wr.workflow_id
+	LEFT JOIN workflows w ON w.id = wr.workflow_id
 	JOIN projects p ON p.id = wr.project_id`
 
 func (s *Store) CreateWorkflowRun(ctx context.Context, wr *model.WorkflowRun) error {

@@ -1,5 +1,6 @@
 """Disposable Git fixture and two independent browser sessions."""
 import base64
+import datetime
 import hmac
 import json
 import secrets
@@ -8,7 +9,7 @@ import urllib.error
 import urllib.request
 
 
-def verify(api, dc, wait, base, tls):
+def verify(api, dc, wait, base, tls, start):
     def denied(call, status):
         try:
             call()
@@ -45,6 +46,8 @@ def verify(api, dc, wait, base, tls):
             cd /tmp/fixture
             echo 'localhost ansible_connection=local' > lab.ini
             printf '%s\\n' '- hosts: localhost' '  gather_facts: false' '  tasks:' '    - debug: msg=ok' > check.yml
+            for n in 0 1 2 3 4 5 6 7 8 9; do echo "lab$n ansible_connection=local"; done > ten.ini
+            sed 's/hosts: localhost/hosts: all/' check.yml > ten.yml
             git add .
             GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z git -c user.email=lab@example.org -c user.name=Lab commit -qm fixture
             git update-server-info
@@ -82,6 +85,56 @@ def verify(api, dc, wait, base, tls):
     denied(lambda: other(job+"/reject", {}), 409)
     wait(job.split("/")[1], "success")
     assert api(job)["run"]["source"]["approval"]["reviewer"] == "manager"
+    ten = api("projects/"+pid+"/inventories", dict(name="Ten", content="ten.ini", type="file"))["id"]
+    task = api("templates", dict(tpl, name="Ten hosts", inventoryId=ten, playbook="ten.yml"))
+    stages = "templates/"+task["id"]+"/stages"
+    assert not api("projects/"+pid+"/workflows")
+    preview = api(stages, {})
+    hosts = ["lab"+str(i) for i in range(10)]
+    assert preview["hosts"] == hosts and preview["independent"] and preview["revision"] == sync["commit"]
+    body = dict(requestId=preview["requestId"], fingerprint=preview["fingerprint"],
+                batches=[hosts[:2],hosts[2:5],hosts[5:]], reason="Stage test",
+                deadline=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(minutes=30)).isoformat())
+    pilot = api(stages, body)
+    assert pilot["status"] == "awaiting"
+    plan = "workflow-runs/"+pilot["id"]
+    first = "runs/"+pilot["runId"]
+    denied(lambda: api(first+"/approve", {}), 403)
+    other(first+"/approve", {})
+    wait(pilot["runId"], "success")
+
+    def paused(index):
+        for _ in range(30):
+            wr = api(plan)
+            if wr["status"] == "paused":
+                assert wr["steps"][index]["batch"]["completed"] == body["batches"][index]
+                assert all(not s.get("runId") for s in wr["steps"][index+1:])
+                return
+            time.sleep(.5)
+        raise AssertionError(wr)
+
+    paused(0)
+    dc("restart", "api")
+    start()
+    paused(0)
+    gate = plan+"/continue"
+    denied(lambda: other(gate, dict(previous=pilot["runId"])), 403)
+    second = api(gate, dict(previous=pilot["runId"]))
+    assert second["status"] == "queued", second
+    wait(second["runId"], "success")
+    paused(1)
+    dc("exec","-T","db","psql","-U","ansible","-d","ansible_ui","-v","ON_ERROR_STOP=1","-c",
+       "UPDATE runs SET launch_source=jsonb_set(launch_source,'{approval,expires}',to_jsonb(now()-interval '1 minute')) WHERE id='"+second["runId"]+"'")
+    last = api(gate, dict(previous=second["runId"]))
+    assert last["status"] == "awaiting"
+    other("runs/"+last["runId"]+"/approve", {})
+    wait(last["runId"], "success")
+    assert not api("projects/"+pid+"/workflows")
+    body["requestId"] = api(stages,{})["requestId"]
+    changed = api(stages, body)
+    api("inventories/"+ten, dict(name="Changed",type="file",content="lab.ini"), "PUT")
+    denied(lambda: other("runs/"+changed["runId"]+"/approve", {}), 409)
+    print("PASS template-only staged launch, ten aliases, pilot, restart, approval reuse, renewal and drift")
     job = launch()
     api("settings/maintenance", {"paused": True}, "PUT")
     other(job+"/approve", {})
