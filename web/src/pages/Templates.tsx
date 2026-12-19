@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star, ChevronDown, ChevronUp, ClipboardList, GripVertical, ListChecks, Package, Pencil, Play, Plus, Rocket, Search, Trash2, X } from "lucide-react";
+import { TemplateStages } from "../components/Stages";
 import { LaunchReview } from "../components/LaunchReview";
 import { isDemo } from "../lib/demo";
 import { Page, PageHeader } from "../components/PageHeader";
@@ -412,6 +413,7 @@ function TemplateCard({
         {template.surveyVars?.length ? <span className="chip text-info">survey · {template.surveyVars.length}</span> : null}
       </div>
 
+      {!isDemo() && (!template.type||template.type==="task") && <div className="mt-3"><TemplateStages task={template} edit={onEdit}/></div>}
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
         <div className="flex min-w-0 items-center gap-1">
           {pinControl}{reorderControls}

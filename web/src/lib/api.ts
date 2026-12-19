@@ -531,7 +531,8 @@ export interface RunStats {
 
 export interface Run {
   queueReason?: string;
-  source?: { staged?:boolean; approval?: {requesterId:string; requester:string; reviewer?:string; reason:string; reference?:string; count:number; expires:string}; inventoryId: string; templateId: string; branch?: string; runnerTag?: string };
+  workflowRunId?:string;
+  source?: { staged?:boolean; approval?: {plan?:string; requesterId:string; requester:string; reviewer?:string; reason:string; reference?:string; count:number; expires:string}; inventoryId: string; templateId: string; branch?: string; runnerTag?: string };
   id: string;
   projectId: string;
   templateId?: string | null;
@@ -672,6 +673,7 @@ export interface WorkflowVersion {
 }
 
 export interface StagePreview {
+  inventoryName:string; limit:string; independent:boolean;
   requestId: string;
   fingerprint: string;
   hosts: string[];
@@ -1213,11 +1215,11 @@ export const api = {
   listWorkflowVersions: (id: string) => http<WorkflowVersion[]>("GET", `/api/workflows/${id}/versions`),
   rollbackWorkflow: (id: string, versionId: string) => http<Workflow>("POST", `/api/workflows/${id}/rollback/${versionId}`, {}),
   deleteWorkflow: (id: string) => http<{ deleted: boolean }>("DELETE", `/api/workflows/${id}`),
-  previewStages: (id:string) => http<StagePreview>("POST", `/api/workflows/${id}/stages`, {}),
-  startStages: (id:string, plan:{requestId:string; fingerprint:string; deadline:string; batches:string[][]}) =>
-    http<{id:string}>("POST", `/api/workflows/${id}/stages`, plan),
+  previewStages: (id:string, direct=false) => http<StagePreview>("POST", `/api/${direct?"templates":"workflows"}/${id}/stages`, {}),
+  startStages: (id:string, plan:{requestId:string; fingerprint:string; deadline:string; batches:string[][]; reason:string; reference:string},direct=false) =>
+    http<{id:string;runId:string;status:string}>("POST", `/api/${direct?"templates":"workflows"}/${id}/stages`, plan),
   continueStage: (id:string, previous:string) =>
-    http<{id:string}>("POST", `/api/workflow-runs/${id}/continue`, {previous}),
+    http<{id:string;runId:string;status:string}>("POST", `/api/workflow-runs/${id}/continue`, {previous}),
   runWorkflow: (id: string, variables?: Record<string, unknown>) =>
     http<WorkflowRun>("POST", `/api/workflows/${id}/run`, variables ? { variables } : {}),
   listWorkflowRuns: (params?: { projectId?: string; workflowId?: string }) => {

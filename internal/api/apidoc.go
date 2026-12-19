@@ -269,6 +269,7 @@ var apiCatalog = []EndpointDoc{
 	{Method: "PUT", Path: "/api/templates/{id}", Group: "Templates", Auth: true, Summary: "Update a template"},
 	{Method: "DELETE", Path: "/api/templates/{id}", Group: "Templates", Auth: true, Summary: "Delete a template"},
 	{Method: "POST", Path: "/api/templates/{id}/review", Group: "Templates", Auth: true, Summary: "Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch."},
+	{Method: "POST", Path: "/api/templates/{id}/stages", Group: "Templates", Auth: true, Summary: "Review or start a staged task with saved inputs in an interactive session."},
 	{Method: "POST", Path: "/api/templates/{id}/run", Group: "Templates", Auth: true,
 		Summary: "Launch a run from a template. Optional launch-time overrides for any prompted field; vaults (credential ids) replaces the template's vault list. If the template defines allowed inventories (inventoryIds), an inventoryId outside that set (and the default) is rejected with 400. Terraform/OpenTofu templates may set `tfBackend` (an HTTP state-backend URL) — the runner inits with a `backend \"http\"` at that address.",
 		Request: `{"extraVars":{"app_version":"2.0.0"},"vaults":["cred_…"],"timezone":"Europe/Amsterdam"}`, Response: `{"id":"run_…","status":"pending"}`},

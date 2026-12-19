@@ -61,7 +61,7 @@ A later successful Ansible play can mark the incident **recovered** when it star
 
 The inbox tracks runs finishing from v1.6.0 onwards. Removing the latest failed run, including through retention, removes the associated incident. Previous run links only cover retained history. View access controls reads, and operators need both view and run permissions to make changes. Audit records the actor, incident ID and action without copying notes.
 
-See the [roadmap after v1.5.0](docs/ROADMAP.md) for milestones and acceptance tests.
+See the [roadmap after v1.10.0](docs/ROADMAP.md) for milestones and acceptance tests.
 
 ### Sessions and trusted browsers
 
@@ -316,17 +316,22 @@ assets against a trusted commit and rehearse an upgrade with a second account.
 
 ### Staged maintenance
 
-In **Workflows**, choose **Staged run** on a single, unconditional Ansible
-task in the same project. **Run** still executes the ordinary workflow.
-Use a template with saved defaults and a complete host preview. Surveys,
-custom arguments, build and deploy templates and independent approvals are
-unsupported. Standard template approvals still apply per batch.
+Choose **Staged run** in **Templates** or on a single unconditional task
+in **Workflows**. Use an Ansible task with saved defaults and a complete
+host preview. Surveys, custom arguments, build and deploy templates are
+unsupported. Standard approvals apply to each batch.
+
+For independent approval, use a Git-backed task. A second person reviews
+the revision, all batches and the deadline in the run details. Only the
+requester can continue the plan. A valid approval can cover later batches
+for up to one hour. After expiry the next batch needs fresh approval.
+Changes to reviewed inputs or loss of reviewer access require a new plan.
 
 1. Choose **Review hosts**. Select the pilot aliases and enter a follow-up
    batch size and the latest start time in your browser's local time zone.
    Check the entire list before selecting **Start pilot**. Plans support
    2–1,000 aliases across 2–100 batches.
-2. Open **Recent runs** on the Workflows page. Check the per-host results
+2. Open the run details or **Recent runs** in Workflows. Check the per-host results
    and run log. A complete, successful recap is required. Failed, unreachable,
    skipped-only or missing hosts block progression. Remaining includes hosts
    without a confirmed result.
@@ -480,8 +485,8 @@ and store the encryption key separately.
 ## Build container images
 
 Build from source with Go 1.26 or newer. The containers build with Go 1.27
-and Node 26. The API runs on Alpine 3.25. Keep the runner on Python 3.12
-while using ansible-core 2.20 and review its [controller support matrix](https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html)
+and Node 26. The API runs on Alpine 3.25. The runner uses Python 3.14
+with ansible-core 2.20. Review its [controller support matrix](https://docs.ansible.com/projects/ansible/latest/reference_appendices/release_and_maintenance.html)
 before changing Python.
 
 Rebuild both images from the updated source and recreate the API and runner
@@ -553,7 +558,7 @@ network requirements and troubleshooting.
 - [Develop locally, test changes and enable the commit hook](CONTRIBUTING.md)
 - [Development practices](BEST_PRACTICES.md)
 - [API reference](docs/API.md)
-- [Roadmap after v1.0.0](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+- [Roadmap after v1.10.0](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 - [Report a security issue](SECURITY.md)
 
 ## Repository automation

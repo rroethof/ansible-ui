@@ -194,6 +194,7 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | `GET` | `/api/templates/{id}` | auth | Get a template |
 | `PUT` | `/api/templates/{id}` | auth | Update a template |
 | `POST` | `/api/templates/{id}/review` | auth | Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch. |
+| `POST` | `/api/templates/{id}/stages` | auth | Review or start a staged task with saved inputs in an interactive session. |
 | `POST` | `/api/templates/{id}/run` | auth | Launch a run from a template. Optional launch-time overrides for any prompted field; vaults (credential ids) replaces the template's vault list. If the template defines allowed inventories (inventoryIds), an inventoryId outside that set (and the default) is rejected with 400. Terraform/OpenTofu templates may set `tfBackend` (an HTTP state-backend URL) — the runner inits with a `backend "http"` at that address. |
 
 ## Runs

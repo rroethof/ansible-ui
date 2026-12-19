@@ -205,6 +205,7 @@ type RunStats struct {
 
 // LaunchSource keeps identifiers separate from foreign keys cleared on deletion.
 type Approval struct {
+	Plan        string    `json:"plan,omitempty"`
 	RequesterID string    `json:"requesterId"`
 	Requester   string    `json:"requester"`
 	ReviewerID  string    `json:"reviewerId,omitempty"`

@@ -16,17 +16,31 @@ import (
 )
 
 type stagePlan struct {
-	Hosts       []string `json:"hosts"`
-	Fingerprint string   `json:"fingerprint"`
-	Revision    string   `json:"revision,omitempty"`
-	template    *model.Template
-	workflow    *model.Workflow
-	inventory   string
+	InventoryName     string `json:"inventoryName"`
+	Limit             string `json:"limit"`
+	Independent       bool   `json:"independent"`
+	reason, reference string
+	Hosts             []string `json:"hosts"`
+	Fingerprint       string   `json:"fingerprint"`
+	Revision          string   `json:"revision,omitempty"`
+	template          *model.Template
+	workflow          *model.Workflow
+	inventory         string
 }
 
-func (s *Server) stagePlan(w http.ResponseWriter, r *http.Request, id string) *stagePlan {
+func (s *Server) stagePlan(w http.ResponseWriter, r *http.Request, id, templateID string) *stagePlan {
 	ctx := r.Context()
-	wf, err := s.store.GetWorkflow(ctx, id)
+	var wf *model.Workflow
+	var err error
+	if templateID != "" {
+		var task *model.Template
+		task, err = s.store.GetTemplate(ctx, templateID)
+		if err == nil {
+			wf = &model.Workflow{ProjectID: task.ProjectID, Name: task.Name, Steps: []model.WorkflowStep{{TemplateID: templateID}}}
+		}
+	} else {
+		wf, err = s.store.GetWorkflow(ctx, id)
+	}
 	if err != nil {
 		s.handleStoreErr(w, err)
 		return nil
@@ -44,8 +58,8 @@ func (s *Server) stagePlan(w http.ResponseWriter, r *http.Request, id string) *s
 	}
 	st := wf.Steps[0]
 	t, err := s.store.GetTemplate(ctx, st.TemplateID)
-	if err != nil || t.ProjectID != wf.ProjectID || t.App != model.AppAnsible || t.Prompts.Independent || len(t.CliArgs) > 0 || len(t.SurveyVars) > 0 || st.Parallel || st.When != "" || st.Condition == model.WFCondOnFailure || t.Type == model.TemplateTypeDeploy || t.Type == model.TemplateTypeBuild {
-		return deny("Use one unconditional Ansible task in this project without survey, custom arguments or independent approval")
+	if err != nil || t.ProjectID != wf.ProjectID || t.App != model.AppAnsible || len(t.CliArgs) > 0 || len(t.SurveyVars) > 0 || st.Parallel || st.When != "" || st.Condition == model.WFCondOnFailure || t.Type == model.TemplateTypeDeploy || t.Type == model.TemplateTypeBuild {
+		return deny("Use one unconditional Ansible task in this project without survey or custom arguments")
 	}
 	inv := st.InventoryID
 	if inv == "" {
@@ -66,7 +80,10 @@ func (s *Server) stagePlan(w http.ResponseWriter, r *http.Request, id string) *s
 	if err != nil {
 		return deny("Project unavailable")
 	}
-	plan := &stagePlan{template: t, workflow: wf, inventory: inv}
+	if t.Prompts.Independent && (!t.RequiresApproval || p.RepositoryID == nil) {
+		return deny("Independent approval needs a Git-backed project and approval enabled")
+	}
+	plan := &stagePlan{Limit: t.Limit, InventoryName: "inventory.ini", Independent: t.Prompts.Independent, template: t, workflow: wf, inventory: inv}
 	if p.RepositoryID != nil {
 		repo, err := s.store.GetRepository(ctx, *p.RepositoryID)
 		if err != nil {
@@ -93,6 +110,7 @@ func (s *Server) stagePlan(w http.ResponseWriter, r *http.Request, id string) *s
 			return deny("Inventory unavailable")
 		}
 		updated = v.UpdatedAt
+		plan.InventoryName = v.Name
 		var ok bool
 		spec.Dir, spec.InventoryArg, spec.InlineContent, spec.Filename, ok = s.invResolveParams(ctx, v)
 		if !ok {
@@ -133,15 +151,19 @@ func validPartition(hosts []string, parts [][]string) bool {
 
 func (s *Server) stageWorkflow(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Fingerprint, RequestID string
-		Batches                [][]string
-		Deadline               time.Time
+		Fingerprint, RequestID, Reason, Reference string
+		Batches                                   [][]string
+		Deadline                                  time.Time
 	}
 	if decodeJSON(r, &in) != nil {
 		writeErr(w, 400, "Invalid plan")
 		return
 	}
-	plan := s.stagePlan(w, r, r.PathValue("id"))
+	id, tid := r.PathValue("id"), ""
+	if strings.HasPrefix(r.URL.Path, "/api/templates/") {
+		tid, id = id, ""
+	}
+	plan := s.stagePlan(w, r, id, tid)
 	if plan == nil {
 		return
 	}
@@ -167,6 +189,7 @@ func (s *Server) stageWorkflow(w http.ResponseWriter, r *http.Request) {
 		}
 		wr.Steps = append(wr.Steps, model.WorkflowRunStep{Name: name, TemplateID: plan.template.ID, InventoryID: plan.inventory, Status: "pending", Batch: &model.Batch{Hosts: hosts, Fingerprint: plan.Fingerprint, Deadline: in.Deadline.UTC()}})
 	}
+	plan.reason, plan.reference = in.Reason, in.Reference
 	s.launchBatch(w, r, plan, wr, 0)
 }
 
@@ -188,7 +211,11 @@ func (s *Server) continueStage(w http.ResponseWriter, r *http.Request) {
 		if i == 0 || wr.Steps[i-1].RunID != in.Previous || st.Batch == nil || !time.Now().Before(st.Batch.Deadline) {
 			break
 		}
-		plan := s.stagePlan(w, r, wr.WorkflowID)
+		tid := ""
+		if wr.WorkflowID == "" {
+			tid = st.TemplateID
+		}
+		plan := s.stagePlan(w, r, wr.WorkflowID, tid)
 		if plan == nil {
 			return
 		}
@@ -215,12 +242,15 @@ func (s *Server) launchBatch(w http.ResponseWriter, r *http.Request, p *stagePla
 	run.Guard = &model.TargetGuard{Hosts: b.Hosts, OriginalLimit: run.Limit, Retry: true, Deadline: &b.Deadline, Operator: currentUser(r).ID}
 	run.Limit = strings.Join(b.Hosts, ",")
 	run.ExpectedRevision = p.Revision
+	if p.Independent && !s.stageApproval(w, r, p, run, wr, i) {
+		return
+	}
 	if _, err := s.launchTemplateRun(ctx, run, p.template, p.inventory, st.EnvironmentID, st.VaultCredentialID); err != nil {
 		writeErr(w, 409, "Batch unavailable or already launched. Check workflow history.")
 		return
 	}
 	s.recordActivity(withRun(ctx, run), run.TriggeredBy, "workflow.batch", wr.Name, fmt.Sprintf("workflow=%s batch=%d hosts=%d", wr.ID, i+1, len(b.Hosts)))
-	writeJSON(w, 202, map[string]string{"id": wr.ID, "runId": run.ID})
+	writeJSON(w, 202, map[string]string{"id": wr.ID, "runId": run.ID, "status": run.Status})
 }
 
 func batchResult(b *model.Batch, out []byte, status string) bool {

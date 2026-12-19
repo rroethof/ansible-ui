@@ -1,6 +1,12 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.js";
+
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
+}
 
 /* Self-hosted JetBrains Mono — the FULL font (not a latin subset), so box-drawing
    (│ ─ ┌ ┐ └ ┘), powerline and symbols share one metric with the letters. This
@@ -140,21 +146,21 @@
   .card {
     @apply rounded-xl border border-border bg-panel shadow-soft;
   }
-  .btn {
+  .btn, .btn-primary, .btn-ghost, .btn-outline, .btn-danger {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium
       transition-colors duration-150 select-none disabled:opacity-50 disabled:pointer-events-none;
   }
   .btn-primary {
-    @apply btn bg-accent text-bg hover:bg-emerald-300;
+    @apply bg-accent text-bg hover:bg-emerald-300;
   }
   .btn-ghost {
-    @apply btn text-ink-dim hover:text-ink hover:bg-white/5 border border-transparent;
+    @apply text-ink-dim hover:text-ink hover:bg-white/5 border border-transparent;
   }
   .btn-outline {
-    @apply btn border border-border-strong text-ink-dim hover:text-ink hover:border-ink-faint;
+    @apply border border-border-strong text-ink-dim hover:text-ink hover:border-ink-faint;
   }
   .btn-danger {
-    @apply btn bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20;
+    @apply bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20;
   }
   .input {
     @apply w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink

@@ -120,6 +120,9 @@ func (s *Server) validApproval(ctx context.Context, r *model.Run, env launchEnve
 	if err != nil || list.Error != "" || list.Incomplete || !slices.Equal(list.Targets, env.Spec.Guard.Hosts) {
 		return false
 	}
+	if r.Source.Staged && !s.verifyStageScope(ctx, r, env, query) {
+		return false
+	}
 	// A sync and target lookup can take several seconds. Re-read permissions
 	// and input versions after both operations.
 	latest, err := s.store.ApprovalStamp(ctx, r, r.Source.InventoryID)
@@ -131,6 +134,9 @@ func (s *Server) approvalEvent(ctx context.Context, r *model.Run, actor, action 
 	if r.Source != nil && r.Source.Approval != nil {
 		a := r.Source.Approval
 		detail = fmt.Sprintf("requester=%s reviewer=%s revision=%s inventory=%s targets=%d", a.RequesterID, a.ReviewerID, r.Commit, r.Source.InventoryID, a.Count)
+		if a.Plan != "" {
+			detail += " plan=" + a.Plan
+		}
 	}
 	s.recordActivity(withRun(ctx, r), actor, "run."+action, r.Name, detail)
 	s.events.Publish(map[string]any{"type": "run.updated", "run": r})

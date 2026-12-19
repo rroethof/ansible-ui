@@ -623,6 +623,7 @@ CREATE TABLE IF NOT EXISTS workflow_runs (
   started_at  timestamptz,
   finished_at timestamptz
 );
+ALTER TABLE workflow_runs ALTER COLUMN workflow_id DROP NOT NULL;
 CREATE INDEX IF NOT EXISTS workflow_runs_wf_idx ON workflow_runs(workflow_id, created_at DESC);
 ALTER TABLE workflows ADD COLUMN IF NOT EXISTS variables jsonb NOT NULL DEFAULT '{}';
 ALTER TABLE workflow_runs ADD COLUMN IF NOT EXISTS variables jsonb NOT NULL DEFAULT '{}';
