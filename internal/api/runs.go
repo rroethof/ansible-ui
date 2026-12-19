@@ -943,7 +943,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 		return errNotReady("Stage changed or expired")
 	}
 	envelope := launchEnvelope{InputStamp: run.InputStamp, Spec: spec, RepoSpec: repoSpec, GitBacked: gitBacked, Tag: runnerTag}
-	if requiresApproval {
+	if requiresApproval && !(run.Stage != nil && run.Approval != nil && run.Approval.ReviewerID != "") {
 		return s.holdForApproval(ctx, run, envelope)
 	}
 	return s.enqueueRun(ctx, run, envelope)

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ArrowLeft, Boxes, Check, Download, ExternalLink, Eye, FileCode2, Package, RotateCw, X } from "lucide-react";
+import { StageProgress } from "../components/Stages";
 import { CompareRuns } from "../components/Daily";
 import { isDemo } from "../lib/demo";
 import { Rerun } from "./Rerun";
@@ -39,6 +40,13 @@ export function RunDetail() {
     enabled: !!run && run.status === "awaiting",
   });
   const approval=run?.source?.approval;
+  const stageId=run?.source?.staged?run.workflowRunId:undefined;
+  const stages=useQuery({
+    queryKey:["workflowRuns","detail",stageId],
+    queryFn:()=>api.getWorkflowRun(stageId!),
+    enabled:!!stageId,
+    refetchInterval:q=>["running","paused"].includes(q.state.data?.status||"")?3000:false,
+  });
   const [decisionError,setDecisionError]=useState("");
   const canApprove = (!approval || approval.requesterId !== user?.id) &&
     (user?.role === "admin" || proj.data?.myRole === "admin" || proj.data?.capabilities?.includes("manage"));
@@ -92,7 +100,7 @@ export function RunDetail() {
           <StatusBadge status={run.status} />
           {!isDemo() && run.templateId && run.finishedAt && <button className="btn-outline" onClick={()=>setCompare(run.id)}>Compare</button>}
           {compare===run.id && <CompareRuns id={run.id} close={()=>setCompare(undefined)}/>}
-          {run.status === "awaiting" && canApprove && (
+          {run.status === "awaiting" && canApprove && (!approval?.plan||!!stages.data) && (
             <>
               <button className="btn-primary" onClick={() => decide(true)} title={t("run.approveHint")}>
                 <Check size={14} /> {t("run.approve")}
@@ -109,6 +117,16 @@ export function RunDetail() {
         </div>
       </div>
 
+      {stageId && <section className="mx-4 mt-2 max-h-56 overflow-auto rounded-lg border border-border p-3 text-sm">
+        {stages.data ? <>
+          <strong>Maintenance plan · {stages.data.status}</strong>
+          {stages.data.steps.map((st,i)=><p key={i} className="break-all">
+            {st.runId?<Link className="text-accent underline" to={"/runs/"+st.runId}>{st.name}</Link>:st.name} · {st.status} · {st.batch?.hosts.join(", ")}
+          </p>)}
+          {(!approval||user?.id===approval.requesterId) ? <StageProgress wr={stages.data}/> :
+            <p>Latest start · {new Date(stages.data.steps[0].batch!.deadline).toLocaleString()}</p>}
+        </> : stages.error?"Plan unavailable":"Loading maintenance plan…"}
+      </section>}
       {decisionError && <p role="alert" className="px-4 text-danger">{decisionError}</p>}
       {approval && <section className="mx-4 mt-2 max-h-48 overflow-auto rounded-lg border border-border p-3 text-sm break-all">
         <strong>Independent approval · {approval.requester}</strong>

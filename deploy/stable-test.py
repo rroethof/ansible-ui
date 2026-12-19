@@ -174,7 +174,7 @@ try:
         verify(api, pid, dc, start)
     if os.getenv("VERIFY_APPROVAL") == "1":
         from verify_approval import verify
-        verify(api, dc, wait, base, tls)
+        verify(api, dc, wait, base, tls, start)
     if os.getenv("VERIFY_INVENTORY") == "1":
         from verify_inventory import verify
         verify(api, wait, pid)

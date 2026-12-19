@@ -36,7 +36,8 @@ def verify(api, pid, dc, start):
     def plan():
         preview = api(path, {})
         assert preview.pop("hosts") == list("abcd")
-        return dict(preview, batches=[["a","b"], ["c"], ["d"]],
+        return dict(requestId=preview["requestId"], fingerprint=preview["fingerprint"],
+                    batches=[["a","b"], ["c"], ["d"]],
                     deadline=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(minutes=10)).isoformat())
 
     body = plan()
