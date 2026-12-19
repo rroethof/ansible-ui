@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.11.0 - 2026-12-19
+
 ### Added
 
 - Start staged maintenance directly from a task template and inspect batch results in run details.
