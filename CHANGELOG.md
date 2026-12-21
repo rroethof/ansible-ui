@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.15.0 - 2026-12-21
+
 ### Added
 
 - Printable change reports and versioned JSON downloads for staged plans, including requester, change reference, recorded approvals, Git revision, reviewed scope and per-host outcomes.

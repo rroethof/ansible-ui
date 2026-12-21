@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.14.0** adds inventory-specific host history and a menu next to Run.
-See the [release notes](CHANGELOG.md#1140---2026-12-21) and
+Version **1.15.0** adds printable and JSON change reports for staged maintenance.
+See the [release notes](CHANGELOG.md#1150---2026-12-21) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations
