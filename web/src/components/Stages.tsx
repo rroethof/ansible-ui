@@ -1,24 +1,42 @@
-import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type Template, type WorkflowRun } from "../lib/api";
 import { ErrorText, Modal, Spinner } from "./ui";
 
-type LaunchProps={wf:{id:string;name:string};direct?:boolean;edit?:()=>void};
+type LaunchProps={wf:{id:string;name:string};direct?:boolean;edit?:()=>void;reason?:string};
 
 export function TemplateStages({task,edit}:{task:Template;edit:()=>void}){
   const reason=task.app!=="ansible" ? "Requires an Ansible task" :
     task.surveyVars?.length ? "Survey fields require a regular run" :
     task.cliArgs?.length ? "Custom arguments prevent target review" :
     task.inventoryIds?.length && !task.inventoryId ? "Select a default inventory" : "";
-  return reason ? <p className="text-xs text-ink-dim">Staged run unavailable · {reason}. <button className="text-accent underline" onClick={edit}>Edit template</button></p>
-    : <StageLauncher wf={task} direct edit={edit}/>;
+  return <StageLauncher wf={task} direct edit={edit} reason={reason}/>;
 }
 
-export function StageLauncher({wf,direct,edit}:LaunchProps) {
+export function StageLauncher({wf,direct,edit,reason}:LaunchProps) {
   const [open,setOpen]=useState(false);
+  const menu=useRef<HTMLDivElement>(null);
+  const id=useId();
   return <>
-    <button className="btn-outline" onClick={()=>setOpen(true)}>Staged run</button>
+    <button type="button" aria-label={"More run options for "+wf.name} title="More run options"
+      className="btn-primary px-2 py-1.5" popoverTarget={id}
+      onClick={e=>{
+        const rect=e.currentTarget.getBoundingClientRect();
+        if(menu.current){
+          const style=menu.current.style;
+          style.left=Math.max(8,rect.right-(reason?240:160))+"px";
+          const up=window.innerHeight-rect.bottom<(reason?180:72);
+          style.top=up?"auto":rect.bottom+5+"px";
+          style.bottom=up?window.innerHeight-rect.top+5+"px":"auto";
+        }
+      }}><ChevronDown size={14}/></button>
+    <div popover="auto" ref={menu} id={id} className="card fixed m-0 p-1 text-sm text-ink shadow-lg" style={{width:reason?240:160}}>
+      <button className="btn-ghost w-full justify-start" disabled={!!reason}
+        onClick={()=>{menu.current?.hidePopover();setOpen(true)}}>Staged run</button>
+      {reason && <p className="p-2 text-xs text-ink-dim">{reason}. <button className="text-accent underline" onClick={()=>{menu.current?.hidePopover();edit?.()}}>Edit template</button></p>}
+    </div>
     {open && <Plan wf={wf} direct={direct} edit={edit} close={()=>setOpen(false)}/>}
   </>;
 }
@@ -100,6 +118,11 @@ function Plan({wf,close,direct,edit}:LaunchProps & {close:()=>void}) {
   </Modal>;
 }
 
+function HostLink({host,project,inventory}:{host:string;project:string;inventory?:string}){
+  const search=new URLSearchParams({tab:"history",host,projectId:project,inventoryId:inventory||""});
+  return <Link className="text-accent underline" to={"/runs?"+search} aria-label={"History for "+host}>{host}</Link>;
+}
+
 export function ServiceResults({wr}:{wr:WorkflowRun}) {
   const first=wr.steps[0]?.batch;
   if(!first?.port)return null;
@@ -113,7 +136,7 @@ export function ServiceResults({wr}:{wr:WorkflowRun}) {
       return <details key={st.runId} open={st.status==="failed"}>
         <summary className="cursor-pointer">{st.name} · {st.status}</summary>
         <a className="text-accent underline" href={"/runs/"+st.runId}>View output</a>
-        {b.hosts.map(h=><p key={h} className="break-all">{h} · {failed.has(h)?"Failed":verified.has(h)?"Passed":st.status==="running"?"Pending":"Unverified"}</p>)}
+        {b.hosts.map(h=><p key={h} className="break-all">{failed.has(h)?<HostLink host={h} project={wr.projectId} inventory={st.inventoryId}/>:h} · {failed.has(h)?"Failed":verified.has(h)?"Passed":st.status==="running"?"Pending":"Unverified"}</p>)}
       </details>;
     })}
     {wr.status==="failed" && <div role="alert" className="rounded border border-border p-2">
@@ -142,6 +165,7 @@ export function StageProgress({wr}:{wr:WorkflowRun}) {
   return <div className="w-full space-y-2 border-t border-border py-2 text-xs">
     <p>Latest start · {deadline.toLocaleString()}</p>
     <ServiceResults wr={wr}/>
+    {!steps[0].batch?.port && steps.map(st=>st.batch?.failed?.map(h=><p key={st.runId+h}>Failed · <HostLink host={h} project={wr.projectId} inventory={st.inventoryId}/></p>))}
     {[...groups,"remaining" as const].map(k=>{
       const hosts=k==="remaining"?remaining:changes.flatMap(s=>s.batch?.[k]||[]);
       return <details key={k}><summary className="cursor-pointer capitalize">{k} · {hosts.length}</summary>

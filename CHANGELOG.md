@@ -4,6 +4,18 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Search for an exact alias in Runs → Host history. Review inventory membership changes, verified recaps and open incident links together. Filter by inventory ID or open a failed host from a staged run.
+
+### Changed
+
+- Staged run is available from the arrow beside Run on task templates and single-step workflows.
+
+### Upgrade notes
+
+- Rebuild the API and runner. Host history reads retained run logs and inventory snapshots. No new polling or data migration is required.
+
 ## 1.13.0 - 2026-12-21
 
 ### Added

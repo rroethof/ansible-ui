@@ -415,15 +415,18 @@ function TemplateCard({
         {template.surveyVars?.length ? <span className="chip text-info">survey · {template.surveyVars.length}</span> : null}
       </div>
 
-      {!isDemo() && (!template.type||template.type==="task") && <div className="mt-3"><TemplateStages task={template} edit={onEdit}/></div>}
+
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
         <div className="flex min-w-0 items-center gap-1">
           {pinControl}{reorderControls}
           <span className="truncate text-xs text-ink-faint">{projectName}</span>
         </div>
+        <div className="flex shrink-0 items-center gap-1">
         <button className="btn-primary shrink-0 px-3 py-1.5" onClick={run} disabled={busy}>
           {busy ? <Spinner /> : <Play size={14} />} {t("common.run")}
         </button>
+        {!isDemo() && (!template.type||template.type==="task") && <TemplateStages task={template} edit={onEdit}/>}
+        </div>
       </div>
       {review && <LaunchReview body={review} templateId={template.id} close={() => setReview(undefined)}
         back={() => {setReview(undefined); setDialog(!!template.surveyVars?.length || anyPrompt);}} />}

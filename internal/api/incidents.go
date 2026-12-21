@@ -63,7 +63,7 @@ func (s *Server) incidents(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, 400, "Invalid offset")
 			return
 		}
-		list, err := s.store.Incidents(ctx, projectScope(r), r.URL.Query().Get("closed") == "true", offset)
+		list, err := s.store.Incidents(ctx, projectScope(r), r.URL.Query().Get("closed") == "true", offset, r.URL.Query().Get("incident"))
 		if err != nil {
 			s.handleStoreErr(w, err)
 			return
