@@ -269,10 +269,13 @@ function WorkflowCard({
         <WorkflowGraph steps={wf.steps} tName={tName} />
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-        {!isDemo() && wf.steps.length === 1 ? <StageLauncher wf={wf}/> : <span className="text-xs text-ink-faint">{wf.steps.length} {t("wf.steps")}</span>}
+        <span className="text-xs text-ink-faint">{wf.steps.length} {t("wf.steps")}</span>
+        <div className="flex items-center gap-1">
         <button className="btn-primary px-3 py-1.5" onClick={onRun} disabled={busy || !wf.steps.length}>
           <Play size={14} /> {t("wf.run")}
         </button>
+        {!isDemo() && wf.steps.length===1 && <StageLauncher wf={wf}/>}
+        </div>
       </div>
     </div>
   );

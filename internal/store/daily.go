@@ -43,33 +43,36 @@ func (s *Store) PinTask(ctx context.Context, user, id string, pin bool) error {
 }
 
 type Observation struct {
+	Incident, Status                               string
 	ID, ProjectID, Project, InventoryID, Inventory string
 	At                                             time.Time
 	Output                                         []byte
 }
 
 // Bound memory for large logs. The caller receives a gap instead of partial output.
-func (s *Store) Observations(ctx context.Context, project, host string, offset int, visit func(Observation)) (bool, error) {
+func (s *Store) Observations(ctx context.Context, project, host, inventory string, offset int, visit func(Observation)) (bool, error) {
 	var pruned bool
 	ids := VisibleIDs(ctx)
 	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM projects WHERE history_pruned AND ($1='' OR id=$1) AND ($2::text[] IS NULL OR id=ANY($2)))`, project, ids).Scan(&pruned)
 	if err != nil {
 		return false, err
 	}
-	rows, err := s.pool.Query(ctx, `SELECT r.id,p.id,p.name,COALESCE(r.launch_source->>'inventoryId',''),r.inventory_name,r.finished_at,
+	rows, err := s.pool.Query(ctx, `SELECT r.id,p.id,p.name,COALESCE(r.launch_source->>'inventoryId',''),r.inventory_name,r.finished_at,coalesce(i.id,''),r.status,
  CASE WHEN octet_length(r.output)<=8388608 THEN r.output END
  FROM runs r JOIN projects p ON p.id=r.project_id
+ LEFT JOIN incidents i ON i.id=r.incident_id AND i.project_id=p.id AND i.closed_at IS NULL
  WHERE ($1='' OR p.id=$1) AND ($2::text[] IS NULL OR p.id=ANY($2))
  AND r.app='ansible' AND r.finished_at IS NOT NULL AND r.status IN ('success','failed','canceled')
+ AND ($5='' OR r.launch_source->>'inventoryId'=$5)
  AND ($3='' OR position(convert_to($3,'UTF8') IN r.output)>0)
- ORDER BY r.finished_at DESC,r.id DESC LIMIT 26 OFFSET $4`, project, ids, host, offset)
+ ORDER BY r.finished_at DESC,r.id DESC LIMIT 26 OFFSET $4`, project, ids, host, offset, inventory)
 	if err != nil {
 		return false, err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var o Observation
-		if err := rows.Scan(&o.ID, &o.ProjectID, &o.Project, &o.InventoryID, &o.Inventory, &o.At, &o.Output); err != nil {
+		if err := rows.Scan(&o.ID, &o.ProjectID, &o.Project, &o.InventoryID, &o.Inventory, &o.At, &o.Incident, &o.Status, &o.Output); err != nil {
 			return false, err
 		}
 		visit(o)

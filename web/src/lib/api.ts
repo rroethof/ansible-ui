@@ -881,15 +881,16 @@ export type MonitoringState = {
 };
 
 export type DailyTask = {number:number;line:number};
-export type Observation = {id:string;projectId:string;project:string;inventory:string;inventoryId:string;host:string;at:string;ok:number;changed:number;failed:number;skipped:number;unreachable:number;line:number;failure?:DailyTask};
+export type MembershipEvent = {id:string;projectId:string;project:string;inventoryId:string;inventory:string;at:string;groups:string[];before:string[]|null;baseline:boolean;gap:boolean};
+export type Observation = {incident?:string;id:string;projectId:string;project:string;inventory:string;inventoryId:string;host:string;at:string;ok:number;changed:number;failed:number;skipped:number;unreachable:number;line:number;failure?:DailyTask};
 export type ComparedRun = {id:string;at:string;status:string;revision:string;inventory:string;inventoryId:string;limit:string;duration:number|null;changes:DailyTask[]|null};
 export const api = {
-  incidents: (closed:boolean,offset:number) => http<{items:Incident[];more:boolean}>("GET",`/api/incidents?closed=${closed}&offset=${offset}`),
+  incidents: (closed:boolean,offset:number,incident="") => http<{items:Incident[];more:boolean}>("GET",`/api/incidents?closed=${closed}&offset=${offset}&incident=${encodeURIComponent(incident)}`),
   changeIncident:(id:string,body:{projectId:string;revision:number;action:"resolve"|"acknowledge";owner:string;note:string})=>http<void>("PUT","/api/incidents/"+id,body),
   shortcuts: () => http<{id:string;project:string;pinned:boolean;recent?:string}[]>("GET","/api/daily/templates"),
   pinTask: (id:string,pinned:boolean) => http("PUT","/api/daily/templates/"+id,{pinned}),
   shortcutTemplates: () => http<Template[]>("GET","/api/templates",undefined,true,true),
-  hostHistory: (host:string,offset:number) => http<{items:Observation[];more:boolean;pruned:boolean;gaps:number;truncated:boolean;retentionDays:number}>("GET","/api/daily/hosts?"+new URLSearchParams({host,offset:String(offset)})),
+  hostHistory: (host:string,offset:number,projectId:string,inventoryId:string) => http<{membership:MembershipEvent[];items:Observation[];more:boolean;pruned:boolean;gaps:number;truncated:boolean;retentionDays:number}>("GET","/api/daily/hosts?"+new URLSearchParams({host,projectId,inventoryId,offset:String(offset)})),
   comparisonOptions: (id:string) => http<{id:string;at:string;status:string}[]>("GET","/api/runs/"+id+"/comparison"),
   compareRuns: (id:string,other:string) => http<ComparedRun[]>("GET","/api/runs/"+id+"/comparison?other="+encodeURIComponent(other)),
   monitoring: () => http<MonitoringState>("GET", "/api/settings/monitoring"),

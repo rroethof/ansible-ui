@@ -145,3 +145,50 @@ func (s *Store) AddedTargets(ctx context.Context, run *model.Run, inventory stri
 	slices.Sort(added)
 	return id, len(hashes), added, nil
 }
+
+// HostMembership projects only the selected alias, never inventory variables
+// or the names of other hosts. The oldest retained state is a baseline.
+type HostMembership struct {
+	ID          string    `json:"id"`
+	ProjectID   string    `json:"projectId"`
+	Project     string    `json:"project"`
+	InventoryID string    `json:"inventoryId"`
+	Inventory   string    `json:"inventory"`
+	At          time.Time `json:"at"`
+	Groups      []string  `json:"groups"`
+	Before      []string  `json:"before"`
+	Baseline    bool      `json:"baseline"`
+	Gap         bool      `json:"gap"`
+}
+
+func (s *Store) HostMemberships(ctx context.Context, project, inventory, host string) ([]HostMembership, error) {
+	rows, err := s.pool.Query(ctx, `SELECT v.id,p.id,p.name,i.id,i.name,v.captured_at,
+ ARRAY(SELECT DISTINCT g->>'name' FROM jsonb_array_elements(v.groups_data) g
+ WHERE g->'hosts' ? $4::text ORDER BY 1),
+ (i.resolution_state IS DISTINCT FROM 'complete' OR count(*) OVER(PARTITION BY i.id)>=20)
+ FROM inventory_snapshots v JOIN inventories i ON i.id=v.inventory_id AND i.project_id=v.project_id
+ JOIN projects p ON p.id=v.project_id
+ WHERE ($1='' OR p.id=$1) AND ($2::text[] IS NULL OR p.id=ANY($2)) AND ($3='' OR i.id=$3)
+ ORDER BY i.id,v.captured_at,v.id`, project, VisibleIDs(ctx), inventory, host)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	events := []HostMembership{}
+	var previous HostMembership
+	for rows.Next() {
+		var item HostMembership
+		if err := rows.Scan(&item.ID, &item.ProjectID, &item.Project, &item.InventoryID, &item.Inventory, &item.At, &item.Groups, &item.Gap); err != nil {
+			return nil, err
+		}
+		item.Baseline = previous.InventoryID != item.InventoryID
+		if !item.Baseline {
+			item.Before = previous.Groups
+		}
+		if !slices.Equal(item.Before, item.Groups) {
+			events = append(events, item)
+		}
+		previous = item
+	}
+	return events, rows.Err()
+}

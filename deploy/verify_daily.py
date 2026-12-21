@@ -22,20 +22,36 @@ def verify(api, wait, pid, rid):
       changed_when: true
     - name: controlled failure
       fail: msg=private-secret-marker
+      when: fail_test | bool
 """)
     ids=[]
     for inv in ["East","West"]:
-        write(inv+".ini","shared ansible_connection=local\n")
+        write(inv+".ini","shared ansible_connection=local fail_test="+("yes" if inv=="East" else "no")+"\n")
         ids.append(inventory(inv,inv+".ini"))
     tid=api("templates",dict(name="Daily run",projectId=pid,playbook="daily.yml",inventoryId=ids[0],inventoryIds=ids,prompts=dict(inventory=True,limit=True)))["id"]
     executions=[]
     for inv in ids:
         job=api("templates/"+tid+"/run",dict(inventoryId=inv,limit="shared"))["id"]
-        wait(job,"failed")
+        wait(job,"failed" if inv==ids[0] else "success")
         executions.append(job)
+    for inv in ids:
+        assert api("inventories/"+inv+"/hosts")["state"]=="complete"
     hist=api("daily/hosts?host=shared")
+    assert {m["inventoryId"] for m in hist["membership"]}==set(ids),hist
+    for i,inv in enumerate(ids):
+        selected=api("daily/hosts?host=shared&projectId="+pid+"&inventoryId="+inv)
+        assert [x["id"] for x in selected["items"]]==[executions[i]],selected
+        assert {m["inventoryId"] for m in selected["membership"]}=={inv}
+        if i==1:
+            assert not selected["items"][0].get("incident") and selected["items"][0]["failed"]==0
+            continue
+        incident=selected["items"][0]["incident"]
+        inbox=api("incidents?incident="+incident)
+        assert [v["id"] for v in inbox["items"]]==[incident],inbox
+        assert "private-" not in json.dumps(selected)
+    print("PASS exact inventory filter, host membership and open incident links",flush=True)
     assert len(hist["items"])==2 and {h["inventoryId"] for h in hist["items"]}==set(ids),hist
-    assert all(h["failure"]["number"]==2 for h in hist["items"]),hist
+    assert [h["failure"]["number"] for h in hist["items"] if h.get("failure")]==[2],hist
     url="runs/"+executions[0]+"/comparison"
     assert api(url)[0]["id"]==executions[1]
     result=api(url+"?other="+executions[1])
