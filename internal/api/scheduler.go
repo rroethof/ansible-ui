@@ -272,6 +272,10 @@ func (s *Server) evaluateSchedules(ctx context.Context) {
 }
 
 func (s *Server) fireSchedule(ctx context.Context, sc *model.Schedule) {
+	if _, err := s.windowDeadline(ctx, sc.ProjectID, nil); err != nil {
+		s.recordActivity(ctx, "scheduler", "schedule.skipped", sc.ID, err.Error())
+		return
+	}
 	ctx = store.WithSchedule(ctx, sc.ID)
 	var previous []string
 	if sc.Overlap == "skip" || sc.Overlap == "latest" {

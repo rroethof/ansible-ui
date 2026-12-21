@@ -178,6 +178,9 @@ try:
     if os.getenv("VERIFY_INVENTORY") == "1":
         from verify_inventory import verify
         verify(api, wait, pid)
+    if os.getenv("VERIFY_CALENDAR"):
+        from verify_calendar import verify
+        verify(api, wait, pid)
     print("PASS clean HTTPS, secure cookie, no demo, dispatch switch, live WSS, recap and saved log")
 finally:
     dc("down", "-v")

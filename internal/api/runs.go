@@ -561,6 +561,10 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	if err != nil {
 		return err
 	}
+	end, windowErr := s.windowDeadline(ctx, run.ProjectID, nil)
+	if windowErr != nil {
+		return windowErr
+	}
 	// Global concurrency cap: block a launch when the whole system already has
 	// tasks.max_parallel runs queued/active (0 = unlimited).
 	if maxPar := s.intSetting(ctx, settingMaxParallel); maxPar > 0 {
@@ -892,6 +896,7 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	}
 
 	spec := model.ExecSpec{
+		WindowEnd: end,
 		ProjectID: run.ProjectID, Revision: run.Commit, InlineInventory: inline, DynamicInventory: dynamic, RefreshGalaxy: run.RefreshGalaxy, Guard: run.Guard,
 		RunID:          run.ID,
 		App:            run.App,

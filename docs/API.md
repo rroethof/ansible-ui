@@ -121,6 +121,8 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 | `POST` | `/api/projects/{id}/git-commit` | auth | Git-backed projects: commit one or more edited files onto a NEW branch and push it (never the protected base branch). Returns the branch + a PR/MR compare URL. |
 | `GET` | `/api/projects/{id}/inventories` | auth | List inventories |
 | `POST` | `/api/projects/{id}/inventories` | auth | Create an inventory — type static/file/dynamic/url/cloud. For url, content is an HTTP(S) URL fetched at launch. runnerTag pins runs to a matching runner (affinity); connCredentialIds are Key Store SSH creds ansible connects with. |
+| GET | /api/projects/{id}/calendar | view | Project windows, next schedule starts and paused batches |
+| PUT | /api/projects/{id}/calendar | manage | Replace zone, enforce, excluded (local dates) and windows (name, start, end, hosts). Times use RFC 3339. |
 | GET | /api/projects/{id}/members/candidates | manage | Eligible usernames and IDs |
 | PUT | /api/projects/{id}/members/visibility | admin | Confirm private, internal or open visibility |
 | GET | /api/projects/{id}/members/directory | admin | Saved rules and known LDAP accounts |

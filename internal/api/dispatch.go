@@ -111,6 +111,11 @@ func (s *Server) dispatchRun(run *model.Run, env launchEnvelope, url, id string)
 			return errNotReady("Maintenance deadline passed or operator access revoked")
 		}
 	}
+	end, err := s.windowDeadline(context.Background(), run.ProjectID, env.Spec.WindowEnd)
+	if err != nil {
+		return err
+	}
+	env.Spec.WindowEnd = end
 	env.Spec.QueuedAt = run.CreatedAt
 	s.manager.Start(run, env.Spec, url)
 	return nil

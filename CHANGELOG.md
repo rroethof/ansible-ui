@@ -4,6 +4,15 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Project maintenance calendar in Schedules with UTC offsets, alias conflicts, paused batches and warnings for blocked starts.
+- Project managers can restrict run starts to windows and exclude local dates. The scheduler records skipped starts and queued requests retain their original cutoff.
+
+### Upgrade notes
+
+- Rebuild the API and all runners before enabling restrictions. Existing projects remain unrestricted. A runner from an older release cannot check the new cutoff immediately before process start.
+
 ## 1.11.0 - 2026-12-19
 
 ### Added
