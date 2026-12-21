@@ -675,6 +675,7 @@ export interface WorkflowVersion {
 }
 
 export interface StagePreview {
+  recovery?:Record<string,string>;
   inventoryName:string; limit:string; independent:boolean;
   requestId: string;
   fingerprint: string;
@@ -682,7 +683,7 @@ export interface StagePreview {
   revision?: string;
 }
 export interface WorkflowRunStep {
-  batch?: { hosts:string[]; deadline:string; completed?:string[]; failed?:string[]; skipped?:string[] };
+  batch?: { phase?:string;port?:number;recoveryId?:string; hosts:string[]; deadline:string; completed?:string[]; failed?:string[]; skipped?:string[] };
   name: string;
   templateId: string;
   condition: WorkflowCondition;
@@ -1220,7 +1221,7 @@ export const api = {
   rollbackWorkflow: (id: string, versionId: string) => http<Workflow>("POST", `/api/workflows/${id}/rollback/${versionId}`, {}),
   deleteWorkflow: (id: string) => http<{ deleted: boolean }>("DELETE", `/api/workflows/${id}`),
   previewStages: (id:string, direct=false) => http<StagePreview>("POST", `/api/${direct?"templates":"workflows"}/${id}/stages`, {}),
-  startStages: (id:string, plan:{requestId:string; fingerprint:string; deadline:string; batches:string[][]; reason:string; reference:string},direct=false) =>
+  startStages: (id:string, plan:{port:number;recoveryId:string;requestId:string; fingerprint:string; deadline:string; batches:string[][]; reason:string; reference:string},direct=false) =>
     http<{id:string;runId:string;status:string}>("POST", `/api/${direct?"templates":"workflows"}/${id}/stages`, plan),
   continueStage: (id:string, previous:string) =>
     http<{id:string;runId:string;status:string}>("POST", `/api/workflow-runs/${id}/continue`, {previous}),

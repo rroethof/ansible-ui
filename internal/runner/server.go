@@ -260,6 +260,11 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 			log("Galaxy skipped · no requirements")
 		}
 	}
+	if err := prepareProbe(&spec); err != nil {
+		_ = conn.send(stdoutFrame("Service check setup failed. Review the plan.\r\n"))
+		_ = conn.send(model.Frame{Type: model.FrameExit, Code: 1})
+		return
+	}
 	if !targetsUnchanged(spec) {
 		_ = conn.send(stdoutFrame("\r\nTarget selection changed or could not be verified. Review the run again.\r\n"))
 		_ = conn.send(model.Frame{Type: model.FrameExit, Code: 1})

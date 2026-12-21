@@ -16,9 +16,10 @@ import (
 )
 
 type stagePlan struct {
-	InventoryName     string `json:"inventoryName"`
-	Limit             string `json:"limit"`
-	Independent       bool   `json:"independent"`
+	Recovery          map[string]string `json:"recovery,omitempty"`
+	InventoryName     string            `json:"inventoryName"`
+	Limit             string            `json:"limit"`
+	Independent       bool              `json:"independent"`
 	reason, reference string
 	Hosts             []string `json:"hosts"`
 	Fingerprint       string   `json:"fingerprint"`
@@ -152,6 +153,8 @@ func validPartition(hosts []string, parts [][]string) bool {
 func (s *Server) stageWorkflow(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Fingerprint, RequestID, Reason, Reference string
+		Port                                      int
+		RecoveryID                                string
 		Batches                                   [][]string
 		Deadline                                  time.Time
 	}
@@ -168,6 +171,19 @@ func (s *Server) stageWorkflow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
+	if plan.Revision != "" {
+		tasks, e := s.store.ListTemplates(r.Context(), plan.workflow.ProjectID)
+		if e != nil {
+			s.handleStoreErr(w, e)
+			return
+		}
+		plan.Recovery = map[string]string{}
+		for _, task := range tasks {
+			if task.ProjectID == plan.workflow.ProjectID && task.ID != plan.template.ID && task.App == model.AppAnsible && task.Type != model.TemplateTypeDeploy && task.Type != model.TemplateTypeBuild {
+				plan.Recovery[task.ID] = task.Name
+			}
+		}
+	}
 	if in.Fingerprint == "" {
 		writeJSON(w, 200, struct {
 			*stagePlan
@@ -179,6 +195,10 @@ func (s *Server) stageWorkflow(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 409, "Review a fresh plan with a future deadline and each host exactly once")
 		return
 	}
+	if in.Port < 0 || in.Port > 65535 || in.Port != 0 && plan.Revision == "" || in.RecoveryID != "" && (in.Port == 0 || plan.Recovery[in.RecoveryID] == "") {
+		writeErr(w, 409, "Choose a Git-backed check and a recovery task in this project")
+		return
+	}
 	wf := plan.workflow
 	wr := &model.WorkflowRun{ID: in.RequestID, WorkflowID: wf.ID, ProjectID: wf.ProjectID, Name: wf.Name, Status: "running", TriggeredBy: s.actor(r.Context())}
 	for i, hosts := range in.Batches {
@@ -187,7 +207,20 @@ func (s *Server) stageWorkflow(w http.ResponseWriter, r *http.Request) {
 		if i == 0 {
 			name = "Pilot"
 		}
-		wr.Steps = append(wr.Steps, model.WorkflowRunStep{Name: name, TemplateID: plan.template.ID, InventoryID: plan.inventory, Status: "pending", Batch: &model.Batch{Hosts: hosts, Fingerprint: plan.Fingerprint, Deadline: in.Deadline.UTC()}})
+		phases := []string{""}
+		if in.Port != 0 {
+			phases = []string{"Pre-check", "Change", "Post-check"}
+		}
+		for _, phase := range phases {
+			label := name
+			if phase != "" {
+				label += " · " + phase
+				if phase != "Change" {
+					label += fmt.Sprintf(" · TCP %d", in.Port)
+				}
+			}
+			wr.Steps = append(wr.Steps, model.WorkflowRunStep{Name: label, TemplateID: plan.template.ID, InventoryID: plan.inventory, Status: "pending", Batch: &model.Batch{Phase: phase, Port: in.Port, RecoveryID: in.RecoveryID, Hosts: hosts, Fingerprint: plan.Fingerprint, Deadline: in.Deadline.UTC()}})
+		}
 	}
 	plan.reason, plan.reference = in.Reason, in.Reference
 	s.launchBatch(w, r, plan, wr, 0)
@@ -240,6 +273,10 @@ func (s *Server) launchBatch(w http.ResponseWriter, r *http.Request, p *stagePla
 	run := s.buildRunFromTemplate(p.template, " · "+wr.Steps[i].Name, s.actor(ctx), vars)
 	run.WorkflowRunID, run.WorkflowStep, run.Stage = &wr.ID, i, wr
 	run.Guard = &model.TargetGuard{Hosts: b.Hosts, OriginalLimit: run.Limit, Retry: true, Deadline: &b.Deadline, Operator: currentUser(r).ID}
+	if b.Port != 0 && b.Phase != "Change" {
+		run.Guard.ProbePort = b.Port
+
+	}
 	run.Limit = strings.Join(b.Hosts, ",")
 	run.ExpectedRevision = p.Revision
 	if p.Independent && !s.stageApproval(w, r, p, run, wr, i) {
@@ -263,6 +300,8 @@ func batchResult(b *model.Batch, out []byte, status string) bool {
 		h, ok := byHost[name]
 		switch {
 		case !ok: // No evidence of execution. Leave the host in remaining.
+		case b.Port != 0 && b.Phase != "Change" && (h.Changed != 0 || h.OK != 1 || h.Skipped != 0):
+			b.Failed = append(b.Failed, name)
 		case h.Failed+h.Unreachable > 0:
 			b.Failed = append(b.Failed, name)
 		case h.OK == 0:

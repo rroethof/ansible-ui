@@ -62,6 +62,7 @@ export function Templates() {
   const projectName = (id: string) => projects.data?.find((p) => p.id === id)?.name ?? "project";
 
   const filtered = (templates.isError ? [] : templates.data ?? []).filter((t) => {
+    if(params.get("recovery") && t.id!==params.get("recovery"))return false;
     if(daily==="pinned"&&!quick.get(t.id)?.pinned)return false;
     if(daily==="recent"&&!quick.get(t.id)?.recent)return false;
     if (appFilter && (t.app || "ansible") !== appFilter) return false;
@@ -130,6 +131,7 @@ export function Templates() {
         }
       />
       <Page>
+        {params.get("recovery") && <p className="card mb-4 p-3 text-sm">Recovery task · Review the inventory and limit before requesting a separate run. <a className="text-accent underline" href="/templates">Show all tasks</a></p>}
         <div role="group" aria-label="Template type" className="mb-3 flex flex-wrap items-center gap-1.5 border-b border-border pb-3">
           {[
             { value: "task", label: t("tpl.tasks") },

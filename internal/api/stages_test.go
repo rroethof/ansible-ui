@@ -30,3 +30,23 @@ func TestBatchGate(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceGate(t *testing.T) {
+	b := &model.Batch{Hosts: []string{"a"}, Port: 443, Phase: "Pre-check"}
+	wr := &model.WorkflowRun{Steps: []model.WorkflowRunStep{{Batch: b}}}
+	digest := planDigest(wr, "rev", "stamp")
+	for _, change := range []model.Batch{
+		{Hosts: b.Hosts, Port: 80, Phase: b.Phase},
+		{Hosts: b.Hosts, Port: b.Port, Phase: "Change"},
+		{Hosts: b.Hosts, Port: b.Port, Phase: b.Phase, RecoveryID: "another"},
+	} {
+		wr.Steps[0].Batch = &change
+		if planDigest(wr, "rev", "stamp") == digest {
+			t.Fatal("approval reused after service plan change")
+		}
+	}
+	out := []byte("PLAY RECAP ***************************\na : ok=1 changed=1 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0\n")
+	if batchResult(b, out, "success") {
+		t.Fatal("validation reported a change")
+	}
+}

@@ -28,6 +28,9 @@ function Plan({wf,close,direct,edit}:LaunchProps & {close:()=>void}) {
   const [reason,setReason]=useState("");
   const [reference,setReference]=useState("");
   const qc=useQueryClient();
+  const [probe,setProbe]=useState(false);
+  const [port,setPort]=useState(443);
+  const [recoveryId,setRecovery]=useState("");
   const [pilot,setPilot]=useState<string[]>([]);
   const [size,setSize]=useState(10);
   const [until,setUntil]=useState("");
@@ -42,14 +45,14 @@ function Plan({wf,close,direct,edit}:LaunchProps & {close:()=>void}) {
   }
   const start=useMutation({
     mutationFn:()=>api.startStages(wf.id,{requestId:plan!.requestId,fingerprint:plan!.fingerprint,
-      batches,reason,reference,deadline:new Date(until).toISOString()},direct),
+      port:probe?port:0,recoveryId:probe?recoveryId:"",batches,reason,reference,deadline:new Date(until).toISOString()},direct),
     onSuccess:result=>{void qc.invalidateQueries({queryKey:["workflowRuns"]}); close();if(direct||result.status==="awaiting")navigate("/runs/"+result.runId);}
   });
-  const ready=(!plan?.independent||!!reason.trim()) && !!pilot.length && batches.length>=2 && batches.length<=100 && Date.parse(until)>Date.now();
+  const ready=(!probe||(Number.isInteger(port)&&port>0&&port<=65535)) && (!plan?.independent||!!reason.trim()) && !!pilot.length && batches.length>=2 && batches.length<=100 && Date.parse(until)>Date.now();
   return <Modal open onClose={start.isPending?()=>{}:close} title={"Staged run · "+wf.name}
     footer={<>
       <button className="btn-outline" onClick={close} disabled={start.isPending}>Cancel</button>
-      {plan ? <button className="btn-primary" disabled={!ready||start.isPending} onClick={()=>start.mutate()}>{plan.independent?"Request approval":"Start pilot"}</button>
+      {plan ? <button className="btn-primary" disabled={!ready||start.isPending} onClick={()=>start.mutate()}>{plan.independent?"Request approval":probe?"Start pre-check":"Start pilot"}</button>
         : <button className="btn-primary" disabled={preview.isPending} onClick={()=>preview.mutate()}>{preview.isPending && <Spinner/>} Review hosts</button>}
     </>}>
     <div className="space-y-3 text-sm">
@@ -57,6 +60,18 @@ function Plan({wf,close,direct,edit}:LaunchProps & {close:()=>void}) {
       <p className="text-warn">Check the playbook for reboots or delegated tasks before starting. Use a separate authorized action for reboots.</p>
       {plan && <>
         <p className="break-all">Inventory · {plan.inventoryName} · Limit · {plan.limit||"all"} · {plan.revision||"Local files"}</p>
+        {!plan.revision && <p className="text-ink-muted">Service checks require a Git-backed project.</p>}
+        {plan.revision && <>
+          <label className="block"><input type="checkbox" checked={probe} onChange={e=>setProbe(e.target.checked)}/> Check a service before and after each batch</label>
+          {probe && <div className="space-y-2 rounded-lg border border-border p-3">
+            <label>Local TCP port<input type="number" min={1} max={65535} className="input" value={port||""} onChange={e=>setPort(Number(e.target.value))}/></label>
+            <p>Review · Built-in Ansible wait_for checks 127.0.0.1:{port} on each selected host for up to 10 seconds. This checks connectivity only. Each phase needs a manual start.</p>
+            <label>Separate recovery task (optional)<select className="input" value={recoveryId} onChange={e=>setRecovery(e.target.value)}>
+              <option value="">None</option>
+              {Object.entries(plan.recovery??{}).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+            </select></label>
+          </div>}
+        </>}
         {plan.independent && <>
           <p>One independent approval covers this exact plan for up to one hour. Only the requester can continue. Keep secrets out of the reason.</p>
           <label className="block">Reason for change<input className="input" maxLength={240} value={reason} onChange={e=>setReason(e.target.value)}/></label>
@@ -85,6 +100,30 @@ function Plan({wf,close,direct,edit}:LaunchProps & {close:()=>void}) {
   </Modal>;
 }
 
+export function ServiceResults({wr}:{wr:WorkflowRun}) {
+  const first=wr.steps[0]?.batch;
+  if(!first?.port)return null;
+  return <div className="space-y-2 text-sm">
+    <strong>Service check · TCP 127.0.0.1:{first.port}</strong>
+    {wr.steps.map(st=>{
+      const b=st.batch;
+      if(!b||!st.runId)return null;
+      const verified=new Set(b.completed);
+      const failed=new Set(b.failed);
+      return <details key={st.runId} open={st.status==="failed"}>
+        <summary className="cursor-pointer">{st.name} · {st.status}</summary>
+        <a className="text-accent underline" href={"/runs/"+st.runId}>View output</a>
+        {b.hosts.map(h=><p key={h} className="break-all">{h} · {failed.has(h)?"Failed":verified.has(h)?"Passed":st.status==="running"?"Pending":"Unverified"}</p>)}
+      </details>;
+    })}
+    {wr.status==="failed" && <div role="alert" className="rounded border border-border p-2">
+      <strong>Recovery checklist</strong>
+      <ol className="list-decimal pl-5"><li>Review affected hosts and output for every phase.</li><li>Confirm service state and the last successful change.</li><li>Obtain separate authorization for remediation. Verify recovery before creating another plan.</li></ol>
+      {first.recoveryId && <a className="text-accent underline" href={"/templates?recovery="+encodeURIComponent(first.recoveryId)}>Review recovery task</a>}
+    </div>}
+  </div>;
+}
+
 export function StageProgress({wr}:{wr:WorkflowRun}) {
   const qc=useQueryClient();
   const navigate=useNavigate();
@@ -97,19 +136,21 @@ export function StageProgress({wr}:{wr:WorkflowRun}) {
     onSettled:()=>qc.invalidateQueries({queryKey:["workflowRuns"]})
   });
   const groups=["completed","failed","skipped"] as const;
-  const done=new Set(steps.flatMap(s=>groups.flatMap(k=>s.batch?.[k]||[])));
-  const remaining=steps.flatMap(s=>s.batch?.hosts||[]).filter(h=>!done.has(h));
+  const changes=steps.filter(s=>!s.batch?.phase||s.batch.phase==="Change");
+  const done=new Set(changes.flatMap(s=>groups.flatMap(k=>s.batch?.[k]||[])));
+  const remaining=changes.flatMap(s=>s.batch?.hosts||[]).filter(h=>!done.has(h));
   return <div className="w-full space-y-2 border-t border-border py-2 text-xs">
     <p>Latest start · {deadline.toLocaleString()}</p>
+    <ServiceResults wr={wr}/>
     {[...groups,"remaining" as const].map(k=>{
-      const hosts=k==="remaining"?remaining:steps.flatMap(s=>s.batch?.[k]||[]);
+      const hosts=k==="remaining"?remaining:changes.flatMap(s=>s.batch?.[k]||[]);
       return <details key={k}><summary className="cursor-pointer capitalize">{k} · {hosts.length}</summary>
         <p className="break-all font-mono">{hosts.join(", ")||"—"}</p></details>;
     })}
     {wr.status==="paused" && next>0 && <>
       <p className="break-all">Up next · {steps[next].batch?.hosts.join(", ")}</p>
       <button className="btn-outline" disabled={resume.isPending||Date.now()>=deadline.getTime()}
-        onClick={()=>resume.mutate(steps[next-1].runId!)}>Continue batch {next+1}</button>
+        onClick={()=>resume.mutate(steps[next-1].runId!)}>{steps[next].batch?.phase?"Continue · "+steps[next].name:"Continue batch "+(next+1)}</button>
     </>}
     {resume.error && <ErrorText>{resume.error.message}</ErrorText>}
   </div>;
