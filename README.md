@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.14.0** adds inventory-specific host history and a menu next to Run.
-See the [release notes](CHANGELOG.md#1140---2026-12-21) and
+Version **1.15.0** adds printable and JSON change reports for staged maintenance.
+See the [release notes](CHANGELOG.md#1150---2026-12-21) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations
@@ -373,6 +373,30 @@ The runner checks Ansible target aliases. Delegation, inventory aliases pointing
 to the same machine and tasks inside playbooks still require human review.
 Use a separate explicitly authorized playbook for reboots. Staging never adds
 a reboot. Prefer committed Git inputs because local files can change in place.
+
+### Change reports
+
+Open a staged run in **Runs** or expand a plan under **Workflows → Recent runs**.
+Choose **Change report → View / print** and use your browser to print or
+save a PDF. **Download JSON** returns the same evidence with `schemaVersion` 1.
+Both actions require a browser session and current project view permission.
+The API records `change.export` before returning a report.
+
+Enter a non-sensitive ticket ID in **Change reference** when planning a
+change. The report lists the requester, available approvers, revision,
+inventory and template IDs, reviewed aliases, deadline and generation time.
+A missing approver or revision means the value was unavailable or inapplicable.
+
+The summary counts each host once in the change phase. Outstanding includes
+unstarted hosts and hosts without a verified result. A failed post-check
+can coexist with a completed change. Inspect the separate pre-check and
+post-check rows and follow their run links before closing a ticket.
+Reports reflect the time of export. A retained plan can show saved outcomes
+after a run or its output expires. Missing evidence is marked explicitly.
+
+The exports exclude raw logs, variables, credentials and free-text approval
+reasons. They still contain internal host aliases and user identities.
+Store exported copies where only authorized readers can access them.
 
 ### Service health checks
 

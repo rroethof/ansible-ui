@@ -222,6 +222,12 @@ func (s *Server) stageWorkflow(w http.ResponseWriter, r *http.Request) {
 			wr.Steps = append(wr.Steps, model.WorkflowRunStep{Name: label, TemplateID: plan.template.ID, InventoryID: plan.inventory, Status: "pending", Batch: &model.Batch{Phase: phase, Port: in.Port, RecoveryID: in.RecoveryID, Hosts: hosts, Fingerprint: plan.Fingerprint, Deadline: in.Deadline.UTC()}})
 		}
 	}
+	if !validLabel(in.Reference, 80) {
+		writeErr(w, 400, "Invalid change reference")
+		return
+	}
+	wr.Steps[0].Batch.Reference = strings.TrimSpace(in.Reference)
+	wr.Steps[0].Batch.Revision = plan.Revision
 	plan.reason, plan.reference = in.Reason, in.Reference
 	s.launchBatch(w, r, plan, wr, 0)
 }

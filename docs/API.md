@@ -232,6 +232,7 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | `POST` | `/api/workflows/{id}/stages` | auth | Send {} to preview hosts. Submit requestId, fingerprint, batches (arrays of aliases) and deadline (RFC 3339) to start the pilot. Optional port and recoveryId work as for template stages. Browser session only. |
 | `POST` | `/api/workflow-runs/{id}/continue` | auth | Submit previous (the last successful batch run ID) to advance a paused plan once. Browser session only. |
 | `GET` | `/api/workflow-runs/{id}` | auth | Get a workflow run with its per-step status + run ids |
+| `GET` | `/api/workflow-runs/{id}/report` | auth | Export a staged change report with format=print or format=json (schemaVersion 1). Requires a signed-in browser with current project view access. Both formats are audited. |
 | `DELETE` | `/api/workflows/{id}` | auth | Delete a workflow |
 | `GET` | `/api/workflows/{id}` | auth | Get a workflow |
 | `PUT` | `/api/workflows/{id}` | auth | Update a workflow |
