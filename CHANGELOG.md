@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.14.0 - 2026-12-21
+
 ### Added
 
 - Search for an exact alias in Runs → Host history. Review inventory membership changes, verified recaps and open incident links together. Filter by inventory ID or open a failed host from a staged run.
