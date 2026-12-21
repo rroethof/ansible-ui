@@ -382,7 +382,8 @@ aliases, commit and deadline. Optionally select a separate Ansible task in
 the same project for recovery. Leave the checkbox clear to keep the usual
 one-step batches.
 
-The runner generates a fixed Ansible playbook with one `ansible.builtin.wait_for`
+The runner creates a private validation file inside the isolated job directory.
+The fixed Ansible playbook uses one `ansible.builtin.wait_for`
 task. It opens a TCP connection to `127.0.0.1` on each managed host, with a
 10-second wait per host and a 120-second execution limit for the phase
 (or the shorter task limit). Use a port that listens on loopback. A passing

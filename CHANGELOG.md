@@ -11,6 +11,10 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 - Optional TCP service checks before and after each Git-backed maintenance batch, with a separate run log and per-host results for each phase.
 - A recovery checklist and link to a separately authorized task when a plan stops.
 
+### Security
+
+- Create validation playbooks exclusively within the verified runner workspace using private, unique files.
+
 ### Upgrade notes
 
 - Rebuild the API and every runner before selecting service checks. Existing plans retain their original steps. Checks are opt-in and require a Git revision.

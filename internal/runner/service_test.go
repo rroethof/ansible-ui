@@ -22,6 +22,25 @@ func TestPrepareProbe(t *testing.T) {
 		t.Fatal("change playbook in probe")
 	}
 	spec.Playbook = ""
+	data := t.TempDir()
+	t.Setenv("DATA_DIR", data)
+	if prepareProbe(&spec) == nil {
+		t.Fatal("accepted directory outside the workspace")
+	}
+	spec.Dir = filepath.Join(data, "projects", ".job-test")
+	if err := os.MkdirAll(spec.Dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	outside := t.TempDir()
+	link := filepath.Join(spec.Dir, "link")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Fatal(err)
+	}
+	bad := spec
+	bad.Dir = link
+	if prepareProbe(&bad) == nil {
+		t.Fatal("accepted symlink outside the workspace")
+	}
 	if err := prepareProbe(&spec); err != nil {
 		t.Fatal(err)
 	}
