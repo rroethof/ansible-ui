@@ -271,7 +271,7 @@ var apiCatalog = []EndpointDoc{
 	{Method: "PUT", Path: "/api/templates/{id}", Group: "Templates", Auth: true, Summary: "Update a template"},
 	{Method: "DELETE", Path: "/api/templates/{id}", Group: "Templates", Auth: true, Summary: "Delete a template"},
 	{Method: "POST", Path: "/api/templates/{id}/review", Group: "Templates", Auth: true, Summary: "Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch."},
-	{Method: "POST", Path: "/api/templates/{id}/stages", Group: "Templates", Auth: true, Summary: "Review or start a staged task with saved inputs in an interactive session."},
+	{Method: "POST", Path: "/api/templates/{id}/stages", Group: "Templates", Auth: true, Summary: "Review or start a staged task. Optional port (1–65535) enables Git-backed TCP checks. recoveryId links a separate task."},
 	{Method: "POST", Path: "/api/templates/{id}/run", Group: "Templates", Auth: true,
 		Summary: "Launch a run from a template. Optional launch-time overrides for any prompted field; vaults (credential ids) replaces the template's vault list. If the template defines allowed inventories (inventoryIds), an inventoryId outside that set (and the default) is rejected with 400. Terraform/OpenTofu templates may set `tfBackend` (an HTTP state-backend URL) — the runner inits with a `backend \"http\"` at that address.",
 		Request: `{"extraVars":{"app_version":"2.0.0"},"vaults":["cred_…"],"timezone":"Europe/Amsterdam"}`, Response: `{"id":"run_…","status":"pending"}`},
@@ -288,7 +288,7 @@ var apiCatalog = []EndpointDoc{
 	{Method: "GET", Path: "/api/workflows/{id}/versions", Group: "Workflows", Auth: true, Summary: "Version history — an immutable snapshot of the workflow definition is captured before each edit/rollback", Response: `[{"id":"wfv_…","version":2,"name":"deploy","steps":[],"actor":"admin","createdAt":"…"}]`},
 	{Method: "POST", Path: "/api/workflows/{id}/rollback/{versionId}", Group: "Workflows", Auth: true, Summary: "Roll the workflow back to a past version (the current definition is snapshotted first, so rollback is itself reversible)"},
 	{Method: "GET", Path: "/api/workflow-runs", Group: "Workflows", Auth: true, Summary: "List workflow runs (optional ?projectId / ?workflowId)"},
-	{Method: "POST", Path: "/api/workflows/{id}/stages", Group: "Workflows", Auth: true, Summary: "Send {} to preview hosts. Submit requestId, fingerprint, batches (arrays of aliases) and deadline (RFC 3339) to start the pilot. Browser session only."},
+	{Method: "POST", Path: "/api/workflows/{id}/stages", Group: "Workflows", Auth: true, Summary: "Send {} to preview hosts. Submit requestId, fingerprint, batches (arrays of aliases) and deadline (RFC 3339) to start the pilot. Optional port and recoveryId work as for template stages. Browser session only."},
 	{Method: "POST", Path: "/api/workflow-runs/{id}/continue", Group: "Workflows", Auth: true, Summary: "Submit previous (the last successful batch run ID) to advance a paused plan once. Browser session only."},
 	{Method: "GET", Path: "/api/workflow-runs/{id}", Group: "Workflows", Auth: true, Summary: "Get a workflow run with its per-step status + run ids"},
 

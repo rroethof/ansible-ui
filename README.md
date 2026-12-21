@@ -374,6 +374,35 @@ to the same machine and tasks inside playbooks still require human review.
 Use a separate explicitly authorized playbook for reboots. Staging never adds
 a reboot. Prefer committed Git inputs because local files can change in place.
 
+### Service health checks
+
+In a Git-backed project, open **Staged run → Review hosts** and select
+**Check a service before and after each batch**. Review the TCP port, host
+aliases, commit and deadline. Optionally select a separate Ansible task in
+the same project for recovery. Leave the checkbox clear to keep the usual
+one-step batches.
+
+The runner generates a fixed Ansible playbook with one `ansible.builtin.wait_for`
+task. It opens a TCP connection to `127.0.0.1` on each managed host, with a
+10-second wait per host and a 120-second execution limit for the phase
+(or the shorter task limit). Use a port that listens on loopback. A passing
+probe does not verify HTTP responses, TLS, or external reachability.
+The validation task makes no configuration changes. Inventory, connection
+plugins, dependencies and repository content must still be trusted.
+
+1. Start the pilot pre-check. Open its output and review every host.
+2. Continue to **Change**, then manually start **Post-check**. Each phase
+   uses the reviewed revision and batch aliases. Approval rules and project
+   windows apply to each start. Leave enough time for the post-check.
+3. Review the results before continuing to another batch. Missing results,
+   timeouts, unreachable hosts and failed checks stop the plan. If a change
+   fails or the deadline passes, verify service state manually.
+
+On failure, follow the recovery checklist in the run details. **Review
+recovery task** filters Templates to the selected task. Confirm the affected
+hosts, limit and permissions separately. Nothing is retried, rolled back
+or rebooted automatically. Start a fresh plan only after verifying recovery.
+
 ### Independent production approvals
 
 For a Git-backed Ansible template, enable **Require approval before each run**

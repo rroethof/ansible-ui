@@ -944,6 +944,14 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	if run.Approval != nil && (!gitBacked || run.Commit == "") {
 		return errNotReady("Independent approval requires a pinned Git commit")
 	}
+	if run.Stage != nil && run.Guard.ProbePort != 0 {
+		// Older runners must fail closed instead of launching the change.
+		spec.Playbook = ""
+		spec.Tags, spec.SkipTags, spec.Check, spec.Diff = "", "", false, false
+		if spec.TimeoutSec <= 0 || spec.TimeoutSec > 120 {
+			spec.TimeoutSec = 120
+		}
+	}
 	if run.Stage != nil && (customBin != "" || run.Commit != run.ExpectedRevision || !time.Now().Before(*run.Guard.Deadline) || len(run.CliArgs) > 0) {
 		return errNotReady("Stage changed or expired")
 	}
