@@ -131,6 +131,12 @@ def verify(api, dc, wait, base, tls, start):
             steps = expect_plan("failed")
             assert steps[2]["batch"]["failed"] == ["lab1"], steps[2]
             assert steps[2]["batch"]["completed"] == ["lab0"]
+            report=api(route+"/report?format=json")
+            assert report["revision"]==sync["commit"] and report["reviewedHosts"]==hosts
+            assert report["summary"]["completed"]==hosts[:2] and report["summary"]["outstanding"]==hosts[2:]
+            assert report["phases"][2]["failed"]==["lab1"]
+            assert all(p["approver"]=="manager" and p["url"]=="/runs/"+p["runId"] for p in report["phases"][:3])
+            print("PASS approved revision, validation evidence and distinct host counts",flush=True)
             assert all(not st.get("runId") for st in steps[3:])
             denied(lambda: api(gate, dict(previous=rid)), 409)
         finally:

@@ -4,6 +4,17 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Printable change reports and versioned JSON downloads for staged plans, including requester, change reference, recorded approvals, Git revision, reviewed scope and per-host outcomes.
+- Separate validation results and links to retained runs. Reports flag missing run evidence and count each change target once.
+- Current project access is checked on every export and successful exports are logged as `change.export`.
+
+### Upgrade notes
+
+- Rebuild both images. No database migration is needed. New plans retain the reference and revision in batch metadata. Older plans depend on retained run evidence for these fields.
+- Use only non-sensitive ticket references. Treat exported hostnames and identities as internal data.
+
 ## 1.14.0 - 2026-12-21
 
 ### Added

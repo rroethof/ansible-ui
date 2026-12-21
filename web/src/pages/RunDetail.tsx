@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ArrowLeft, Boxes, Check, Download, ExternalLink, Eye, FileCode2, Package, RotateCw, X } from "lucide-react";
-import { ServiceResults, StageProgress } from "../components/Stages";
+import { ChangeReport, ServiceResults, StageProgress } from "../components/Stages";
 import { CompareRuns } from "../components/Daily";
 import { isDemo } from "../lib/demo";
 import { Rerun } from "./Rerun";
@@ -120,6 +120,7 @@ export function RunDetail() {
       {stageId && <section className="mx-4 mt-2 max-h-56 overflow-auto rounded-lg border border-border p-3 text-sm">
         {stages.data ? <>
           <strong>Maintenance plan · {stages.data.status}</strong>
+          <ChangeReport id={stages.data.id}/>
           {stages.data.steps.map((st,i)=><p key={i} className="break-all">
             {st.runId?<Link className="text-accent underline" to={"/runs/"+st.runId}>{st.name}</Link>:st.name} · {st.status} · {st.batch?.hosts.join(", ")}
           </p>)}

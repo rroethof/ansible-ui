@@ -7,7 +7,7 @@ import { Checkbox, EmptyState, ErrorText, Field, Modal, Spinner } from "../compo
 import { useConfirm, useToast } from "../components/feedback";
 import { api, type Template, type Workflow, type WorkflowCondition, type WorkflowRun, type WorkflowStep } from "../lib/api";
 import { isDemo } from "../lib/demo";
-import { StageLauncher, StageProgress } from "../components/Stages";
+import { ChangeReport, StageLauncher, StageProgress } from "../components/Stages";
 import { usePrefs } from "../lib/prefs";
 import { fmtRelative } from "../lib/format";
 
@@ -541,7 +541,7 @@ function WorkflowRunRow({ wr, tName }: { wr: WorkflowRun; tName: (id: string) =>
         <span className="shrink-0 text-xs text-ink-faint">{wr.triggeredBy} · {fmtRelative(wr.createdAt, lang)}</span>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        {wr.steps[0]?.batch && <StageProgress wr={wr}/>}
+        {wr.steps[0]?.batch && <><ChangeReport id={wr.id}/><StageProgress wr={wr}/></>}
         {wr.steps.map((st, i) => {
           const inner = (
             <span className="chip inline-flex items-center gap-1 text-xs">

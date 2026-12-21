@@ -319,6 +319,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/workflows", s.handleListAllWorkflows)
 	mux.HandleFunc("GET /api/templates/all", s.handleListAllTemplates)
 	mux.HandleFunc("GET /api/workflow-runs", s.handleListWorkflowRuns)
+	mux.HandleFunc("GET /api/workflow-runs/{id}/report", s.scoped("workflow-runs", "view", s.changeReport))
 	mux.HandleFunc("GET /api/workflow-runs/{id}", s.scoped("workflow-runs", "view", s.handleGetWorkflowRun))
 
 	mux.HandleFunc("GET /api/views", s.handleListViews)

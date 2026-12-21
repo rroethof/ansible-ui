@@ -341,6 +341,8 @@ type WorkflowVersion struct {
 
 // WorkflowRunStep is a step's state within one workflow execution.
 type Batch struct {
+	Reference   string    `json:"reference,omitempty"`
+	Revision    string    `json:"revision,omitempty"`
 	Phase       string    `json:"phase,omitempty"`
 	Port        int       `json:"port,omitempty"`
 	RecoveryID  string    `json:"recoveryId,omitempty"`
