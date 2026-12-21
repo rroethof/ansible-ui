@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.13.0 - 2026-12-21
+
 ### Added
 
 - Optional TCP service checks before and after each Git-backed maintenance batch, with a separate run log and per-host results for each phase.
