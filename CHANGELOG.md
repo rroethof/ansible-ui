@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.12.0 - 2026-12-21
+
 ### Added
 
 - Project maintenance calendar in Schedules with UTC offsets, alias conflicts, paused batches and warnings for blocked starts.

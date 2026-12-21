@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.11.0** adds direct staged launches and independent plan approval.
-See the [release notes](CHANGELOG.md#1110---2026-12-19) and
+Version **1.12.0** adds a maintenance calendar and optional project start windows.
+See the [release notes](CHANGELOG.md#1120---2026-12-21) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations
