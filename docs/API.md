@@ -196,7 +196,7 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | `GET` | `/api/templates/{id}` | auth | Get a template |
 | `PUT` | `/api/templates/{id}` | auth | Update a template |
 | `POST` | `/api/templates/{id}/review` | auth | Preview targets using the launch body with review set to {}. Pass fingerprint as review.confirm on launch. |
-| `POST` | `/api/templates/{id}/stages` | auth | Review or start a staged task with saved inputs in an interactive session. |
+| `POST` | `/api/templates/{id}/stages` | auth | Review or start a staged task. Optional port (1–65535) enables Git-backed TCP checks. recoveryId links a separate task. |
 | `POST` | `/api/templates/{id}/run` | auth | Launch a run from a template. Optional launch-time overrides for any prompted field; vaults (credential ids) replaces the template's vault list. If the template defines allowed inventories (inventoryIds), an inventoryId outside that set (and the default) is rejected with 400. Terraform/OpenTofu templates may set `tfBackend` (an HTTP state-backend URL) — the runner inits with a `backend "http"` at that address. |
 
 ## Runs
@@ -229,7 +229,7 @@ See [Choosing hosts](INVENTORIES.md) for examples.
 | `GET` | `/api/projects/{id}/workflows` | auth | List a project's workflows (sequential template pipelines) |
 | `POST` | `/api/projects/{id}/workflows` | auth | Create a workflow. Steps run in order, gated by condition (on_success/on_failure/always) + an optional `when` guard (key \| !key \| key==v \| key!=v vs the workflow variables). `variables` are injected as extra-vars into every step; a step can export more via aui_output.json. A step's templateId may belong to ANOTHER project (cross-project workflow) — the caller must have run access there; the step runs in the template's project. |
 | `GET` | `/api/workflow-runs` | auth | List workflow runs (optional ?projectId / ?workflowId) |
-| `POST` | `/api/workflows/{id}/stages` | auth | Send {} to preview hosts. Submit requestId, fingerprint, batches (arrays of aliases) and deadline (RFC 3339) to start the pilot. Browser session only. |
+| `POST` | `/api/workflows/{id}/stages` | auth | Send {} to preview hosts. Submit requestId, fingerprint, batches (arrays of aliases) and deadline (RFC 3339) to start the pilot. Optional port and recoveryId work as for template stages. Browser session only. |
 | `POST` | `/api/workflow-runs/{id}/continue` | auth | Submit previous (the last successful batch run ID) to advance a paused plan once. Browser session only. |
 | `GET` | `/api/workflow-runs/{id}` | auth | Get a workflow run with its per-step status + run ids |
 | `DELETE` | `/api/workflows/{id}` | auth | Delete a workflow |

@@ -48,6 +48,8 @@ def verify(api, dc, wait, base, tls, start):
             printf '%s\\n' '- hosts: localhost' '  gather_facts: false' '  tasks:' '    - debug: msg=ok' > check.yml
             for n in 0 1 2 3 4 5 6 7 8 9; do echo "lab$n ansible_connection=local"; done > ten.ini
             sed 's/hosts: localhost/hosts: all/' check.yml > ten.yml
+            ln -s "$(command -v python3)" /tmp/lab-python
+            sed -i '/^lab1 /s|$| ansible_python_interpreter=/tmp/lab-python|' ten.ini
             git add .
             GIT_AUTHOR_DATE=2026-01-01T00:00:00Z GIT_COMMITTER_DATE=2026-01-01T00:00:00Z git -c user.email=lab@example.org -c user.name=Lab commit -qm fixture
             git update-server-info
@@ -95,6 +97,50 @@ def verify(api, dc, wait, base, tls, start):
     body = dict(requestId=preview["requestId"], fingerprint=preview["fingerprint"],
                 batches=[hosts[:2],hosts[2:5],hosts[5:]], reason="Stage test",
                 deadline=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(minutes=30)).isoformat())
+    def service_checks():
+        def expect_plan(state):
+            for _ in range(50):
+                result = api(route)
+                if result["status"] == state:
+                    return result["steps"]
+                time.sleep(.2)
+            raise AssertionError(result["status"])
+
+        def request(port):
+            req = dict(body, requestId=api(stages, {})["requestId"], port=port,
+                       recoveryId=path.split("/")[1])
+            job = api(stages, req)
+            other("runs/"+job["runId"]+"/approve", {})
+            return job["runId"], "workflow-runs/"+job["id"]
+
+        denied(lambda: api(stages, dict(body, port=65536)), 409)
+        denied(lambda: api(stages, dict(body, port=8100, recoveryId="unknown")), 409)
+        rid, route = request(8100)
+        gate = route+"/continue"
+        for index in (0, 1):
+            output = wait(rid, "success")
+            assert ("Verify TCP listener" in output) == (index == 0)
+            steps = expect_plan("paused")
+            assert steps[index]["batch"]["completed"] == hosts[:2]
+            assert not steps[index+1].get("runId")
+            if index == 1:
+                dc("exec", "-T", "runner", "rm", "/tmp/lab-python")
+            rid = api(gate, dict(previous=rid))["runId"]
+        try:
+            assert "lab1" in wait(rid, "failed")
+            steps = expect_plan("failed")
+            assert steps[2]["batch"]["failed"] == ["lab1"], steps[2]
+            assert steps[2]["batch"]["completed"] == ["lab0"]
+            assert all(not st.get("runId") for st in steps[3:])
+            denied(lambda: api(gate, dict(previous=rid)), 409)
+        finally:
+            dc("exec", "-T", "runner", "sh", "-ec", 'ln -s "$(command -v python3)" /tmp/lab-python')
+        rid, route = request(1)
+        assert "Timeout" in wait(rid, "failed")
+        assert not expect_plan("failed")[1].get("runId")
+        print("PASS service checks, two changes, one failed post-check, no continuation and closed port", flush=True)
+
+    service_checks()
     pilot = api(stages, body)
     assert pilot["status"] == "awaiting"
     plan = "workflow-runs/"+pilot["id"]

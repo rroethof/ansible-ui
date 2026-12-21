@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ArrowLeft, Boxes, Check, Download, ExternalLink, Eye, FileCode2, Package, RotateCw, X } from "lucide-react";
-import { StageProgress } from "../components/Stages";
+import { ServiceResults, StageProgress } from "../components/Stages";
 import { CompareRuns } from "../components/Daily";
 import { isDemo } from "../lib/demo";
 import { Rerun } from "./Rerun";
@@ -124,7 +124,7 @@ export function RunDetail() {
             {st.runId?<Link className="text-accent underline" to={"/runs/"+st.runId}>{st.name}</Link>:st.name} · {st.status} · {st.batch?.hosts.join(", ")}
           </p>)}
           {(!approval||user?.id===approval.requesterId) ? <StageProgress wr={stages.data}/> :
-            <p>Latest start · {new Date(stages.data.steps[0].batch!.deadline).toLocaleString()}</p>}
+            <><ServiceResults wr={stages.data}/><p>Latest start · {new Date(stages.data.steps[0].batch!.deadline).toLocaleString()}</p></>}
         </> : stages.error?"Plan unavailable":"Loading maintenance plan…"}
       </section>}
       {decisionError && <p role="alert" className="px-4 text-danger">{decisionError}</p>}

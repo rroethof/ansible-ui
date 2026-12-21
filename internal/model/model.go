@@ -224,6 +224,7 @@ type LaunchSource struct {
 	RunnerTag   string    `json:"runnerTag,omitempty"`
 }
 type TargetGuard struct {
+	ProbePort     int        `json:"probePort,omitempty"`
 	Deadline      *time.Time `json:"deadline,omitempty"`
 	Operator      string     `json:"operator,omitempty"`
 	Hosts         []string   `json:"hosts"`
@@ -340,6 +341,9 @@ type WorkflowVersion struct {
 
 // WorkflowRunStep is a step's state within one workflow execution.
 type Batch struct {
+	Phase       string    `json:"phase,omitempty"`
+	Port        int       `json:"port,omitempty"`
+	RecoveryID  string    `json:"recoveryId,omitempty"`
 	Hosts       []string  `json:"hosts"`
 	Deadline    time.Time `json:"deadline"`
 	Fingerprint string    `json:"fingerprint"`

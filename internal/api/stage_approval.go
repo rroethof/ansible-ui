@@ -22,6 +22,9 @@ func planDigest(wr *model.WorkflowRun, revision, stamp string) string {
 		if b == nil {
 			return ""
 		}
+		if b.Port != 0 {
+			parts = append(parts, b.Phase, b.Port, b.RecoveryID)
+		}
 		parts = append(parts, st.TemplateID, st.InventoryID, b.Fingerprint, b.Deadline.UTC(), b.Hosts)
 	}
 	data, _ := json.Marshal(parts)
@@ -80,7 +83,9 @@ func (s *Server) verifyStageScope(ctx context.Context, r *model.Run, env launchE
 		if step.Batch == nil {
 			return false
 		}
-		targets = append(targets, step.Batch.Hosts...)
+		if step.Batch.Phase == "" || step.Batch.Phase == "Change" {
+			targets = append(targets, step.Batch.Hosts...)
+		}
 	}
 	slices.Sort(targets)
 	query.Limit = g.OriginalLimit
