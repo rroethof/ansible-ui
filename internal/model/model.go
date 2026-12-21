@@ -459,12 +459,13 @@ const RunnerOnlineWindow = 45 * time.Second
 // ExecSpec is what the api sends the runner to start an execution. The runner
 // builds the ansible-playbook command line from it and runs it inside a PTY.
 type ExecSpec struct {
-	ProjectID        string    `json:"projectId,omitempty"`
-	Revision         string    `json:"revision,omitempty"`
-	InlineInventory  []byte    `json:"inlineInventory,omitempty"`
-	DynamicInventory bool      `json:"dynamicInventory,omitempty"`
-	RefreshGalaxy    bool      `json:"refreshGalaxy,omitempty"`
-	QueuedAt         time.Time `json:"queuedAt"`
+	WindowEnd        *time.Time `json:"windowEnd,omitempty"`
+	ProjectID        string     `json:"projectId,omitempty"`
+	Revision         string     `json:"revision,omitempty"`
+	InlineInventory  []byte     `json:"inlineInventory,omitempty"`
+	DynamicInventory bool       `json:"dynamicInventory,omitempty"`
+	RefreshGalaxy    bool       `json:"refreshGalaxy,omitempty"`
+	QueuedAt         time.Time  `json:"queuedAt"`
 
 	Guard          *TargetGuard      `json:"guard,omitempty"`
 	RunID          string            `json:"runId"`

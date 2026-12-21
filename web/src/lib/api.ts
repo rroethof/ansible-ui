@@ -14,6 +14,8 @@ export type AppId =
 
 export type DirectoryRule = {group: string; role: string};
 export type GrantRow = {id:string; username:string; local:string; mapped:string; proposed:string; matches:string[]; conflict:boolean; effective:{source:string;role:string;caps:string[] | null}};
+export type ChangeWindow = {name:string; start:string; end:string; hosts:string[] | null};
+export type CalendarPolicy = {zone:string; enforce:boolean; excluded:string[]; windows:ChangeWindow[]};
 export interface Project {
   visibility?: "private" | "internal" | "open";
   reviewAccess?: boolean;
@@ -1053,6 +1055,8 @@ export const api = {
   deleteHost: (host: string) => http<void>("DELETE", `/api/hosts/${encodeURIComponent(host)}`),
 
   // schedules
+  calendar: (id:string) => http<{policy: CalendarPolicy; manage:boolean; items:(ChangeWindow & {kind:string; unknown:boolean; conflict:boolean; blocked?:string})[]}>("GET", "/api/projects/"+encodeURIComponent(id)+"/calendar"),
+  saveCalendar: (id:string, policy:CalendarPolicy) => http<CalendarPolicy>("PUT", "/api/projects/"+encodeURIComponent(id)+"/calendar",policy),
   listSchedules: (templateId?: string) =>
     http<Schedule[]>("GET", `/api/schedules${templateId ? `?templateId=${templateId}` : ""}`),
   schedulePreview: (cron: string, timezone: string) => http<{at:string;transition?:string}[]>("GET", "/api/schedules/preview?" + new URLSearchParams({cron, timezone})),

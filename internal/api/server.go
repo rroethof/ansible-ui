@@ -326,6 +326,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PUT /api/views/{id}", s.scoped("views", "edit", s.handleUpdateView))
 	mux.HandleFunc("DELETE /api/views/{id}", s.scoped("views", "edit", s.handleDeleteView))
 
+	mux.HandleFunc("GET /api/projects/{id}/calendar", s.scoped("projects", "view", s.projectCalendar))
+	mux.HandleFunc("PUT /api/projects/{id}/calendar", s.scoped("projects", "manage", s.projectCalendar))
 	mux.HandleFunc("GET /api/schedules/preview", s.schedulePreview)
 	mux.HandleFunc("GET /api/schedules", s.handleListSchedules)
 	mux.HandleFunc("POST /api/schedules", s.handleCreateSchedule)

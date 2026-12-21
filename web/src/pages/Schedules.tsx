@@ -1,3 +1,4 @@
+import { MaintenanceCalendar } from "../components/MaintenanceCalendar";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
@@ -39,6 +40,7 @@ export function Schedules() {
         }
       />
       <Page>
+        {!isDemo() && <MaintenanceCalendar />}
         {schedules.isLoading ? (
           <div className="flex justify-center py-20 text-ink-faint">
             <Spinner />
