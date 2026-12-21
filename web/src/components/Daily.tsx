@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { api, type Observation } from "../lib/api";
+import { Link, useSearchParams } from "react-router-dom";
+import { api, type Observation, type MembershipEvent } from "../lib/api";
 import { useProject } from "../lib/project";
 import { useAuth } from "../lib/auth";
 import { ErrorText, Modal, Spinner } from "./ui";
@@ -12,19 +12,25 @@ const output = (id: string, line: number) => "/runs/" + id + "#line-" + line;
 export function HostHistory() {
   const { user } = useAuth();
   const { currentId } = useProject();
-  const [input, setInput] = useState("");
-  const [host, setHost] = useState("");
+  const [params,setParams]=useSearchParams();
+  const host=params.get("host")||"";
+  const project=params.get("projectId")||currentId;
+  const inventory=params.get("inventoryId")||"";
+  const [input, setInput] = useState(host);
   const [offset, setOffset] = useState(0);
   const q = useQuery({
-    queryKey: ["history", user?.id, currentId, host, offset],
-    queryFn: () => api.hostHistory(host, offset),
+    queryKey: ["history", user?.id, currentId,project,inventory, host, offset],
+    queryFn: () => api.hostHistory(host,offset,project,inventory),
     retry: false,
     gcTime: 0,
     refetchInterval: 15000,
     refetchOnWindowFocus: true,
   });
-  const groups = new Map<string, Observation[]>();
-  for (const o of q.data?.items ?? []) {
+  type Event=Observation | (MembershipEvent & {host:string});
+  const groups = new Map<string, Event[]>();
+  const events:Event[]=[...(q.data?.items??[]),...(q.data?.membership??[]).map(e=>({...e,host}))];
+  events.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+  for (const o of events) {
     const key = JSON.stringify([o.projectId, o.inventoryId || o.id, o.host]);
     const group = groups.get(key) ?? [];
     group.push(o);
@@ -37,7 +43,7 @@ export function HostHistory() {
         onSubmit={(e) => {
           e.preventDefault();
           setOffset(0);
-          setHost(input.trim());
+          setParams({tab:"history",host:input.trim()});
         }}
       >
         <input
@@ -53,7 +59,7 @@ export function HostHistory() {
           className="btn-outline"
           onClick={() => {
             setInput("");
-            setHost("");
+            setParams({tab:"history"});
             setOffset(0);
           }}
         >
@@ -61,8 +67,9 @@ export function HostHistory() {
         </button>
       </form>
       <p className="text-xs text-ink-dim">
-        Observed Ansible results, newest first on this page. No live availability check. Only retained logs with a
-        readable recap are shown.
+        Past observations only. No live availability check. Search an exact alias to include inventory changes.
+        {host && " Up to 20 retained snapshots per inventory are shown alongside each page of run results."}
+        {inventory && <Link className="ml-2 text-accent underline" to={"/runs?"+new URLSearchParams({tab:"history",host})}>All inventories</Link>}
       </p>
       {q.isError ? (
         <ErrorText>{q.error.message}</ErrorText>
@@ -93,9 +100,10 @@ export function HostHistory() {
           {!groups.size && <p>No matching observations on this page.</p>}
           {[...groups].map(([key, rows]) => {
             const first = rows[0];
-            const lastFailure = rows.find((o) => o.failure);
+            const lastFailure = rows.find((o):o is Observation => "failure" in o && !!o.failure);
+            const membership=rows.filter((o)=>"groups" in o);
             return (
-              <details key={key} className="card p-3 text-sm">
+              <details key={key} open={!!host} className="card p-3 text-sm">
                 <summary className="cursor-pointer break-words">
                   <strong>{first.host}</strong> · {first.project} · {first.inventory || "Default inventory"}{" "}
                   <span className="text-xs text-ink-faint">
@@ -103,7 +111,7 @@ export function HostHistory() {
                   </span>
                   <div className="mt-1 text-xs text-ink-dim">
                     {stamp(first.at)} ·{" "}
-                    <span className={first.failed || first.unreachable ? "text-danger" : "text-ink"}>
+                    {"groups" in first ? "Inventory observation" : <><span className={first.failed || first.unreachable ? "text-danger" : "text-ink"}>
                       {first.failed
                         ? "Failed"
                         : first.unreachable
@@ -114,7 +122,7 @@ export function HostHistory() {
                               ? "OK"
                               : "Skipped"}
                     </span>{" "}
-                    · {first.changed} changed · {rows.length} observations
+                    · {first.changed} changed</>} · {rows.length} observations
                     {lastFailure?.failure && (
                       <>
                         {" "}
@@ -129,13 +137,22 @@ export function HostHistory() {
                     )}
                   </div>
                 </summary>
-                {rows.map((o) => (
+                {first.inventoryId && !inventory && <Link className="text-xs text-accent underline" to={"/runs?"+new URLSearchParams({tab:"history",host:first.host,projectId:first.projectId,inventoryId:first.inventoryId})}>Only this inventory</Link>}
+                {host && !membership.length && <p className="text-xs text-ink-dim">No retained membership evidence for this alias.</p>}
+                {membership.some(m=>m.gap) && <p className="text-xs text-warn">History gap · Older versions may be missing or the latest refresh was incomplete.</p>}
+                {rows.map((o) => "groups" in o ? (
+                  <div key={o.id} className="mt-2 border-t border-border pt-2 text-xs break-words">
+                    {stamp(o.at)} · <strong>{o.baseline?"First retained membership":!o.groups.length?"Removed from inventory":!o.before?.length?"Added to inventory":"Group change"}</strong>
+                    <p>{o.before?.length?o.before.join(", ")+" → ":""}{o.groups.join(", ")||"No membership"}</p>
+                  </div>
+                ) : (
                   <div key={o.id} className="mt-2 border-t border-border pt-2 text-xs">
                     <Link className="text-accent hover:underline" to={output(o.id, o.line)}>
                       {stamp(o.at)} · {o.id}
                     </Link>{" "}
                     · {o.ok} ok · {o.changed} changed · {o.failed} failed · {o.unreachable} unreachable ·{" "}
                     {o.skipped} skipped
+                    {o.incident && <Link className="ml-2 text-danger underline" to={"/?incident="+encodeURIComponent(o.incident)+"#inbox"}>Open incident</Link>}
                     {o.failure && (
                       <>
                         {" "}

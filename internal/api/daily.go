@@ -132,6 +132,7 @@ func dailyRecap(raw []byte) ([]hostResult, []taskRef) {
 }
 
 type historyRow struct {
+	Incident string `json:"incident,omitempty"`
 	hostResult
 	ID          string    `json:"id"`
 	ProjectID   string    `json:"projectId"`
@@ -152,17 +153,39 @@ func (s *Server) hostHistory(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, "Enter an exact inventory hostname")
 		return
 	}
+	project, inventory := projectScope(r), q.Get("inventoryId")
+	if id := q.Get("projectId"); id != "" {
+		if project != "" && id != project {
+			writeErr(w, 403, "Select the linked project first")
+			return
+		}
+		project = id
+	}
+	if project != "" && !allowed(r.Context(), project, model.CapView) {
+		writeErr(w, 403, "Project unavailable")
+		return
+	}
+	events := []store.HostMembership{}
+	if host != "" {
+		var e error
+		events, e = s.store.HostMemberships(r.Context(), project, inventory, host)
+		if e != nil {
+			s.handleStoreErr(w, e)
+			return
+		}
+	}
 	items := []historyRow{}
 	scanned, gaps := 0, 0
 	truncated := false
-	pruned, err := s.store.Observations(r.Context(), projectScope(r), host, offset, func(o store.Observation) {
+	pruned, err := s.store.Observations(r.Context(), project, host, inventory, offset, func(o store.Observation) {
 		scanned++
 		if scanned > 25 {
 			return
 		}
 		hosts, _ := dailyRecap(o.Output)
-		if hosts == nil {
+		if hosts == nil || o.Status == "canceled" || incidentCoverage(o.Output, parseRecap(o.Output), o.Status) == "" {
 			gaps++
+			return
 		}
 		for _, h := range hosts {
 			if host != "" && h.Host != host {
@@ -172,14 +195,18 @@ func (s *Server) hostHistory(w http.ResponseWriter, r *http.Request) {
 				truncated = true
 				break
 			}
-			items = append(items, historyRow{h, o.ID, o.ProjectID, o.Project, o.InventoryID, o.Inventory, o.At})
+			incident := ""
+			if h.Failed+h.Unreachable > 0 {
+				incident = o.Incident
+			}
+			items = append(items, historyRow{incident, h, o.ID, o.ProjectID, o.Project, o.InventoryID, o.Inventory, o.At})
 		}
 	})
 	if err != nil {
 		s.handleStoreErr(w, err)
 		return
 	}
-	writeJSON(w, 200, map[string]any{"items": items, "more": scanned > 25, "pruned": pruned, "gaps": gaps, "truncated": truncated, "retentionDays": s.retentionDays(r.Context(), settingRetentionRuns)})
+	writeJSON(w, 200, map[string]any{"membership": events, "items": items, "more": scanned > 25, "pruned": pruned, "gaps": gaps, "truncated": truncated, "retentionDays": s.retentionDays(r.Context(), settingRetentionRuns)})
 }
 
 var safeLimit = regexp.MustCompile(`^[a-zA-Z0-9_.*,:!&?\[\]-]{1,250}$`)

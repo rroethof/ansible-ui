@@ -40,6 +40,11 @@ def verify(api, wait, pid):
     wait(rid, "success")
     update("db", ["alpha", "beta", "gamma"])
     assert api(hosts)["total"] == 3
+    timeline=api("daily/hosts?host=alpha&inventoryId="+inv)
+    assert timeline["items"][0]["id"]==rid,timeline
+    events=timeline["membership"]
+    assert len(events)==2 and "web" in events[1]["before"] and "db" in events[1]["groups"],events
+    assert "secret-marker" not in str(events)
     versions = api(history)["versions"]
     assert len(versions) == 2, api(history)
     diff = api(history + "?from=" + versions[1]["id"] + "&to=" + versions[0]["id"])

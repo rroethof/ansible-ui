@@ -344,8 +344,8 @@ assets against a trusted commit and rehearse an upgrade with a second account.
 
 ### Staged maintenance
 
-Choose **Staged run** in **Templates** or on a single unconditional task
-in **Workflows**. Use an Ansible task with saved defaults and a complete
+Open the arrow next to **Run** and choose **Staged run** in **Templates**
+or on a single unconditional task in **Workflows**. Use an Ansible task with saved defaults and a complete
 host preview. Surveys, custom arguments, build and deploy templates are
 unsupported. Standard approvals apply to each batch.
 
@@ -376,7 +376,7 @@ a reboot. Prefer committed Git inputs because local files can change in place.
 
 ### Service health checks
 
-In a Git-backed project, open **Staged run → Review hosts** and select
+In a Git-backed project, use the arrow next to **Run**, open **Staged run → Review hosts** and select
 **Check a service before and after each batch**. Review the TCP port, host
 aliases, commit and deadline. Optionally select a separate Ansible task in
 the same project for recovery. Leave the checkbox clear to keep the usual
@@ -458,7 +458,20 @@ or **All** to change the type filter. Search and application filters still apply
 
 Use the star on a task to pin it to your own **Pinned** tab. **Recent** sorts templates by your last recorded launch. Both tabs span projects you can still view. A shortcut opens the current template with its normal prompts and approval rules. It never saves the hosts from a previous launch.
 
-Open **Runs → Host history** and enter an exact inventory hostname. Expand a result to see the recap for each run. **Last failure** opens the corresponding task in the saved output. Groups use project and inventory IDs. An older run without an inventory ID stays separate. Each page covers up to 25 matching runs and shows the latest observation on that page. Results describe past runs. They do not measure availability.
+Select a project, open **Runs → Host history** and enter an exact inventory
+alias. Choose **Only this inventory** to isolate one inventory ID. Identical
+aliases in other inventories remain separate. Runs without a recorded
+inventory ID stay separate even when their display names match.
+
+Each page combines up to 25 matching run logs with membership changes
+derived from up to 20 retained inventory versions. The first retained
+membership is a baseline. Timestamps record observations, not the exact
+time of a change. Retention and incomplete refreshes can leave gaps.
+**Last failure** opens the saved task output. **Open incident** links to
+an active incident for that failed or unreachable host's run.
+
+Click a failed host in a staged plan to open the corresponding history.
+These observations do not test current availability or trigger network probes.
 
 On a completed template run, choose **Compare** and pick one of the 100 most recent other completed runs of that template. Review revision, inventory, limit, duration and changed task links side by side. Task numbers follow the output order of each run and can shift between revisions. The comparison omits task titles, raw output, variables and arguments.
 

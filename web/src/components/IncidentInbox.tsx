@@ -13,18 +13,20 @@ const runLink = (id:string,label:string) =>
 export function IncidentInbox() {
   const { currentId } = useProject();
   const { user } = useAuth();
+  const incident=new URLSearchParams(location.search).get("incident")||"";
   const [closed,setClosed] = useState(false);
   const [offset,setOffset] = useState(0);
   const query = useQuery({
-    queryKey:["incidents",user?.id,currentId,closed,offset],
-    queryFn:()=>api.incidents(closed,offset),
+    queryKey:["incidents",user?.id,currentId,closed,offset,incident],
+    queryFn:()=>api.incidents(closed,offset,incident),
     refetchInterval:10000, gcTime:0,
   });
   const items = query.data?.items ?? [];
-  return <section className="card col-span-full min-w-0">
+  return <section id="inbox" className="card col-span-full min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
       <h2 className="flex items-center gap-2 text-sm font-semibold"><Inbox size={16} className="text-accent"/>Incident inbox</h2>
       <div className="flex gap-2">
+        {incident && <Link className="btn-outline" to="/">All incidents</Link>}
         {[false,true].map(value=><button key={String(value)} className={value===closed?"btn-outline text-accent":"btn-ghost"}
           aria-pressed={value===closed} onClick={()=>{setClosed(value);setOffset(0);}}>{value?"Closed":"Active"}</button>)}
       </div>

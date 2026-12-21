@@ -97,13 +97,13 @@ func trackIncident(ctx context.Context, tx pgx.Tx, id, status, coverage string) 
 	return err
 }
 
-func (s *Store) Incidents(ctx context.Context, project string, closed bool, offset int) ([]Incident, error) {
+func (s *Store) Incidents(ctx context.Context, project string, closed bool, offset int, incident string) ([]Incident, error) {
 	rows, err := s.pool.Query(ctx, `SELECT i.id,i.project_id,p.name,coalesce(nullif(r.name,''),r.playbook),i.origin,i.state,i.failures,
  i.latest,coalesce(i.previous,''),coalesce(i.recovery,''),i.first_at,i.last_at,i.closed_at,coalesce(u.username,''),i.note,i.reason,i.revision,i.coverage<>'',
  ARRAY(SELECT a.id FROM runs a WHERE a.incident_id=i.id AND a.project_id=i.project_id ORDER BY a.finished_at DESC)
  FROM incidents i JOIN projects p ON p.id=i.project_id JOIN runs r ON r.id=i.latest LEFT JOIN users u ON u.id=i.assignee
- WHERE ($1::text[] IS NULL OR i.project_id=ANY($1)) AND ($2='' OR i.project_id=$2) AND (i.closed_at IS NOT NULL)=$3
- ORDER BY coalesce(i.closed_at,i.last_at) DESC,i.id LIMIT 21 OFFSET $4`, VisibleIDs(ctx), project, closed, offset)
+ WHERE ($1::text[] IS NULL OR i.project_id=ANY($1)) AND ($2='' OR i.project_id=$2) AND (i.closed_at IS NOT NULL)=$3 AND ($5='' OR i.id=$5)
+ ORDER BY coalesce(i.closed_at,i.last_at) DESC,i.id LIMIT 21 OFFSET $4`, VisibleIDs(ctx), project, closed, offset, incident)
 	if err != nil {
 		return nil, err
 	}

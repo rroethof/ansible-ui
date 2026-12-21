@@ -34,7 +34,7 @@ func TestIncidentLifecycle(t *testing.T) {
 	}
 	list := func(closed bool, n int) []Incident {
 		t.Helper()
-		v, e := s.Incidents(ctx, p.ID, closed, 0)
+		v, e := s.Incidents(ctx, p.ID, closed, 0, "")
 		check(e)
 		if len(v) != n {
 			t.Fatalf("expected %d, got %+v", n, v)
@@ -50,7 +50,7 @@ func TestIncidentLifecycle(t *testing.T) {
 		t.Fatal(i)
 	}
 	denied := WithAccess(ctx, Access{})
-	v, e := s.Incidents(denied, "", false, 0)
+	v, e := s.Incidents(denied, "", false, 0, "")
 	check(e)
 	if len(v) > 0 || s.ChangeIncident(denied, i.ID, p.ID, "other", "", "", false, i.Revision) == nil {
 		t.Fatal("cross-project disclosure")

@@ -1,6 +1,7 @@
 import { HostHistory } from "../components/Daily";
 import { useProject } from "../lib/project";
 import { isDemo } from "../lib/demo";
+import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SquareTerminal, Trash2 } from "lucide-react";
@@ -17,7 +18,9 @@ export function Runs() {
   const { t } = usePrefs();
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [tab, setTab] = useState("runs");
+  const [params,setParams]=useSearchParams();
+  const tab=!isDemo() && params.get("tab")==="history"?"history":"runs";
+  const setTab=(v:string)=>setParams(v==="history"?{tab:v}:{});
   const { currentId } = useProject();
   const [clearing, setClearing] = useState(false);
   const [clearBusy, setClearBusy] = useState(false);
@@ -84,7 +87,7 @@ export function Runs() {
           </div>
         )}
         {tab === "history" ? (
-          <HostHistory key={currentId} />
+          <HostHistory key={currentId+params.toString()} />
         ) : (
           <>
             <div className="mb-4 flex flex-wrap items-center gap-3">
