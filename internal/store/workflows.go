@@ -246,3 +246,20 @@ func scanWorkflowRun(row rowScanner) (*model.WorkflowRun, error) {
 	_ = json.Unmarshal(vars, &wr.Variables)
 	return &wr, nil
 }
+
+func (s *Store) CalendarRuns(ctx context.Context, id string) ([]*model.WorkflowRun, error) {
+	rows, err := s.pool.Query(ctx, wfRunSelect+" WHERE wr.project_id=$1 AND wr.status='paused'", id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*model.WorkflowRun
+	for rows.Next() {
+		r, e := scanWorkflowRun(rows)
+		if e != nil {
+			return nil, e
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

@@ -207,6 +207,34 @@ and `LOG_HTTP_DESTINATIONS` on the API. See the [setup guide](docs/MONITORING.md
 
 ## Schedules
 
+### Maintenance calendar
+
+Select one project and open **Schedules**. The calendar shows the next start
+of each active schedule, planned windows and the next paused batch until its
+deadline. Times include the project zone and UTC offset. A paused batch
+still needs manual continuation.
+
+Project managers can choose **Manage windows**. Enter start and end in UTC,
+choose an IANA display zone such as `Europe/Amsterdam` and enter excluded
+dates in that zone. For example, on 25 October 2026 both 00:30 UTC and
+01:30 UTC display as 02:30 in Amsterdam, with different offsets.
+
+Add comma-separated host aliases for conflict checks. Overlapping windows
+and paused batches sharing an exact alias are flagged. The host list is
+advisory and does not change Ansible targets. Schedules show a start instant
+without a resolved host list or duration. Unknown targets cannot rule out a
+conflict. Different aliases for the same machine are not matched.
+
+**Restrict all project run starts** is off by default. When enabled it applies
+to every project run, including manual launches, scheduled jobs and workflow
+steps. Starts are allowed from the start time up to, but excluding, the end.
+An excluded date overrides every window. No windows means no starts.
+An open window never launches work. A missed schedule is skipped and logged.
+Queued work that outlives its original window fails with a reason in the run
+log. Submit a new request to try again. Running playbooks can finish.
+
+### Schedule timing
+
 Open **Schedules** and expand **Next five occurrences** to see a recurring schedule in its configured timezone, including UTC offsets. New schedules start with your browser timezone. Existing schedules keep server time unless you select an IANA zone such as `Europe/Amsterdam`. During the spring clock change, nonexistent local times are skipped. During the autumn change, a repeated local time can run twice. A one-time job uses a single instant selected in browser local time.
 
 | Overlap policy | When another occurrence is unfinished |

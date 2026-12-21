@@ -201,6 +201,8 @@ var apiCatalog = []EndpointDoc{
 	{Method: "DELETE", Path: "/api/projects/{id}", Group: "Projects", Auth: true, Summary: "Delete a project (project admin)",
 		Params: []ParamDoc{{Name: "id", In: "path", Desc: "project id"}}},
 	{Method: "PUT", Path: "/api/projects/{id}/members/visibility", Group: "Projects", Auth: true, Admin: true, Summary: "Set private, internal or open visibility and confirm review"},
+	{Method: "GET", Path: "/api/projects/{id}/calendar", Group: "Projects", Auth: true, Summary: "Read project windows, next schedule starts and paused batches"},
+	{Method: "PUT", Path: "/api/projects/{id}/calendar", Group: "Projects", Auth: true, Summary: "Replace the project calendar and start policy (manage)"},
 	{Method: "GET", Path: "/api/projects/{id}/members/candidates", Group: "Projects", Auth: true, Summary: "List names and IDs for project managers"},
 	{Method: "GET", Path: "/api/projects/{id}/members/directory", Group: "Projects", Auth: true, Admin: true, Summary: "Read mapped and local directory assignments"},
 	{Method: "POST", Path: "/api/projects/{id}/members/directory", Group: "Projects", Auth: true, Admin: true, Summary: "Preview LDAP rules or apply a matching preview digest"},

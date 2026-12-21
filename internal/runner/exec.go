@@ -28,7 +28,7 @@ type Process struct {
 }
 
 // startPTY launches an arbitrary command inside a PTY.
-func startPTY(bin string, args []string, dir string, env []string, cols, rows int) (*Process, error) {
+func startPTY(bin string, args []string, dir string, env []string, cols, rows int, end *time.Time) (*Process, error) {
 	cmd := exec.Command(bin, args...)
 	cmd.Dir = dir
 	cmd.Env = env
@@ -38,6 +38,9 @@ func startPTY(bin string, args []string, dir string, env []string, cols, rows in
 	}
 	if rows <= 0 {
 		rows = 34
+	}
+	if end != nil && !time.Now().Before(*end) {
+		return nil, errors.New("maintenance window closed before start")
 	}
 	f, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: uint16(cols), Rows: uint16(rows)})
 	if err != nil {
@@ -86,7 +89,7 @@ func startCustom(spec model.ExecSpec) (*Process, error) {
 	for k, v := range spec.ExtraVars {
 		env = append(env, k+"="+fmt.Sprint(v))
 	}
-	return startPTY(executable, args, spec.Dir, env, spec.Cols, spec.Rows)
+	return startPTY(executable, args, spec.Dir, env, spec.Cols, spec.Rows, spec.WindowEnd)
 }
 
 // startAnsible launches ansible-playbook for the given spec inside a PTY.
@@ -142,7 +145,7 @@ func startAnsible(spec model.ExecSpec) (*Process, error) {
 		}
 	}
 
-	p, err := startPTY(bin, args, spec.Dir, env, spec.Cols, spec.Rows)
+	p, err := startPTY(bin, args, spec.Dir, env, spec.Cols, spec.Rows, spec.WindowEnd)
 	if err != nil {
 		for _, vf := range vaultFiles {
 			_ = os.Remove(vf)
@@ -274,7 +277,7 @@ func startInfra(spec model.ExecSpec) (*Process, error) {
 	for k, v := range spec.ExtraVars {
 		env = append(env, "TF_VAR_"+k+"="+fmt.Sprint(v))
 	}
-	p, err := startPTY("sh", args, dir, env, spec.Cols, spec.Rows)
+	p, err := startPTY("sh", args, dir, env, spec.Cols, spec.Rows, spec.WindowEnd)
 	if err != nil && backend != "" {
 		root.Remove("aui_backend_override.tf")
 	}
@@ -322,7 +325,7 @@ func startPulumi(spec model.ExecSpec) (*Process, error) {
 	for k, v := range spec.ExtraVars {
 		env = append(env, k+"="+fmt.Sprint(v))
 	}
-	return startPTY("sh", args, dir, env, spec.Cols, spec.Rows)
+	return startPTY("sh", args, dir, env, spec.Cols, spec.Rows, spec.WindowEnd)
 }
 
 // startScript runs a single Bash/Python/PowerShell script in a PTY. extra-vars
@@ -353,13 +356,13 @@ func startScript(spec model.ExecSpec) (*Process, error) {
 	for k, v := range spec.ExtraVars {
 		env = append(env, k+"="+fmt.Sprint(v))
 	}
-	return startPTY(bin, args, spec.Dir, env, spec.Cols, spec.Rows)
+	return startPTY(bin, args, spec.Dir, env, spec.Cols, spec.Rows, spec.WindowEnd)
 }
 
 // StartGalaxy installs a requirements file with ansible-galaxy in a PTY.
 func StartGalaxy(reqFile string, spec model.ExecSpec) (*Process, error) {
 	args := append([]string{"install", "-r", reqFile, "--force"}, spec.GalaxyArgs...)
-	return startPTY("ansible-galaxy", args, spec.Dir, buildEnv(spec), spec.Cols, spec.Rows)
+	return startPTY("ansible-galaxy", args, spec.Dir, buildEnv(spec), spec.Cols, spec.Rows, spec.WindowEnd)
 }
 
 // GalaxyRequirements returns the requirements files present in dir (relative).
