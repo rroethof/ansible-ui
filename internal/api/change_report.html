@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change report · {{.Plan}}</title>
+<style>
+@page{margin:16mm}
+*{box-sizing:border-box}
+body{margin:2rem auto;padding:0 1rem;max-width:60rem;font:15px/1.5 system-ui,sans-serif;color:#14263a;overflow-wrap:anywhere}
+header{border-top:5px solid #99532d;padding-top:1rem}
+header b,dt{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:#475569}
+h1,h2,h3{line-height:1.2;break-after:avoid;margin-bottom:.6em}
+dl{display:grid;grid-template-columns:9rem 1fr;gap:.35rem}
+dd{margin:0;min-width:0}
+article{border-top:1px solid #94a3b8;padding:.5rem 0;break-inside:avoid}
+.counts{display:flex;flex-wrap:wrap;gap:1.2rem;padding:1rem 0;border-block:1px solid #94a3b8}
+.counts b{font-size:1.3rem}
+a{color:#145575}
+.warn{color:#943b1e;font-weight:bold}
+@media print{body{margin:0;padding:0;font-size:10pt}.screen{display:none}}
+</style>
+</head>
+<body>
+<header><b>Ansible UI · Change report / v{{.Version}}</b>
+<h1>{{if .Reference}}{{.Reference}}{{else}}Change report{{end}} · {{.Status}}</h1>
+<p class="screen">Use your browser’s Print command to print or save a PDF.</p></header>
+<dl>
+<dt>Plan</dt><dd>{{.Plan}}</dd>
+<dt>Project</dt><dd>{{.Project}}</dd>
+<dt>Template</dt><dd>{{.Template}}</dd>
+<dt>Inventory</dt><dd>{{or .Inventory "Default inventory"}}</dd>
+<dt>Requested by</dt><dd>{{.Requester}}</dd>
+<dt>Git revision</dt><dd>{{or .Revision "Not recorded"}}</dd>
+<dt>Created</dt><dd>{{.Created.Format "2006-01-02 15:04:05 UTC"}}</dd>
+<dt>Latest start</dt><dd>{{.Deadline.Format "2006-01-02 15:04:05 UTC"}}</dd>
+<dt>Generated</dt><dd>{{.Generated.Format "2006-01-02 15:04:05 UTC"}}</dd>
+</dl>
+<h2>Change outcomes · {{len .Scope}} reviewed hosts</h2>
+<p>Totals count the change once per host. Validation results are listed separately. Outstanding includes hosts without a verified result.</p>
+{{with .Summary}}
+<div class="counts"><span><b>{{len .Completed}}</b> completed</span><span><b>{{len .Failed}}</b> failed</span><span><b>{{len .Skipped}}</b> skipped</span><span><b>{{len .Outstanding}}</b> outstanding</span></div>
+{{template "outcomes" .}}
+{{end}}
+<h2>Batch evidence</h2>
+{{range .Phases}}
+<article>
+<h3>Batch {{.Batch}} · {{.Phase}}{{if .Port}} · TCP {{.Port}}{{end}} · {{.Status}}</h3>
+<p>{{if .URL}}<a href="{{.URL}}">{{.RunID}}</a>{{else}}{{or .RunID "No run started"}}{{end}}
+{{if .Finished}} · {{.Finished.UTC.Format "2006-01-02 15:04:05 UTC"}}{{end}}
+{{if .RunID}} · Approver · {{or .Approver "Not recorded"}}{{end}}</p>
+{{if .Gap}}<p class="warn">{{.Gap}}</p>{{end}}
+{{template "outcomes" .}}
+</article>
+{{end}}
+</body></html>
+{{define "outcomes"}}<dl>
+{{with .Completed}}<dt>Completed</dt><dd>{{range .}}{{.}} {{end}}</dd>{{end}}
+{{with .Failed}}<dt>Failed</dt><dd>{{range .}}{{.}} {{end}}</dd>{{end}}
+{{with .Skipped}}<dt>Skipped</dt><dd>{{range .}}{{.}} {{end}}</dd>{{end}}
+{{with .Outstanding}}<dt>Outstanding</dt><dd>{{range .}}{{.}} {{end}}</dd>{{end}}
+</dl>{{end}}

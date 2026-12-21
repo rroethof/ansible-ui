@@ -93,8 +93,10 @@ function Plan({wf,close,direct,edit}:LaunchProps & {close:()=>void}) {
         {plan.independent && <>
           <p>One independent approval covers this exact plan for up to one hour. Only the requester can continue. Keep secrets out of the reason.</p>
           <label className="block">Reason for change<input className="input" maxLength={240} value={reason} onChange={e=>setReason(e.target.value)}/></label>
-          <label className="block">Change reference (optional)<input className="input" maxLength={80} value={reference} onChange={e=>setReference(e.target.value)}/></label>
         </>}
+        <label className="block">Change reference (optional)<input className="input" placeholder="CHG-1234" maxLength={80} value={reference} onChange={e=>setReference(e.target.value)}/>
+          <span className="text-xs text-ink-dim">Visible in change reports. Do not enter secrets.</span>
+        </label>
         <label className="label">Pilot hosts · {pilot.length} of {hosts.length}
           <input className="input" placeholder="Search hosts" value={search} onChange={e=>setSearch(e.target.value)}/>
         </label>
@@ -144,6 +146,15 @@ export function ServiceResults({wr}:{wr:WorkflowRun}) {
       <ol className="list-decimal pl-5"><li>Review affected hosts and output for every phase.</li><li>Confirm service state and the last successful change.</li><li>Obtain separate authorization for remediation. Verify recovery before creating another plan.</li></ol>
       {first.recoveryId && <a className="text-accent underline" href={"/templates?recovery="+encodeURIComponent(first.recoveryId)}>Review recovery task</a>}
     </div>}
+  </div>;
+}
+
+export function ChangeReport({id}:{id:string}) {
+  const path="/api/workflow-runs/"+encodeURIComponent(id)+"/report?format=";
+  return <div className="flex flex-wrap items-center gap-2 py-2 text-xs">
+    <strong>Change report</strong>
+    <a className="btn-outline" target="_blank" rel="noopener noreferrer" href={path+"print"}>View / print</a>
+    <a className="btn-outline" download href={path+"json"}>Download JSON</a>
   </div>;
 }
 

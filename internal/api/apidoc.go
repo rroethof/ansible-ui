@@ -291,6 +291,7 @@ var apiCatalog = []EndpointDoc{
 	{Method: "POST", Path: "/api/workflows/{id}/stages", Group: "Workflows", Auth: true, Summary: "Send {} to preview hosts. Submit requestId, fingerprint, batches (arrays of aliases) and deadline (RFC 3339) to start the pilot. Optional port and recoveryId work as for template stages. Browser session only."},
 	{Method: "POST", Path: "/api/workflow-runs/{id}/continue", Group: "Workflows", Auth: true, Summary: "Submit previous (the last successful batch run ID) to advance a paused plan once. Browser session only."},
 	{Method: "GET", Path: "/api/workflow-runs/{id}", Group: "Workflows", Auth: true, Summary: "Get a workflow run with its per-step status + run ids"},
+	{Method: "GET", Path: "/api/workflow-runs/{id}/report", Group: "Workflows", Auth: true, Summary: "Export a staged change report with format=print or format=json (schemaVersion 1). Requires a signed-in browser with current project view access. Both formats are audited."},
 
 	// ---- Template Views ----
 	{Method: "GET", Path: "/api/views", Group: "Template Views", Auth: true, Summary: "List saved views"},
