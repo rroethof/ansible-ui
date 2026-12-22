@@ -1,6 +1,48 @@
-# Ansible UI roadmap after v1.10.0
+# Ansible UI roadmap after v1.15.0
 
-Each milestone has three tracked issues and a shared acceptance test. Releases have no fixed dates. Project access, scoped tokens and audit requirements apply throughout. System updates stay operator-initiated. Reboots require separate authorization.
+These five milestones focus on maintaining a production installation and handing it over to another operator. Each includes a test that can run against disposable infrastructure. Dates are open. Project permissions, audit and manual approval rules apply throughout.
+
+## [v1.16.0 · Storage and release retention](https://github.com/rroethof/ansible-ui/milestone/24)
+
+- [#162](https://github.com/rroethof/ansible-ui/issues/162) Add a read-only host command to the upgrade preflight. Report free bytes and inodes per filesystem for Docker, containerd, the database, application data and backups. Flag unknown paths and avoid double counting shared storage.
+- [#163](https://github.com/rroethof/ansible-ui/issues/163) Preview a release cleanup that protects active containers, the previous known-good API and runner pair, pinned releases and unrecognized tags. Require explicit selection and recheck image IDs before removal. Keep Docker access outside the web application.
+- [#164](https://github.com/rroethof/ansible-ui/issues/164) Send capacity and backup-age metrics to Zabbix and Prometheus. Show the difference between reclaimable estimates and measured space after cleanup. Keep backup deletion separate.
+
+**Acceptance test.** Put containerd and Docker on different filesystems. Fill only the containerd filesystem. Verify the warning, dry run and rollback exclusions. Switch the active tag after preview and confirm cleanup refuses the stale selection.
+
+## [v1.17.0 · Template change review](https://github.com/rroethof/ansible-ui/milestone/25)
+
+- [#165](https://github.com/rroethof/ansible-ui/issues/165) Compare a proposed template edit with the last saved revision, highlighting inventory, limit, branch, credentials by reference, runner and approval changes.
+- [#166](https://github.com/rroethof/ansible-ui/issues/166) Show affected schedules and workflows before saving. Warn when the target set grows or cannot be resolved.
+- [#167](https://github.com/rroethof/ansible-ui/issues/167) Restore an earlier definition as a draft. Recheck permissions and references on save and record the actor. Never restore secret values or launch a job.
+
+**Acceptance test.** Replace one test inventory with a production inventory used by two schedules. Show the broader scope and both schedules. Block saving a stale draft after another edit.
+
+## [v1.18.0 · Maintenance readiness](https://github.com/rroethof/ansible-ui/milestone/26)
+
+- [#168](https://github.com/rroethof/ansible-ui/issues/168) Check the selected Git revision, inventory resolution, eligible runner, required collections and credential references before a maintenance window.
+- [#169](https://github.com/rroethof/ansible-ui/issues/169) Estimate whether the plan fits using comparable runs, validation phases and a configurable review allowance. Display sample size and missing evidence.
+- [#170](https://github.com/rroethof/ansible-ui/issues/170) Offer an opt-in reminder to the operator when a window approaches with unresolved blockers. Recheck all start conditions at dispatch.
+
+**Acceptance test.** Drain the only matching runner after a successful preview. Show the new blocker without running a playbook. Opening a window must never start a change.
+
+## [v1.19.0 · Access reviews](https://github.com/rroethof/ansible-ui/milestone/27)
+
+- [#171](https://github.com/rroethof/ansible-ui/issues/171) Show why a person or service account has each effective capability, including local assignments, LDAP groups, visibility and token restrictions.
+- [#172](https://github.com/rroethof/ansible-ui/issues/172) Surface unused and non-expiring tokens, inactive managers and projects without a replacement manager. Show when directory evidence was last refreshed.
+- [#173](https://github.com/rroethof/ansible-ui/issues/173) Preview a departure or role change. Identify orphaned responsibilities and require explicit, audited actions for transfers or revocations.
+
+**Acceptance test.** Remove a local grant while an LDAP group still provides access. Explain the remaining grant, flag stale directory data and leave existing tokens untouched until explicitly revoked.
+
+## [v1.20.0 · Operator handover](https://github.com/rroethof/ansible-ui/milestone/28)
+
+- [#174](https://github.com/rroethof/ansible-ui/issues/174) Build a project handover view with responsible operators, upcoming schedules, paused plans, active incidents and outstanding approvals.
+- [#175](https://github.com/rroethof/ansible-ui/issues/175) Produce a redacted installation runbook with release provenance, image versions, upgrade steps, recovery evidence and links to the relevant documentation.
+- [#176](https://github.com/rroethof/ansible-ui/issues/176) Guide a second administrator through an isolated restore and record the tested version, elapsed time and unresolved checks. Keep production credentials and private keys out of exports.
+
+**Acceptance test.** A second operator restores a disposable installation from a verified backup without the original maintainer's account, confirms dispatch is paused and runs an approved local test before recording the result.
+
+## Completed releases through v1.15.0
 
 ## [v1.11.0 · Staged maintenance from templates](https://github.com/rroethof/ansible-ui/milestone/19)
 

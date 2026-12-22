@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.15.0** adds printable and JSON change reports for staged maintenance.
-See the [release notes](CHANGELOG.md#1150---2026-12-21) and
+Version **1.16.0** adds host storage monitoring and guarded image retention.
+See the [release notes](CHANGELOG.md#1160---2026-12-22) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations
@@ -61,7 +61,7 @@ A later successful Ansible play can mark the incident **recovered** when it star
 
 The inbox tracks runs finishing from v1.6.0 onwards. Removing the latest failed run, including through retention, removes the associated incident. Previous run links only cover retained history. View access controls reads, and operators need both view and run permissions to make changes. Audit records the actor, incident ID and action without copying notes.
 
-See the [roadmap after v1.10.0](docs/ROADMAP.md) for milestones and acceptance tests.
+See the [roadmap after v1.15.0](docs/ROADMAP.md) for milestones and acceptance tests.
 
 ### Sessions and trusted browsers
 
@@ -250,7 +250,7 @@ Policies use the schedule ID. Two schedules targeting the same template are inde
 Administrators can switch **Maintenance** on or off in the page header beside
 **New run**. On phones, use the wrench switch. Confirm the change to pause or
 resume dispatch across runners. Open **Administration → Maintenance** to check
-the queue, storage and retention preview. Exports remain under **Monitoring & Logging**. New jobs can still queue. Follow the
+the queue, [host storage and image retention](docs/STORAGE.md) and the record retention preview. Exports remain under **Monitoring & Logging**. New jobs can still queue. Follow the
 [backup and recovery guide](docs/RECOVERY.md) for a consistent snapshot and rollback.
 
 Run logs refresh during quiet tasks even when the viewer connected before dispatch. Canceling a live run from the viewer requires project run access.
@@ -653,7 +653,7 @@ network requirements and troubleshooting.
 - [Develop locally, test changes and enable the commit hook](CONTRIBUTING.md)
 - [Development practices](BEST_PRACTICES.md)
 - [API reference](docs/API.md)
-- [Roadmap after v1.10.0](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
+- [Roadmap after v1.15.0](docs/ROADMAP.md) · [Changelog](CHANGELOG.md)
 - [Report a security issue](SECURITY.md)
 
 ## Repository automation

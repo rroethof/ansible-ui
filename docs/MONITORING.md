@@ -147,3 +147,7 @@ Reimport the runners dashboard and Zabbix template after upgrading. The leader p
 - `ansibleui_runner_preparation_seconds_total` and `ansibleui_runner_prepared_total` cover workspace and Galaxy preparation reaching playbook start. They exclude queue wait, Git sync and execution. Grafana shows a 15-minute mean. Zabbix shows the process mean.
 - `ansibleui_runner_cache_total` distinguishes hit, miss and bypass. Counters reset on runner restart. Group by runner ID, never by runner name or host.
 - Enable the **settings** category to forward `maintenance.updated`, `runner.drained` and `runner.resumed` to Wazuh. Free-text reasons remain in local audit records.
+
+## Host capacity
+
+Install the [host collector](STORAGE.md) and import the updated Zabbix template for filesystem discovery. Check `ansibleui_storage_fresh` before using `ansibleui_storage_low`, free and total bytes or inode gauges. A missing `ansibleui_backup_age_seconds` means unknown. Zabbix uses the same `storage` object in its protected snapshot. Check freshness before relying on previously stored values.

@@ -24,7 +24,7 @@ export function RecoveryReport(){
         <div><h3 className="label">Installation</h3>
           <p>API {data.apiVersion} · Data volume free {space(data.dataFreeBytes)}</p>
           <p>Dispatch · {w?.paused==null?"Unknown":w.paused?"Paused":"Enabled"}</p>
-          <p className="text-xs text-ink-dim">Docker and backup disk space · Unknown. Verify on the host.</p>
+
         </div>
         <div><h3 className="label">Work in progress</h3>
           {w ? <>
@@ -32,6 +32,19 @@ export function RecoveryReport(){
             <p>{w.workflows} running workflows · {w.pausedPlans} paused plans</p>
           </>:"Unknown"}
         </div>
+      </div>
+      <div className="space-y-2">
+        <h3 className="label">Host storage</h3>
+        {data.storage?.fresh ? <>
+          <p className="text-xs text-ink-dim">Observed {new Date(data.storage.observedAt*1000).toLocaleString()} · Shared filesystems appear once. Warnings start at 15% free space or inodes.</p>
+          {data.storage.filesystems.map(f=><div key={f.id} className="flex flex-wrap justify-between gap-2 border-b border-border py-2">
+            <strong className="capitalize">{f.roles.join(" · ")}</strong>
+            <span className={f.low?"text-warn":""}>{f.low?"Low capacity · ":""}{space(f.freeBytes)} free of {space(f.totalBytes)} · {f.totalInodes?f.freeInodes.toLocaleString()+" of "+f.totalInodes.toLocaleString()+" inodes free":"Inodes unknown"}</span>
+          </div>)}
+          {!!data.storage.unknown.length && <p className="text-warn">Unknown locations · {data.storage.unknown.join(", ")}</p>}
+          <p>Latest backup age · {data.storage.backupAgeSeconds==null?"Unknown":Math.floor(data.storage.backupAgeSeconds/3600)+" h "+Math.floor(data.storage.backupAgeSeconds%3600/60)+" min"}</p>
+          <p className="text-xs text-ink-dim">Based on the dump timestamp. Confirm integrity and restore evidence separately.</p>
+        </> : <p className="text-warn">Host storage unknown · Run deploy/storage.py scan on the host. Samples expire after 15 minutes.</p>}
       </div>
       <div><h3 className="label">Runner compatibility</h3>
         <p className="text-xs text-ink-dim">Compares live versions with this API. Check the target release notes before upgrading.</p>

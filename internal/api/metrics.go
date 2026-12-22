@@ -88,6 +88,7 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var b strings.Builder
+	storageMetrics(&b, hostStorage())
 	help(&b, "ansibleui_build_info", "gauge", "Build information.")
 	line(&b, "ansibleui_build_info", map[string]string{"version": appVersion}, 1)
 

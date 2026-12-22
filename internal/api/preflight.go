@@ -72,7 +72,7 @@ func (s *Server) preflight(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		checks = nil
 	}
-	writeJSON(w, 200, map[string]any{"asOf": now, "apiVersion": appVersion, "dataFreeBytes": dataFree, "runners": fleet, "work": work, "schedules": schedules, "checks": checks})
+	writeJSON(w, 200, map[string]any{"storage": hostStorage(), "asOf": now, "apiVersion": appVersion, "dataFreeBytes": dataFree, "runners": fleet, "work": work, "schedules": schedules, "checks": checks})
 }
 
 func validCheck(c store.RecoveryCheck, now time.Time) bool {

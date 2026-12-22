@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh Ansible UI host storage measurements every five minutes
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=5min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

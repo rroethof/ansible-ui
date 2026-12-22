@@ -620,6 +620,8 @@ export type RecoveryResult = {
   kind:"backup"|"checksum"|"restore"; version:string; outcome:"passed"|"failed"; observedAt:string;
 };
 export interface Preflight {
+  storage?:{fresh:number; observedAt:number; backupAgeSeconds:number|null; unknown:string[];
+    filesystems:{id:string;roles:string[];freeBytes:number;totalBytes:number;freeInodes:number;totalInodes:number;low:number}[]};
   asOf:string; apiVersion:string; dataFreeBytes:number|null;
   work:{active:number;queued:number;awaiting:number;workflows:number;pausedPlans:number;paused:boolean|null}|null;
   runners:{name:string;online:boolean;version:string;compatibility:string;freeBytes:number|null}[]|null;
