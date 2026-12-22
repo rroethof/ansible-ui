@@ -166,6 +166,32 @@ try:
     if os.getenv("VERIFY_RUNNERS") == "1":
         from verify_runners import verify
         verify(api, dc, wait, client, base, env["METRICS_TOKEN"])
+    if os.getenv("VERIFY_STORAGE") == "1":
+        assert not api("settings/preflight")["storage"]["fresh"]
+        now = int(time.time())
+        sample = dict(schemaVersion=1, observedAt=now, backupAt=now-120, unknown=[],
+                      filesystems=[dict(roles=["docker", "data", "database", "backups"], freeBytes=60, totalBytes=100),
+                                   dict(roles=["containerd"], freeBytes=1, totalBytes=100)])
+        def inject():
+            dc("exec", "-T", "-u", "0", "api", "sh", "-ec",
+               "mkdir -p /run/ansible-ui-storage; cat >/run/ansible-ui-storage/status.json",
+               data=json.dumps(sample).encode())
+        inject()
+        api("settings/monitoring", dict(mode="stdout", groups=["settings"], zabbix=True), "PUT")
+        def read_metrics(path):
+            req = urllib.request.Request(base.removesuffix("api/") + path,
+                                         headers={"Authorization": "Bearer " + env["METRICS_TOKEN"]})
+            with client.open(req, timeout=5) as res:
+                return res.read().decode()
+        for result in (api("settings/preflight")["storage"], json.loads(read_metrics("metrics/zabbix"))["storage"]):
+            assert result["backupAgeSeconds"] >= 120
+            assert [fs["low"] for fs in result["filesystems"]] == [0, 1]
+        assert 'ansibleui_storage_low{roles="containerd"} 1' in read_metrics("metrics")
+        sample["observedAt"] -= 901
+        sample["backupAt"] = None
+        inject()
+        assert "ansibleui_storage_fresh 0" in read_metrics("metrics")
+        print("PASS storage preflight and protected exports")
     if os.getenv("VERIFY_INCIDENTS") == "1":
         from verify_incidents import verify
         verify(api, wait, pid)

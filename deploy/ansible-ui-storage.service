@@ -1,0 +1,20 @@
+[Unit]
+Description=Sample Ansible UI host filesystem capacity
+After=local-fs.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/ansible-ui-storage.conf
+StateDirectory=ansible-ui-storage
+StateDirectoryMode=0755
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/ansible-ui/storage.py scan --docker ${DOCKER_ROOT} --containerd ${CONTAINERD_ROOT} --database ${DATABASE_ROOT} --data ${DATA_ROOT} --backups ${BACKUP_ROOT} --output-dir /var/lib/ansible-ui-storage
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+InaccessiblePaths=-/run/docker.sock -/run/containerd
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+RestrictAddressFamilies=AF_UNIX
+TimeoutStartSec=45

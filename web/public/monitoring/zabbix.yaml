@@ -170,7 +170,119 @@ zabbix_export:
         name: Local delivery failures outside expected range
         expression: change(/Ansible UI by HTTP/aui.deliveryFailures)>0
         priority: WARNING
+    - uuid: bd814e3688154184a50ef38c180af01e
+      type: DEPENDENT
+      name: Storage Sample fresh
+      key: aui.storage.fresh
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.storage.fresh
+        error_handler: DISCARD_VALUE
+    - uuid: 3071db00d98545978b8a7155ca2fabda
+      type: DEPENDENT
+      name: Storage Latest backup age
+      key: aui.storage.backupAgeSeconds
+      delay: '0'
+      units: s
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.storage.backupAgeSeconds
+        error_handler: DISCARD_VALUE
+      - type: REGEX
+        parameters:
+        - '^[0-9]+$'
+        - '\0'
+        error_handler: DISCARD_VALUE
     discovery_rules:
+    - uuid: 15780a51f0874808ba68cf9f70b3315c
+      name: Host filesystem discovery
+      type: DEPENDENT
+      key: aui.storage.discovery
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.storage.filesystems
+      lld_macro_paths:
+      - lld_macro: '{#ROLES}'
+        path: $.id
+      item_prototypes:
+      - uuid: f5ec462668034b5ea1afc89a918c7496
+        type: DEPENDENT
+        name: Storage {#ROLES} Free bytes
+        key: aui.storage.freeBytes[{#ROLES}]
+        delay: '0'
+        units: B
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.storage.filesystems[?(@.id == "{#ROLES}")].freeBytes.first()
+          error_handler: DISCARD_VALUE
+      - uuid: 1da75a216a1343e5b7ca2b1b0972eeca
+        type: DEPENDENT
+        name: Storage {#ROLES} Total bytes
+        key: aui.storage.totalBytes[{#ROLES}]
+        delay: '0'
+        units: B
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.storage.filesystems[?(@.id == "{#ROLES}")].totalBytes.first()
+          error_handler: DISCARD_VALUE
+      - uuid: d24708b7f2ae40a1b0f5c4918c917982
+        type: DEPENDENT
+        name: Storage {#ROLES} Free inodes
+        key: aui.storage.freeInodes[{#ROLES}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.storage.filesystems[?(@.id == "{#ROLES}")].freeInodes.first()
+          error_handler: DISCARD_VALUE
+      - uuid: b3f27109e4de4ff1a27ebf4346f6eab8
+        type: DEPENDENT
+        name: Storage {#ROLES} Total inodes
+        key: aui.storage.totalInodes[{#ROLES}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.storage.filesystems[?(@.id == "{#ROLES}")].totalInodes.first()
+          error_handler: DISCARD_VALUE
+      - uuid: bcab4f6a7def4ca0b78b7cee15371689
+        type: DEPENDENT
+        name: Storage {#ROLES} Low capacity
+        key: aui.storage.low[{#ROLES}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.storage.filesystems[?(@.id == "{#ROLES}")].low.first()
+          error_handler: DISCARD_VALUE
+        trigger_prototypes:
+        - uuid: b3013268f800491d83c40ab6fcf428e4
+          name: Host filesystem {#ROLES} has at most 15% free space or inodes
+          expression: last(/Ansible UI by HTTP/aui.storage.low[{#ROLES}])=1 and last(/Ansible UI by HTTP/aui.storage.fresh)=1
+          priority: WARNING
     - uuid: 2187014908404c3b97647406bbfca98a
       name: Runner discovery
       type: DEPENDENT
