@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.16.0 - 2026-12-22
+
 ### Added
 
 - Upgrade & recovery shows shared filesystems once, warns at 15% available bytes or inodes and reports the age of the latest backup.
