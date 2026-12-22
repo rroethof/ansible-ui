@@ -54,6 +54,7 @@ type runnerSample struct {
 	Percent  float64 `json:"percent"`
 }
 type snapshot struct {
+	Storage storageSample `json:"storage"`
 	store.HealthStats
 	Version  string         `json:"version"`
 	DB       int            `json:"database"`
@@ -66,7 +67,7 @@ type snapshot struct {
 func (s *Server) snapshot(ctx context.Context) snapshot {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
-	v := snapshot{Version: appVersion, Failures: s.monitor.failures.Load(), Runners: []runnerSample{}}
+	v := snapshot{Storage: hostStorage(), Version: appVersion, Failures: s.monitor.failures.Load(), Runners: []runnerSample{}}
 	h, e := s.store.HealthStats(ctx)
 	if e != nil {
 		return v
@@ -126,7 +127,7 @@ func (s *Server) zabbix(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := s.monitorConfig(r.Context())
 	if err != nil {
-		writeJSON(w, 200, snapshot{Version: appVersion, Runners: []runnerSample{}})
+		writeJSON(w, 200, snapshot{Storage: hostStorage(), Version: appVersion, Runners: []runnerSample{}})
 		return
 	}
 	if !c.Zabbix {

@@ -33,6 +33,8 @@ jobs:
           for playbook in playbooks/*.yml; do
             ansible-playbook -i localhost, --syntax-check "$playbook"
           done
+      - name: Test host storage and retention safeguards
+        run: python3 -B deploy/test_storage.py
       - run: go vet ./...
       - name: Test with an isolated account database
         shell: bash

@@ -55,8 +55,8 @@ the same release. It does not predict the target version's migration safety.
 Check offline runners and unknown values on the host. Review the first ten
 active schedules (unknown times first), overdue work and paused plans.
 Check `df -h` for the data, Docker and backup locations and allow room for
-both image sets and a restore. The API sees only its data filesystem and
-reported runner temporary space.
+both image sets and a restore. Enable the optional [host collector](STORAGE.md) to check Docker, containerd,
+database, data and backup capacity alongside runner temporary space.
 
 Use **Record a completed check** for a backup, file checksum or isolated
 restore. Select the version actually checked, local completion time and result.

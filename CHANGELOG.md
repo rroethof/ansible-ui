@@ -4,6 +4,19 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Upgrade & recovery shows shared filesystems once, warns at 15% available bytes or inodes and reports the age of the latest backup.
+- Prometheus and Zabbix expose host storage samples. The host command previews selected image pairs and protects container references, rollback images and pins.
+
+### Upgrade notes
+
+- The collector is optional. Follow [Host storage](docs/STORAGE.md) to install the timer and mount its output read-only. Reimport the Zabbix template to enable discovery. Image removal always requires manual selection and confirmation.
+
+### Documentation
+
+- Planning milestones from v1.16.0 through v1.20.0 cover storage, template reviews, maintenance readiness, access reviews and operator handover.
+
 ## 1.15.0 - 2026-12-21
 
 ### Added
