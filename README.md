@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.16.1** adds persistent Galaxy dependencies and offline execution.
-See the [release notes](CHANGELOG.md#1161---2026-12-27) and
+Version **1.16.2** adds private Galaxy and Pulp profiles, connection checks and sync monitoring.
+See the [release notes](CHANGELOG.md#1162---2026-12-27) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations

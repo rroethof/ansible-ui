@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.16.2 - 2026-12-27
+
 ### Added
 
 - Private Galaxy v3 and Pulp profiles with Basic or token authentication, per-project source selection and a connection test.
