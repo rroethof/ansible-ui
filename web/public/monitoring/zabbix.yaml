@@ -357,6 +357,50 @@ zabbix_export:
         - type: JSONPATH
           parameters:
           - $.runners[?(@.id == "{#ID}")].bypass.first()
+      - uuid: 0a9b1a06b6b2443ba2efdfa315fd124d
+        type: DEPENDENT
+        name: Runner {#NAME} · Local dependency restores
+        key: aui.runner.offlineUses[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].offlineUses.first()
+      - uuid: 54d45c5f3964454f9ddd6cd2c0cd1c9c
+        type: DEPENDENT
+        name: Runner {#NAME} · Galaxy cache bytes
+        key: aui.runner.cacheBytes[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].cacheBytes.first()
+      - uuid: ea6edffd541b4d5ebdbcaf7ba0e8559d
+        type: DEPENDENT
+        name: Runner {#NAME} · Failed Galaxy installs
+        key: aui.runner.galaxyFailures[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].galaxyFailures.first()
+      - uuid: c44e231ea3614a34ab08f82fb747a9ec
+        type: DEPENDENT
+        name: Runner {#NAME} · Galaxy retries
+        key: aui.runner.galaxyRetries[{#ID}]
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.runners[?(@.id == "{#ID}")].galaxyRetries.first()
       - uuid: 662779f0abf14ab9b99331e40d511867
         type: DEPENDENT
         name: Runner {#NAME} · Online

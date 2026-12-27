@@ -15,6 +15,18 @@ var coreVersion = regexp.MustCompile(`\[core ([0-9a-zA-Z.+_-]+)\]`)
 
 func Health() model.RunnerHealth {
 	h := model.RunnerHealth{Version: version.Release, Free: -1, Prepared: prepared.Load(), PrepMS: prepMS.Load(), Hits: cacheHits.Load(), Misses: misses.Load(), Bypass: bypass.Load()}
+	h.GalaxyPolicy = cacheDir() != ""
+	h.OfflineUses = offlineUses.Load()
+	h.GalaxyFailures = galaxyFailures.Load()
+	h.GalaxyRetries = galaxyRetries.Load()
+	if dir := cacheDir(); dir != "" {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if info, err := e.Info(); err == nil && info.Mode().IsRegular() {
+				h.CacheBytes += info.Size()
+			}
+		}
+	}
 	if m := coreVersion.FindStringSubmatch(runtimeID()); len(m) == 2 {
 		h.Ansible = m[1]
 	}

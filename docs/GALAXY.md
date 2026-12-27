@@ -1,0 +1,41 @@
+# Running through a Galaxy outage
+
+Use **Settings → System → Galaxy**. Leave existing installations in legacy mode until every target runner has been updated and warmed. An empty cache cannot recover collections from an unavailable server.
+
+## Rollout
+
+1. Back up the database, project files, APP_SECRET and volumes. Update API and runners together. For a custom deployment give each runner a private persistent volume mounted at `/var/lib/aui-galaxy` and set `GALAXY_CACHE_DIR` to that path. The directory must be writable by UID 10001, mode 0700. Never share it between runner processes or mount it into the API.
+2. Set a strong, persistent APP_SECRET. Use trusted runner connections and separate pools for mutually untrusted projects. The runner executes arbitrary project code with its own Unix identity. Encrypted bundles detect modification, but a job with that identity can still delete files or consume disk space.
+3. Choose your approved source. For Galaxy NG enter its HTTPS **repository API base** supplied by the administrator, for example `https://hub.example.org/api/galaxy/content/approved/`. Install the CA in all runners. Use a read-only token. Leave the URL empty only for public Galaxy. Changing URL clears the saved token unless you enter a replacement. No alternative package provider is configured.
+4. Choose **Prefer cache** in the project overrides and save. Managed modes reject custom Galaxy flags and repository Galaxy configuration. Keep projects with unsupported source or signature policies in legacy mode until their policies are supported. Never disable verification to enable caching.
+5. Under **Dependency management**, select the project, enter a unique runner tag and queue **Refresh**. Follow the run link. This installs dependencies without starting a playbook. Repeat on each eligible runner. The lab overlay has individual `lab-a` and `lab-b` tags. Local projects use the built-in runner.
+6. Queue **Validate** on each runner. Compare the version list with your approved versions. Test the offline checkbox on a harmless playbook before moving production schedules. Set **Prefer cache** as the global default when ready.
+
+## Policy and lifecycle
+
+| Mode | Normal run |
+|---|---|
+| Legacy | Existing per-process cache and resolution rules. Restarting clears it. |
+| Online | Install and verify a fresh set. An explicit pin protects an existing set. |
+| Prefer cache | Restore a matching verified generation without upstream discovery. On a miss, install and validate. |
+| Offline | Only restore a matching generation. Missing or invalid data fails before playbook execution. |
+
+Global offline takes precedence. The run dialog can require offline use, never relax it. Offline applies to dependency preparation. Project Git synchronization, inventory and the playbook itself can still require network access. The scheduler filters out runners without managed-cache support. It does not guarantee a cache hit on a given member of a pool. Use unique tags or warm all members.
+
+An optional five-field UTC cron expression in project settings schedules refresh in the default pool. Save to activate, clear to disable. The elected scheduler claims a due minute once. Paused dispatch and normal queue limits still apply. Explicit refresh failure is reported as failure and leaves the previous generation available. The runner retries recognized transient CLI failures twice with exponential delays and jitter, observes numeric Retry-After when present and stops retrying on longer waits. A failed series opens a one-minute cooldown for that source. Authentication and verification failures never trigger a source switch.
+
+## Validation and recovery
+
+The key binds the project, repository, runtime, configuration, source, credential and exact requirement file contents. A changed input needs a new warm-up. Floating Git branches are resolved to commits at install time. Prefer-cache retains that revision until refresh. Use explicit versions for reproducible changes. Use named mappings for collections and roles, including SSH Git roles with explicit branches. The runner checks installed versions, declared dependencies, collection file checksums and role installation metadata. Bundles use authenticated encryption derived from APP_SECRET and the project ID. Each run restores private working files. The existing capture ceiling is 64 MiB and 25,000 files per set.
+
+Pinning blocks refresh and replacement. Unpin before rollback. Rollback uses the previous authenticated generation of the same key. Preview reports retained data and never removes anything. Monitor volume usage separately. There is no automatic disk cache pruning.
+
+For disconnected transfer, copy the complete `<set>.bundle` from a trusted warmed runner to `<set>.bundle.import` in the destination volume with UID 10001 and mode 0600. Use the same application secret, project, source, requirements and runtime. Queue **Import** and then **Validate**. An arbitrary collection archive is not a trusted runner bundle. Never import an unknown signing key or upload a token in a log.
+
+## Operations
+
+The admin endpoint `POST /api/settings/galaxy/tasks` accepts `projectId`, optional `runnerTag` and `action` (refresh, validate, pin, unpin, preview, rollback or import). It returns a run ID. Settings responses mask the token and expose `tokenSet`. Send `keepToken: true` with an empty token to preserve it on the same server. Use `policy.mode`, `policy.projects` and `policy.schedules` for configuration.
+
+Review task requests and dispatch events in the audit log and results in run history. The Runners view, protected Prometheus metrics (`ansibleui_galaxy_*`) and Zabbix runner discovery expose bytes, local restores, failed installations and retries. Reimport the template for new items. Counters reset on runner restart. A successful cache hit says nothing about current upstream availability.
+
+Run `VERIFY_RESILIENCE=1 python3 -B deploy/stable-test.py <tag>` with built images and websockets 15 for the disposable CLI fixture. It never needs a live Galaxy service.

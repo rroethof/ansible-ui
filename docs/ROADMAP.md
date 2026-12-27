@@ -1,6 +1,10 @@
 # Ansible UI roadmap after v1.15.0
 
-These five milestones focus on maintaining a production installation and handing it over to another operator. Each includes a test that can run against disposable infrastructure. Dates are open. Project permissions, audit and manual approval rules apply throughout.
+These milestones focus on maintaining a production installation and handing it over to another operator. Each includes a test that can run against disposable infrastructure. Dates are open. Project permissions, audit and manual approval rules apply throughout.
+
+## [v1.16.1 · Galaxy resilience](https://github.com/rroethof/ansible-ui/issues?q=is%3Aissue%20milestone%3A%22v1.16.1%20%C2%B7%20Galaxy%20resilience%22)
+
+Keep previously validated dependencies available across Galaxy outages and runner replacements. The [operator guide](GALAXY.md) covers configuration and recovery. Verify a warm run with a simulated HTTP 503, recreate the runner and confirm that changed or corrupt dependencies stop offline execution before the playbook starts.
 
 ## [v1.16.0 · Storage and release retention](https://github.com/rroethof/ansible-ui/milestone/24)
 

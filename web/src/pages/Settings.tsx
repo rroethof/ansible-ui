@@ -435,11 +435,20 @@ function GalaxyCard() {
   const [serverUrl, setServerUrl] = useState("");
   const [token, setToken] = useState("");
   const [cliArgs, setCliArgs] = useState("");
+  const [mode,setMode]=useState("");
+  const [schedules,setSchedules]=useState<Record<string,string>>({});
+  const [runnerTag,setRunnerTag]=useState("");
+  const [project,setProject]=useState("");
+  const [action,setAction]=useState("validate");
+  const task=useMutation({mutationFn:()=>api.galaxyTask(project,action,runnerTag.trim()), onError:(e)=>toast.error((e as Error).message)});
+  const [overrides,setOverrides]=useState<Record<string,string>>({});
+  const projects=useQuery({queryKey:["projects"],queryFn:api.listProjects});
+  const options=<><option value="prefer-cache">Prefer cache</option><option value="online">Online</option><option value="offline">Offline</option></>;
   useEffect(() => {
-    if (cfg.data) { setServerUrl(cfg.data.serverUrl); setToken(cfg.data.token); setCliArgs(cfg.data.cliArgs); }
+    if (cfg.data) { setServerUrl(cfg.data.serverUrl); setToken(""); setCliArgs(cfg.data.cliArgs);setMode(cfg.data.policy?.mode??"");setOverrides(cfg.data.policy?.projects??{});setSchedules(cfg.data.policy?.schedules??{}); }
   }, [cfg.data]);
   const save = useMutation({
-    mutationFn: () => api.setGalaxy({ serverUrl: serverUrl.trim(), token: token.trim(), cliArgs: cliArgs.trim() }),
+    mutationFn: () => api.setGalaxy({ keepToken:!!cfg.data?.tokenSet && token==="" && cfg.data.serverUrl===serverUrl.trim(), policy:{mode,projects:overrides,schedules}, serverUrl: serverUrl.trim(), token: token.trim(), cliArgs: cliArgs.trim() }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["galaxy"] }); toast.success(t("set.saved")); },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -448,10 +457,52 @@ function GalaxyCard() {
       <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink"><Package size={15} /> {t("set.galaxy")}</h2>
       <p className="mb-3 text-xs text-ink-faint">{t("set.galaxyHint")}</p>
       <div className="grid gap-3">
+        <Field label="Dependency mode">
+          <select className="input" value={mode} onChange={e=>setMode(e.target.value)}>
+            <option value="">Legacy · in-memory cache</option>{options}
+          </select>
+        </Field>
+        <p className="text-xs text-ink-dim">Managed modes require an updated runner with a persistent cache. Warm every runner before switching offline. Global offline blocks all refreshes.</p>
+        <details><summary className="cursor-pointer text-sm">Project dependency modes</summary>
+          {projects.data?.map(p=><Field key={p.id} label={p.name}><select className="input" disabled={mode==="offline"} value={overrides[p.id]??""} onChange={e=>{
+            const next={...overrides};if(e.target.value)next[p.id]=e.target.value;else delete next[p.id];setOverrides(next)
+          }}><option value="">Inherit</option>{options}</select></Field>)}
+        </details>
+        <details className="rounded border border-border p-3">
+          <summary className="cursor-pointer text-sm">Dependency management</summary>
+          <div className="mt-3 grid gap-3">
+            <Field label="Project"><select className="input" value={project} onChange={e=>{setProject(e.target.value);task.reset()}}>
+              <option value="">Select a project</option>
+              {projects.data?.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+            </select></Field>
+            {project && <>
+              <Field label="Scheduled refresh · UTC cron · default pool">
+                <input className="input" placeholder="Leave empty to disable" value={schedules[project]??""} onChange={e=>{
+                  const next={...schedules};if(e.target.value)next[project]=e.target.value;else delete next[project];setSchedules(next)
+                }}/>
+              </Field>
+              <p className="text-xs text-ink-dim">Save settings to apply the schedule. Manual tasks use saved settings and never launch a playbook.</p>
+              <Field label="Runner tag for manual task"><input className="input" placeholder="default" value={runnerTag} onChange={e=>setRunnerTag(e.target.value)}/></Field>
+              <Field label="Manual task"><select className="input" value={action} onChange={e=>{setAction(e.target.value);task.reset()}}>
+                <option value="validate">Validate and list installed versions</option>
+                <option value="refresh">Refresh or warm this runner</option>
+                <option value="pin">Pin current set</option>
+                <option value="unpin">Unpin current set</option>
+                <option value="preview">Preview retention</option>
+                <option value="rollback">Restore previous generation</option>
+                <option value="import">Import authenticated runner bundle</option>
+              </select></Field>
+              <button type="button" className="btn-secondary" disabled={task.isPending} onClick={()=>{
+                if(["validate","preview"].includes(action)||window.confirm("Run Galaxy "+action+" for this project?")) task.mutate()
+              }}>Queue dependency task</button>
+              {task.data && <a className="text-accent" href={"/runs/"+task.data.id}>Open dependency log</a>}
+            </>}
+          </div>
+        </details>
         <Field label={t("set.fldGalaxyUrl")}><input className="input font-mono text-xs" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="https://hub.example.com/api/galaxy/" /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={t("set.fldGalaxyToken")}><input type="password" className="input font-mono text-xs" value={token} onChange={(e) => setToken(e.target.value)} placeholder="(optional)" /></Field>
-          <Field label={t("set.fldGalaxyArgs")}><input className="input font-mono text-xs" value={cliArgs} onChange={(e) => setCliArgs(e.target.value)} placeholder="--ignore-certs --timeout 60" /></Field>
+          <Field label={t("set.fldGalaxyToken")}><input type="password" className="input font-mono text-xs" value={token} onChange={(e) => setToken(e.target.value)} placeholder={cfg.data?.tokenSet && cfg.data.serverUrl===serverUrl.trim()?"Stored · leave blank to keep":"Optional · changing URL clears the old token"} /></Field>
+          <Field label={t("set.fldGalaxyArgs")}><input className="input font-mono text-xs" value={cliArgs} onChange={(e) => setCliArgs(e.target.value)} placeholder="Legacy mode only" /></Field>
         </div>
       </div>
       <div className="mt-3"><button className="btn-primary" onClick={() => save.mutate()} disabled={save.isPending}>{save.isPending ? <Spinner /> : null} {t("common.save")}</button></div>

@@ -145,6 +145,7 @@ Reimport the runners dashboard and Zabbix template after upgrading. The leader p
 - `ansibleui_queue_oldest_seconds` returns to zero when the queue clears. Drain state is independent of connectivity. `ansibleui_runner_draining` is one while dispatch is disabled for that agent.
 - `ansibleui_runner_temp_free_bytes` measures the temporary filesystem. Capabilities report executables found on PATH.
 - `ansibleui_runner_preparation_seconds_total` and `ansibleui_runner_prepared_total` cover workspace and Galaxy preparation reaching playbook start. They exclude queue wait, Git sync and execution. Grafana shows a 15-minute mean. Zabbix shows the process mean.
+- [Managed Galaxy](GALAXY.md) exports `ansibleui_galaxy_cache_bytes`, `ansibleui_galaxy_offline_total`, `ansibleui_galaxy_failures_total` and `ansibleui_galaxy_retries_total` by runner ID. Local hits do not probe the upstream server.
 - `ansibleui_runner_cache_total` distinguishes hit, miss and bypass. Counters reset on runner restart. Group by runner ID, never by runner name or host.
 - Enable the **settings** category to forward `maintenance.updated`, `runner.drained` and `runner.resumed` to Wazuh. Free-text reasons remain in local audit records.
 

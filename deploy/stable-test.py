@@ -154,6 +154,9 @@ try:
     result = wait(rid, "success")
     assert "PLAY RECAP" in result and "live-stream-confirmed" in result
     assert api("runs/" + rid)["run"]["stats"]["hosts"] == 1
+    if os.getenv("VERIFY_RESILIENCE") == "1":
+        from verify_resilience import verify
+        verify(api, wait, pid, dc)
     if os.getenv("VERIFY_GALAXY") == "1":
         from verify_cache import verify
         verify(api, wait, pid, dc)

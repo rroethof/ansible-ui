@@ -32,11 +32,13 @@ services:
       retries: 3
     environment:
       ANSIBLE_HOST_KEY_CHECKING: "${ANSIBLE_HOST_KEY_CHECKING:-False}"
+      GALAXY_CACHE_DIR: /var/lib/aui-galaxy
       RUNNER_ADDR: ":8081"
       RUNNER_CUSTOM_BINARIES: "${RUNNER_CUSTOM_BINARIES:-}"
       DATA_DIR: /data
     volumes:
       - data:/data
+      - galaxy:/var/lib/aui-galaxy
     restart: unless-stopped
 
   api:
@@ -73,6 +75,7 @@ services:
 
 volumes:
   pgdata:
+  galaxy:
   data:
 
 networks:

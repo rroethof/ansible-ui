@@ -41,17 +41,21 @@ func (s *Server) monitorConfig(ctx context.Context) (monitoringConfig, error) {
 }
 
 type runnerSample struct {
-	Draining int     `json:"draining"`
-	Prep     float64 `json:"preparation"`
-	Hits     int64   `json:"hits"`
-	Misses   int64   `json:"misses"`
-	Bypass   int64   `json:"bypass"`
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Online   int     `json:"online"`
-	Load     int     `json:"load"`
-	Capacity int     `json:"capacity"`
-	Percent  float64 `json:"percent"`
+	OfflineUses    int64   `json:"offlineUses"`
+	GalaxyFailures int64   `json:"galaxyFailures"`
+	GalaxyRetries  int64   `json:"galaxyRetries"`
+	CacheBytes     int64   `json:"cacheBytes"`
+	Draining       int     `json:"draining"`
+	Prep           float64 `json:"preparation"`
+	Hits           int64   `json:"hits"`
+	Misses         int64   `json:"misses"`
+	Bypass         int64   `json:"bypass"`
+	ID             string  `json:"id"`
+	Name           string  `json:"name"`
+	Online         int     `json:"online"`
+	Load           int     `json:"load"`
+	Capacity       int     `json:"capacity"`
+	Percent        float64 `json:"percent"`
 }
 type snapshot struct {
 	Storage storageSample `json:"storage"`
@@ -93,6 +97,10 @@ func (s *Server) snapshot(ctx context.Context) snapshot {
 		r.Hits = h.Hits
 		r.Misses = h.Misses
 		r.Bypass = h.Bypass
+		r.CacheBytes = h.CacheBytes
+		r.GalaxyFailures = h.GalaxyFailures
+		r.GalaxyRetries = h.GalaxyRetries
+		r.OfflineUses = h.OfflineUses
 		if h.Prepared > 0 {
 			r.Prep = float64(h.PrepMS) / 1000 / float64(h.Prepared)
 		}

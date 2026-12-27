@@ -78,6 +78,7 @@ function RunnerRow({ runner, isAdmin, lang }: { runner: Runner; isAdmin: boolean
         {h?.ansible && <div className="mt-1 text-xs text-ink-dim">
           Ansible {h.ansible} · {h.capabilities?.join(", ")} {h.freeBytes>=0 && "· "+(h.freeBytes/1073741824).toFixed(1)+" GiB temp free"}
           <div>Mean prep {h.prepared?(h.prepMs/h.prepared/1000).toFixed(2)+" s":"—"} · Galaxy {h.hits} hits / {h.misses} misses / {h.bypass} bypasses</div>
+          {h.galaxyPolicy && <div>Galaxy · {((h.cacheBytes??0)/1048576).toFixed(1)} MiB · {h.offlineUses} local restores · {h.galaxyFailures} failed installs · {h.galaxyRetries} retries</div>}
         </div>}
         {drain.error && <p role="alert">{drain.error.message}</p>}
       </div>

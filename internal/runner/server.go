@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 
@@ -241,6 +242,9 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 			}
 			defer os.RemoveAll(deps)
 			err = s.cache.prepare(&spec, files, deps, func(file string) error {
+				if spec.GalaxyMode != "" {
+					return managedInstall(spec, file, log)
+				}
 				log("ansible-galaxy install -r %s", file)
 				gp, err := StartGalaxy(file, spec)
 				if err != nil {
@@ -257,8 +261,25 @@ func (s *Server) handleExec(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		} else {
+			if spec.GalaxyTask != "" {
+				fail(fmt.Errorf("no Galaxy requirements found"))
+				return
+			}
 			log("Galaxy skipped · no requirements")
 		}
+	}
+	if spec.GalaxyTask != "" {
+		log("Galaxy maintenance finished without playbook execution")
+		_ = conn.send(model.Frame{Type: model.FrameExit, Code: 0})
+		return
+	}
+	if spec.GalaxyMode != "" {
+		for k := range spec.Env {
+			if strings.HasPrefix(k, "ANSIBLE_GALAXY_") {
+				delete(spec.Env, k)
+			}
+		}
+		spec.GalaxyKey = nil
 	}
 	if err := prepareProbe(&spec); err != nil {
 		_ = conn.send(stdoutFrame("Service check setup failed. Review the plan.\r\n"))

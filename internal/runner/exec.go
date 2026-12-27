@@ -362,7 +362,11 @@ func startScript(spec model.ExecSpec) (*Process, error) {
 // StartGalaxy installs a requirements file with ansible-galaxy in a PTY.
 func StartGalaxy(reqFile string, spec model.ExecSpec) (*Process, error) {
 	args := append([]string{"install", "-r", reqFile, "--force"}, spec.GalaxyArgs...)
-	return startPTY("ansible-galaxy", args, spec.Dir, buildEnv(spec), spec.Cols, spec.Rows, spec.WindowEnd)
+	env := buildEnv(spec)
+	if spec.GalaxyMode != "" {
+		env = append(env, "ANSIBLE_COLLECTIONS_SCAN_SYS_PATH=False", "ANSIBLE_COLLECTIONS_PATH="+strings.Split(spec.Env["ANSIBLE_COLLECTIONS_PATH"], ":")[0], "ANSIBLE_ROLES_PATH="+strings.Split(spec.Env["ANSIBLE_ROLES_PATH"], ":")[0])
+	}
+	return startPTY("ansible-galaxy", args, spec.Dir, env, spec.Cols, spec.Rows, spec.WindowEnd)
 }
 
 // GalaxyRequirements returns the requirements files present in dir (relative).
