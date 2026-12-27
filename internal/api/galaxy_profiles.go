@@ -80,6 +80,9 @@ type galaxyReport struct {
 	Collections []galaxyItem `json:"collections,omitempty"`
 	Error       string       `json:"error,omitempty"`
 	LastSync    int64        `json:"lastSync,omitempty"`
+	FallbackAt  int64        `json:"fallbackAt,omitempty"`
+	Origin      string       `json:"origin,omitempty"`
+	Stale       bool         `json:"stale,omitempty"`
 	SyncState   string       `json:"syncState,omitempty"`
 }
 
@@ -163,11 +166,17 @@ func (s *Server) galaxySummary() []galaxyReport {
 		}
 		if raw, e := os.ReadFile("/run/aui-galaxy/" + name + ".json"); e == nil && len(raw) < 4096 {
 			var sync struct {
-				Success int64
-				State   string
+				Success  int64
+				Fallback int64
+				Origin   string
+				State    string
 			}
 			if json.Unmarshal(raw, &sync) == nil {
 				r.LastSync = sync.Success
+				r.Stale = sync.Success == 0 || time.Now().Unix()-sync.Success > 48*3600
+				if sync.Fallback > sync.Success && (sync.Origin == "github" || sync.Origin == "manual") {
+					r.FallbackAt, r.Origin = sync.Fallback, sync.Origin
+				}
 				r.SyncState = sync.State
 			}
 		}

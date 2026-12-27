@@ -35,6 +35,8 @@ jobs:
           done
       - name: Test host storage and retention safeguards
         run: python3 -B deploy/test_storage.py
+      - name: Test Pulp fallback safeguards
+        run: python3 -B deploy/test_pulp_fallback.py
       - run: go vet ./...
       - name: Test with an isolated account database
         shell: bash

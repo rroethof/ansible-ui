@@ -89,7 +89,7 @@ export interface SMTPConfig {
 
 export interface GalaxyReport {
   name: string; url: string; kind: string; auth: string; checked: number; available: boolean;
-  count: number; error?: string; syncState?: string; lastSync?: number;
+  count: number; error?: string; syncState?: string; origin?: string; fallbackAt?: number; stale?: boolean; lastSync?: number;
   collections?: {namespace:string; name:string; highest_version:{version:string}}[];
 }
 export interface GalaxyConfig {
