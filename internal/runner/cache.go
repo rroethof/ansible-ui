@@ -43,7 +43,10 @@ func (c *galaxyCache) lookup(key string, refresh bool) (*bundle, time.Time, int)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	b := c.entries[key]
-	if b == nil || refresh || time.Since(b.used) > 24*time.Hour {
+	if refresh {
+		return nil, time.Time{}, 0
+	}
+	if b == nil || time.Since(b.used) > 24*time.Hour {
 		delete(c.entries, key)
 		return nil, time.Time{}, 0
 	}
@@ -287,6 +290,9 @@ func (b *bundle) restore(dir string) error {
 func (c *galaxyCache) prepare(spec *model.ExecSpec, files []string, dir string, install func(string) error, log func(string, ...any)) error {
 	spec.Env["ANSIBLE_ROLES_PATH"] = filepath.Join(dir, "roles") + ":" + filepath.Join(spec.Dir, "roles") + ":/usr/share/ansible/roles:/etc/ansible/roles"
 	spec.Env["ANSIBLE_COLLECTIONS_PATH"] = filepath.Join(dir, "collections") + ":" + filepath.Join(spec.Dir, "collections") + ":/usr/share/ansible/collections"
+	if spec.GalaxyMode != "" {
+		return c.durable(spec, files, dir, install, log)
+	}
 	key, pins := dependencyKey(*spec, files, runtimeID())
 	if key == "" {
 		var cleanup func()

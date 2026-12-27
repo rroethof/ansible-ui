@@ -179,6 +179,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/auth/2fa/email/disable", s.handleDisableEmailOTP)
 	mux.HandleFunc("GET /api/settings/smtp", s.handleGetSMTP)
 	mux.HandleFunc("PUT /api/settings/smtp", s.handleSetSMTP)
+	mux.HandleFunc("POST /api/settings/galaxy/tasks", s.handleGalaxyTask)
 	mux.HandleFunc("GET /api/settings/galaxy", s.handleGetGalaxy)
 	mux.HandleFunc("PUT /api/settings/galaxy", s.handleSetGalaxy)
 	mux.HandleFunc("GET /api/settings/notify-proxy", s.handleGetNotifyProxy)

@@ -17,6 +17,7 @@ import (
 type launchReview struct {
 	Reason        string `json:"reason"`
 	Reference     string `json:"reference"`
+	OfflineGalaxy bool   `json:"offlineGalaxy"`
 	RefreshGalaxy bool   `json:"refreshGalaxy"`
 	From          string `json:"from"`
 	Retry         bool   `json:"retry"`
@@ -98,6 +99,11 @@ func (s *Server) reviewTargets(w http.ResponseWriter, r *http.Request, q *launch
 		return false
 	}
 	if q != nil {
+		if q.OfflineGalaxy && q.RefreshGalaxy {
+			writeErr(w, 400, "Offline cannot refresh dependencies")
+			return false
+		}
+		run.OfflineGalaxy = q.OfflineGalaxy
 		run.RefreshGalaxy = q.RefreshGalaxy
 	}
 	if q == nil {

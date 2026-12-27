@@ -88,6 +88,9 @@ export interface SMTPConfig {
 }
 
 export interface GalaxyConfig {
+  tokenSet?: boolean;
+  keepToken?: boolean;
+  policy?: {mode:string;projects:Record<string,string>|null;schedules?:Record<string,string>};
   serverUrl: string;
   token: string;
   cliArgs: string;
@@ -483,7 +486,7 @@ export interface Incident {
 export interface Runner {
   draining?: boolean;
   active?: number;
-  health?: { ansible:string;freeBytes:number;capabilities?:string[];prepared:number;prepMs:number;hits:number;misses:number;bypass:number };
+  health?: { ansible:string;freeBytes:number;capabilities?:string[];prepared:number;prepMs:number;hits:number;misses:number;bypass:number;cacheBytes?:number;offlineUses?:number;galaxyFailures?:number;galaxyRetries?:number;galaxyPolicy?:boolean };
   id: string;
   name: string;
   url: string;
@@ -790,7 +793,7 @@ export interface TargetPreview {
 export interface LaunchRequest {
   workspace?: string;
   runnerTag?: string;
-  review?: { refreshGalaxy?: boolean; from?: string; retry: boolean; unreachable: boolean; confirm?: string; acceptUnknown?: boolean };
+  review?: { offlineGalaxy?:boolean; refreshGalaxy?: boolean; from?: string; retry: boolean; unreachable: boolean; confirm?: string; acceptUnknown?: boolean };
   projectId: string;
   app?: AppId;
   action?: string;
@@ -924,6 +927,7 @@ export const api = {
   disableEmailOTP: () => http<{ emailOtpEnabled: boolean }>("POST", "/api/auth/2fa/email/disable", {}),
   getSMTP: () => http<SMTPConfig>("GET", "/api/settings/smtp"),
   setSMTP: (b: SMTPConfig) => http<SMTPConfig>("PUT", "/api/settings/smtp", b),
+  galaxyTask: (projectId:string,action:string,runnerTag:string) => http<{id:string}>("POST","/api/settings/galaxy/tasks",{projectId,action,runnerTag}),
   getGalaxy: () => http<GalaxyConfig>("GET", "/api/settings/galaxy"),
   setGalaxy: (b: GalaxyConfig) => http<GalaxyConfig>("PUT", "/api/settings/galaxy", b),
   getNotifyProxy: () => http<{ proxyUrl: string }>("GET", "/api/settings/notify-proxy"),

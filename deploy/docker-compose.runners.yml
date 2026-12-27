@@ -1,5 +1,6 @@
 # Optional overlay for docker-compose.yml. Keep each advertised URL unique.
 x-worker-env: &worker-env
+  GALAXY_CACHE_DIR: /var/lib/aui-galaxy
   API_URL: http://api:8080
   RUNNER_TOKEN: "${RUNNER_TOKEN:?Set the shared registration token}"
   RUNNER_TAGS: lab
@@ -24,19 +25,25 @@ services:
     environment:
       <<: *worker-env
       RUNNER_NAME: lab-a
+      RUNNER_TAGS: "lab,lab-a"
       RUNNER_ADVERTISE_URL: ws://lab-a:8081
     volumes:
       - lab-a-data:/data
+      - lab-a-galaxy:/var/lib/aui-galaxy
 
   lab-b:
     <<: *worker
     environment:
       <<: *worker-env
       RUNNER_NAME: lab-b
+      RUNNER_TAGS: "lab,lab-b"
       RUNNER_ADVERTISE_URL: ws://lab-b:8081
     volumes:
       - lab-b-data:/data
+      - lab-b-galaxy:/var/lib/aui-galaxy
 
 volumes:
+  lab-a-galaxy:
   lab-a-data:
+  lab-b-galaxy:
   lab-b-data:

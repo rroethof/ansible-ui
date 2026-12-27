@@ -4,6 +4,22 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.16.1 - 2026-12-27
+
+### Added
+
+- Managed Galaxy dependency modes, encrypted runner-local bundles, validation of installed dependencies, bounded transient retries and offline launch review.
+- Administrative refresh, validation, pinning, rollback and import jobs, one-shot cache warming after outages, scheduled refreshes and runner statistics for Prometheus and Zabbix.
+
+### Fixed
+
+- A refresh no longer discards a working in-memory entry before the replacement is ready.
+
+### Upgrade notes
+
+- Update both API and runners. Keep legacy mode until a dedicated persistent cache volume and a strong APP_SECRET are configured. Follow [Galaxy setup](docs/GALAXY.md) and pre-warm each runner while your approved source is reachable. Legacy memory entries do not migrate.
+- Galaxy settings responses now mask the token. Clients preserving credentials should send an empty token and `keepToken: true` with the unchanged URL. Reimport the Zabbix template to add the new metrics.
+
 ## 1.16.0 - 2026-12-22
 
 ### Added
