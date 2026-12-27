@@ -4,6 +4,8 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.16.3 - 2026-12-27
+
 ### Added
 
 - Optional GitHub bootstrap for an empty Pulp community mirror, locked offline archive imports and upstream sync warnings.
