@@ -103,6 +103,16 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if r.SyncState != "" {
+			var stale, failed float64
+			if r.Stale {
+				stale = 1
+			}
+			if r.SyncState == "failed" {
+				failed = 1
+			}
+			line(&b, "ansibleui_galaxy_mirror_stale", labels, stale)
+			line(&b, "ansibleui_galaxy_sync_failed", labels, failed)
+			line(&b, "ansibleui_galaxy_fallback_timestamp_seconds", labels, float64(r.FallbackAt))
 			line(&b, "ansibleui_galaxy_last_sync_timestamp_seconds", labels, float64(r.LastSync))
 		}
 	}

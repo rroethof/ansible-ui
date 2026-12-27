@@ -4,6 +4,14 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Optional GitHub bootstrap for an empty Pulp community mirror, locked offline archive imports and upstream sync warnings.
+
+### Upgrade notes
+
+- The host helper requires explicit installation. See docs/GALAXY.md for the pinned Pulp version, backup and activation steps.
+
 ## 1.16.2 - 2026-12-27
 
 ### Added
