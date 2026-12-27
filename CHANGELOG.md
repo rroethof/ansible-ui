@@ -4,6 +4,16 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+## 1.16.4 - 2026-12-27
+
+### Fixed
+
+- Omit absent versions when generating Galaxy requirements. This fixes Ansible exit 250 on unversioned collections.
+
+### Upgrade notes
+
+- Update the runner alongside the API. Existing Pulp sources and cache settings are preserved.
+
 ## 1.16.3 - 2026-12-27
 
 ### Added

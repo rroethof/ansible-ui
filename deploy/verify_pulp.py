@@ -65,7 +65,7 @@ def verify(api,wait,pid):
     report=api("settings/galaxy/test",dict(name="local"))
     assert report["available"] and report["count"]==1 and report["kind"]=="Pulp",report
     api("settings/galaxy",dict(policy=dict(mode="prefer-cache",server="wrong",sources={pid:"local"})),"PUT")
-    api("projects/"+pid+"/file",dict(path="requirements.yml",content="collections:\n  - name: demo.tools\n    version: 1.0.0\n"),"PUT")
+    api("projects/"+pid+"/file",dict(path="requirements.yml",content="collections:\n  - name: demo.tools\n"),"PUT")
     for action in ("refresh","validate"):
         rid=api("settings/galaxy/tasks",dict(action=action,projectId=pid))["id"]
         try:

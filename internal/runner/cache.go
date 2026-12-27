@@ -87,7 +87,10 @@ func (c *galaxyCache) publish(key string, b *bundle) {
 var exactVersion = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+$`)
 var galaxyName = regexp.MustCompile(`^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$`)
 
-type pin struct{ Name, Version string }
+type pin struct {
+	Name    string
+	Version string `yaml:"version,omitempty"`
+}
 type requirements struct{ Roles, Collections []pin }
 
 func parsePins(raw []byte) (map[string]string, bool) {

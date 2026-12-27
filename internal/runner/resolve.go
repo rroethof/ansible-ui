@@ -21,7 +21,7 @@ import (
 
 type gitRole struct {
 	Name    string
-	Version string
+	Version string `yaml:"version,omitempty"`
 	Src     string `yaml:"src,omitempty"`
 	SCM     string `yaml:"scm,omitempty"`
 }

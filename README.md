@@ -43,7 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.16.3** adds a GitHub fallback for Pulp and warnings for stale mirrors.
+Version **1.16.4** fixes installation of Galaxy collections without a version constraint.
+Managed requirements without a version use the resolver default. Explicit pins and ranges are preserved.
 The optional [Pulp fallback](docs/GALAXY.md#seed-an-empty-pulp-mirror-during-a-galaxy-outage) builds pinned GitHub sources for an empty mirror and reports stale upstream syncs.
 See the [release notes](CHANGELOG.md#1162---2026-12-27) and
 [image rebuild instructions](#build-container-images).
