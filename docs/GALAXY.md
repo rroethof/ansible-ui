@@ -41,3 +41,51 @@ The admin endpoint `POST /api/settings/galaxy/tasks` accepts `projectId`, option
 Review task requests and dispatch events in the audit log and results in run history. The Runners view, protected Prometheus metrics (`ansibleui_galaxy_*`) and Zabbix runner discovery expose bytes, local restores, failed installations and retries. Reimport the template for new items. Counters reset on runner restart. A successful cache hit says nothing about current upstream availability.
 
 Run `VERIFY_RESILIENCE=1 python3 -B deploy/stable-test.py <tag>` with built images and websockets 15 for the disposable CLI fixture. It never needs a live Galaxy service.
+
+## Private Galaxy and Pulp
+
+The API reads up to 16 named, operator-approved sources from `GALAXY_SERVERS_FILE`. Mount this JSON file read-only into the API, never into runners or project directories. Limit access to the API service account. Replace the illustrative credentials below through your secret provisioning workflow.
+
+```json
+{
+  "community": {
+    "url": "https://hub.example.org/pulp_ansible/galaxy/community/",
+    "username": "aui-reader",
+    "password": "<read-only password>",
+    "monitor": true
+  },
+  "internal": {
+    "url": "https://hub.example.org/pulp_ansible/galaxy/internal/",
+    "token": "<read-only token>"
+  }
+}
+```
+
+Use Basic authentication only if the server accepts it. Omit both credentials for anonymous access. Use an HTTPS base ending in a slash on port 443 or 8443. The probe expects `api/` discovery and `api/v3/collections/`. It never follows redirects. Only the API reads the profiles file. The selected credentials travel in the encrypted dispatch envelope and are passed to the runner for installation. Use a protected network or authenticated encrypted transport between API and runner. Never grant the reader publication or sync privileges.
+
+Example Compose override for a private CA. Build `trust.pem` from the standard public roots plus your internal CA certificate. Keep all private keys off the application containers.
+
+```yaml
+services:
+  api:
+    environment:
+      GALAXY_SERVERS_FILE: /run/aui-galaxy/servers.json
+      SSL_CERT_FILE: /run/trust.pem
+    volumes:
+      - ./galaxy:/run/aui-galaxy:ro
+      - ./trust.pem:/run/trust.pem:ro
+  runner:
+    environment:
+      SSL_CERT_FILE: /run/trust.pem
+    volumes:
+      - ./trust.pem:/run/trust.pem:ro
+```
+
+1. Configure a Pulp collection remote with TLS validation, immediate download, transitive dependencies and a limited requirements list. Associate it with a private repository and publish a distribution at the configured base path. Use a separate distribution for internal content.
+2. Open **Settings → System → Galaxy**. Test each profile. The API checks discovery and authenticated index access and displays the first 100 collections with their highest versions. A reachable empty index still needs a sync.
+3. Choose a managed dependency mode and default profile. Under **Dependency management** select a project and optionally override the source. Save settings. Each project uses exactly one source. There is no implicit fallback. Switching source or credentials requires a new cache warm-up.
+4. Use **Refresh** and **Validate** on each runner. The connection test runs from the API, whereas installation runs from the runner. A scheduled `@warm` waits for a successful nonempty index when monitoring is enabled.
+
+With `monitor: true` the API checks the source every five minutes independently of job execution. For disconnected installations turn monitoring off. To supply sync evidence, atomically publish `/run/aui-galaxy/<profile>.json`, for example `{"state":"completed","success":1798358400}` with the last successful sync time in Unix seconds. A missing timestamp means no success has been reported. Collection metadata alone cannot verify local artifact availability.
+
+Run `VERIFY_PULP=1 python3 -B deploy/stable-test.py <tag>` with built images to test authentication, TLS, a project override and installation of a locally built collection against the disposable fixture.

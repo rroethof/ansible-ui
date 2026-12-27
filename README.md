@@ -309,6 +309,8 @@ runner and PostgreSQL work together.
 
 ### Galaxy dependency cache
 
+Use [private Galaxy profiles](docs/GALAXY.md#private-galaxy-and-pulp) to select a Pulp repository per project. Test the HTTPS connection and inspect collection versions in **Settings → System → Galaxy**. Server credentials stay in an API-only file.
+
 See [Galaxy resilience and private Galaxy NG](docs/GALAXY.md) for managed online, prefer-cache and offline operation. Use **Settings → System → Galaxy → Dependency management** to warm and validate each runner without launching a playbook. Use `@warm` for one-time recovery after an outage. Managed bundles live on a dedicated persistent volume. Existing installations retain legacy behavior until you choose a mode.
 
 The run log shows queue time, checkout, Galaxy installation and playbook time. Git runs use the commit recorded at launch, even after waiting for approval or maintenance. Commit project inputs to Git and declare generated files as artifacts. The runner removes the temporary checkout after execution. Keep infrastructure state outside a Git checkout.

@@ -58,7 +58,7 @@ func planDependencies(s model.ExecSpec, files []string) (dependencyPlan, error) 
 		}
 	}
 	for k, v := range s.Env {
-		if k == "ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_URL" || k == "ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_TOKEN" || k == "ANSIBLE_GALAXY_SERVER_LIST" {
+		if k == "ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_USERNAME" || k == "ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_PASSWORD" || k == "ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_URL" || k == "ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_TOKEN" || k == "ANSIBLE_GALAXY_SERVER_LIST" {
 			continue
 		}
 		if strings.HasPrefix(k, "ANSIBLE_GALAXY_") || k == "ANSIBLE_HOME" || k == "ANSIBLE_CONFIG" && v != filepath.Join(s.Dir, "ansible.cfg") {
@@ -75,6 +75,9 @@ func planDependencies(s model.ExecSpec, files []string) (dependencyPlan, error) 
 	h := hmac.New(sha256.New, s.GalaxyKey)
 	enc := json.NewEncoder(h)
 	_ = enc.Encode([]string{"v1", s.ProjectID, s.RepoURL, p.source, runtimeID(), string(cfg), s.Env["ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_TOKEN"]})
+	if username := s.Env["ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_USERNAME"]; username != "" {
+		_ = enc.Encode([]string{username, s.Env["ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_PASSWORD"]})
+	}
 	for _, name := range files {
 		raw, e := root.ReadFile(name)
 		if e != nil {

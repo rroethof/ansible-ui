@@ -152,3 +152,7 @@ Reimport the runners dashboard and Zabbix template after upgrading. The leader p
 ## Host capacity
 
 Install the [host collector](STORAGE.md) and import the updated Zabbix template for filesystem discovery. Check `ansibleui_storage_fresh` before using `ansibleui_storage_low`, free and total bytes or inode gauges. A missing `ansibleui_backup_age_seconds` means unknown. Zabbix uses the same `storage` object in its protected snapshot. Check freshness before relying on previously stored values.
+
+## Private Galaxy sources
+
+[Named sources](GALAXY.md#private-galaxy-and-pulp) expose `ansibleui_galaxy_source_up`, `ansibleui_galaxy_source_checked_timestamp_seconds`, `ansibleui_galaxy_collections` and, with sync evidence, `ansibleui_galaxy_last_sync_timestamp_seconds`. The source gauge expires after 15 minutes. A reachable empty Pulp repository returns zero collections. An absent sync timestamp or zero means unknown. Zabbix can discover sources from the protected snapshot. Check sample age before interpreting availability.

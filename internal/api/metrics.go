@@ -89,6 +89,23 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 
 	var b strings.Builder
 	storageMetrics(&b, hostStorage())
+	for _, r := range s.galaxySummary() {
+		labels := map[string]string{"source": r.Name}
+		up := 0.0
+		if r.Available && time.Now().Unix()-r.Checked < 900 {
+			up = 1
+		}
+		if r.Checked > 0 {
+			line(&b, "ansibleui_galaxy_source_up", labels, up)
+			line(&b, "ansibleui_galaxy_source_checked_timestamp_seconds", labels, float64(r.Checked))
+			if up == 1 {
+				line(&b, "ansibleui_galaxy_collections", labels, float64(r.Count))
+			}
+		}
+		if r.SyncState != "" {
+			line(&b, "ansibleui_galaxy_last_sync_timestamp_seconds", labels, float64(r.LastSync))
+		}
+	}
 	help(&b, "ansibleui_build_info", "gauge", "Build information.")
 	line(&b, "ansibleui_build_info", map[string]string{"version": appVersion}, 1)
 

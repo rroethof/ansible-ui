@@ -436,6 +436,9 @@ function GalaxyCard() {
   const [token, setToken] = useState("");
   const [cliArgs, setCliArgs] = useState("");
   const [mode,setMode]=useState("");
+  const [source,setSource]=useState("");
+  const [sources,setSources]=useState<Record<string,string>>({});
+  const test=useMutation({mutationFn:api.testGalaxy,onError:(e)=>toast.error((e as Error).message)});
   const [schedules,setSchedules]=useState<Record<string,string>>({});
   const [runnerTag,setRunnerTag]=useState("");
   const [project,setProject]=useState("");
@@ -445,10 +448,10 @@ function GalaxyCard() {
   const projects=useQuery({queryKey:["projects"],queryFn:api.listProjects});
   const options=<><option value="prefer-cache">Prefer cache</option><option value="online">Online</option><option value="offline">Offline</option></>;
   useEffect(() => {
-    if (cfg.data) { setServerUrl(cfg.data.serverUrl); setToken(""); setCliArgs(cfg.data.cliArgs);setMode(cfg.data.policy?.mode??"");setOverrides(cfg.data.policy?.projects??{});setSchedules(cfg.data.policy?.schedules??{}); }
+    if (cfg.data) { setServerUrl(cfg.data.serverUrl); setToken(""); setCliArgs(cfg.data.cliArgs);setMode(cfg.data.policy?.mode??"");setSource(cfg.data.policy?.server??"");setSources(cfg.data.policy?.sources??{});setOverrides(cfg.data.policy?.projects??{});setSchedules(cfg.data.policy?.schedules??{}); }
   }, [cfg.data]);
   const save = useMutation({
-    mutationFn: () => api.setGalaxy({ keepToken:!!cfg.data?.tokenSet && token==="" && cfg.data.serverUrl===serverUrl.trim(), policy:{mode,projects:overrides,schedules}, serverUrl: serverUrl.trim(), token: token.trim(), cliArgs: cliArgs.trim() }),
+    mutationFn: () => api.setGalaxy({ keepToken:!!cfg.data?.tokenSet && token==="" && cfg.data.serverUrl===serverUrl.trim(), policy:{mode,projects:overrides,schedules,server:source,sources}, serverUrl: serverUrl.trim(), token: token.trim(), cliArgs: cliArgs.trim() }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["galaxy"] }); toast.success(t("set.saved")); },
     onError: (e) => toast.error((e as Error).message),
   });
@@ -457,6 +460,31 @@ function GalaxyCard() {
       <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold text-ink"><Package size={15} /> {t("set.galaxy")}</h2>
       <p className="mb-3 text-xs text-ink-faint">{t("set.galaxyHint")}</p>
       <div className="grid gap-3">
+        {!!cfg.data?.servers?.length && <>
+          <Field label="Default Galaxy source">
+            <select className="input" value={source} onChange={e=>setSource(e.target.value)}>
+              <option value="">Use server URL below or public Galaxy</option>
+              {cfg.data.servers.map(s=><option key={s.name} value={s.name}>{s.name} · {s.kind}</option>)}
+            </select>
+          </Field>
+          <p className="text-xs text-ink-dim">Named sources require a managed mode. Each project uses exactly one source. Switching requires a new warm-up.</p>
+          {cfg.data.servers.map(s=>{
+            const result=test.data?.name===s.name?test.data:s;
+            return <div key={s.name} className="rounded border border-border p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>{s.name} · {s.kind} · {s.auth}</strong>
+                <button type="button" className="btn-secondary" disabled={test.isPending} onClick={()=>test.mutate(s.name)}>Test connection</button>
+              </div>
+              <p className="my-2 break-all font-mono text-ink-dim">{s.url}</p>
+              <p className={result.available && result.count>0?"text-accent":"text-warn"}>{!result.checked?"Not checked":result.available?"API v3 reachable · "+(result.count?result.count+" collections":"Empty repository"):result.error}</p>
+              {!!result.checked && <p>Checked {new Date(result.checked*1000).toLocaleString()}</p>}
+              {s.syncState && <p>Sync · {s.syncState} · Last success {s.lastSync?new Date(s.lastSync*1000).toLocaleString():"unknown"}</p>}
+              {!!result.collections?.length && <details className="mt-2"><summary className="cursor-pointer">Available versions ({result.collections.length} of {result.count})</summary>
+                {result.collections.map(c=><div key={c.namespace+"."+c.name} className="flex justify-between"><span>{c.namespace}.{c.name}</span><code>{c.highest_version?.version??"Unknown"}</code></div>)}
+              </details>}
+            </div>
+          })}
+        </>}
         <Field label="Dependency mode">
           <select className="input" value={mode} onChange={e=>setMode(e.target.value)}>
             <option value="">Legacy · in-memory cache</option>{options}
@@ -476,6 +504,9 @@ function GalaxyCard() {
               {projects.data?.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
             </select></Field>
             {project && <>
+              {!!cfg.data?.servers?.length && <Field label="Project Galaxy source"><select className="input" value={sources[project]??""} onChange={e=>{
+                const next={...sources};if(e.target.value)next[project]=e.target.value;else delete next[project];setSources(next)
+              }}><option value="">Inherit default source</option>{cfg.data.servers.map(s=><option key={s.name} value={s.name}>{s.name}</option>)}</select></Field>}
               <Field label="Scheduled refresh · UTC cron · default pool">
                 <input className="input" placeholder="Leave empty to disable" value={schedules[project]??""} onChange={e=>{
                   const next={...schedules};if(e.target.value)next[project]=e.target.value;else delete next[project];setSchedules(next)
@@ -499,6 +530,7 @@ function GalaxyCard() {
             </>}
           </div>
         </details>
+        {source && <p className="text-xs text-ink-dim">The selected profile takes precedence over the URL and token below.</p>}
         <Field label={t("set.fldGalaxyUrl")}><input className="input font-mono text-xs" value={serverUrl} onChange={(e) => setServerUrl(e.target.value)} placeholder="https://hub.example.com/api/galaxy/" /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("set.fldGalaxyToken")}><input type="password" className="input font-mono text-xs" value={token} onChange={(e) => setToken(e.target.value)} placeholder={cfg.data?.tokenSet && cfg.data.serverUrl===serverUrl.trim()?"Stored · leave blank to keep":"Optional · changing URL clears the old token"} /></Field>
