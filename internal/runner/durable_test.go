@@ -117,3 +117,23 @@ func TestTransientGalaxy(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestManagedOptionalVersions(t *testing.T) {
+	plan := dependencyPlan{inputs: []lockInput{{
+		Collections: []pin{{Name: "demo.tools"}, {Name: "demo.fixed", Version: "1.2.3"}},
+		Roles:       []gitRole{{Name: "demo.role"}},
+	}}}
+	err := plan.installFiles(model.ExecSpec{}, func(path string) error {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if strings.Count(string(data), "version:") != 1 || !strings.Contains(string(data), "version: 1.2.3") || !strings.Contains(string(data), "demo.tools") || !strings.Contains(string(data), "demo.role") {
+			t.Fatalf("unexpected requirements: %s", data)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
