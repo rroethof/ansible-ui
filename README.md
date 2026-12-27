@@ -309,6 +309,8 @@ runner and PostgreSQL work together.
 
 ### Galaxy dependency cache
 
+See [Galaxy resilience and private Galaxy NG](docs/GALAXY.md) for managed online, prefer-cache and offline operation. Use **Settings → System → Galaxy → Dependency management** to warm and validate each runner without launching a playbook. Use `@warm` for one-time recovery after an outage. Managed bundles live on a dedicated persistent volume. Existing installations retain legacy behavior until you choose a mode.
+
 The run log shows queue time, checkout, Galaxy installation and playbook time. Git runs use the commit recorded at launch, even after waiting for approval or maintenance. Commit project inputs to Git and declare generated files as artifacts. The runner removes the temporary checkout after execution. Keep infrastructure state outside a Git checkout.
 
 Pin public Galaxy requirements for the fastest warm runs. For example, in `requirements.yml` use
@@ -319,9 +321,9 @@ collections:
     version: "2.1.0"
 ```
 
-A runner keeps verified installations in memory per project. The key covers the source, requirement files, resolved versions, configuration and Galaxy runtime. Each run gets a private copy. With a single combined requirements file the runner also checks named SSH Git role branches and unversioned public collections before reuse. These checks still require network access. Unsupported formats, private Galaxy servers, custom Galaxy arguments and unresolved references use the regular installation path. An installation error stops the play.
+In legacy mode a runner keeps verified installations in memory per project. The key covers the source, requirement files, resolved versions, configuration and Galaxy runtime. Each run gets a private copy. With a single combined requirements file the runner also checks named SSH Git role branches and unversioned public collections before reuse. These checks still require network access. Unsupported formats, private Galaxy servers, custom Galaxy arguments and unresolved references use the regular installation path. An installation error stops the play.
 
-Choose **Refresh Galaxy dependencies for this run** during target review to rebuild the matching entry. Check the log for hit count, installation size and previous use. Each runner keeps at most 64 entries and 128 MiB of cached files. Installations over 64 MiB are skipped. Entries expire after 24 hours of inactivity and are cleaned up on access or insertion. Restarting a runner clears its cache. A separate runner starts cold.
+Choose **Refresh Galaxy dependencies for this run** during target review to rebuild the matching entry. Check the log for hit count, installation size and previous use. Each legacy runner keeps at most 64 entries and 128 MiB of cached files. Installations over 64 MiB are skipped. Entries expire after 24 hours of inactivity and are cleaned up on access or insertion. Restarting a runner clears its cache. A separate runner starts cold.
 
 ### Review and repeat runs
 

@@ -806,11 +806,6 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 	if _, err := os.Stat(filepath.Join(projectDir, "ansible.cfg")); err == nil {
 		env["ANSIBLE_CONFIG"] = filepath.Join(projectDir, "ansible.cfg")
 	}
-	// Private galaxy / Automation Hub auth: inject ANSIBLE_GALAXY_SERVER_* so the
-	// runner's `ansible-galaxy install -r requirements.yml` authenticates.
-	for k, v := range s.galaxyEnv(ctx) {
-		env[k] = v
-	}
 	if tz != "" {
 		env["TZ"] = tz // run timestamps follow the operator's timezone
 	}
@@ -920,7 +915,6 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 		Cols:           120,
 		Rows:           34,
 		GalaxyInstall:  run.App == model.AppAnsible,
-		GalaxyArgs:     s.galaxyArgs(ctx),
 		SSHPrivateKeys: sshConnKeys,
 		SSHUser:        sshConnUser,
 		RepoURL:        repoURL,
@@ -937,6 +931,10 @@ func (s *Server) launchRun(ctx context.Context, run *model.Run, inventoryID stri
 		spec.ArtifactPaths = append(append([]string{}, spec.ArtifactPaths...), workflowOutputFile)
 	}
 
+	spec.GalaxyTask = run.GalaxyTask
+	if err := s.configureGalaxy(ctx, &spec, run.OfflineGalaxy); err != nil {
+		return err
+	}
 	// The launch envelope carries everything the leader's drainer needs to dispatch
 	// this run on any replica (the workspace-sync spec + the exec spec). It is
 	// persisted AES-encrypted; the drainer materialises the workspace (git-backed

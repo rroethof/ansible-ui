@@ -151,6 +151,9 @@ func (s *Server) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		}
 		line(&b, "ansibleui_runner_preparation_seconds_total", labels, float64(h.PrepMS)/1000)
 		line(&b, "ansibleui_runner_prepared_total", labels, float64(h.Prepared))
+		for name, value := range map[string]int64{"cache_bytes": h.CacheBytes, "offline_total": h.OfflineUses, "failures_total": h.GalaxyFailures, "retries_total": h.GalaxyRetries} {
+			line(&b, "ansibleui_galaxy_"+name, map[string]string{"runner_id": r.ID}, float64(value))
+		}
 		for outcome, n := range map[string]int64{"hit": h.Hits, "miss": h.Misses, "bypass": h.Bypass} {
 			line(&b, "ansibleui_runner_cache_total", map[string]string{"runner_id": r.ID, "outcome": outcome}, float64(n))
 		}

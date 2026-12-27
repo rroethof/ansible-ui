@@ -12,6 +12,7 @@ export function LaunchReview({ body, templateId, previous, close, back }: {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [preview, setPreview] = useState<TargetPreview>();
+  const [offlineGalaxy,setOfflineGalaxy]=useState(false);
   const [refreshGalaxy, setRefreshGalaxy] = useState(false);
   const [retry, setRetry] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
@@ -42,7 +43,7 @@ export function LaunchReview({ body, templateId, previous, close, back }: {
     if (!preview || busy || empty || (needsAck && !accepted)) return;
     setBusy(true);
     try {
-      const input = { ...body, review: { reason, reference, from, retry, unreachable, refreshGalaxy, confirm: preview.fingerprint, acceptUnknown: accepted } };
+      const input = { ...body, review: { reason, reference, from, retry, unreachable, offlineGalaxy, refreshGalaxy, confirm: preview.fingerprint, acceptUnknown: accepted } };
       const run = templateId ? await api.runTemplate(templateId, input) : await api.createRun(input as LaunchRequest);
       void qc.invalidateQueries({queryKey:["runs"]});
       close();
@@ -85,7 +86,10 @@ export function LaunchReview({ body, templateId, previous, close, back }: {
           </>}
           {preview.approval && <p className="text-warn">Project approval is required.</p>}
         </div>
-        {preview.ansible && <Checkbox checked={refreshGalaxy} onChange={setRefreshGalaxy} label="Refresh Galaxy dependencies for this run" />}
+        {preview.ansible && <>
+          <Checkbox checked={refreshGalaxy} onChange={v=>{setRefreshGalaxy(v);if(v)setOfflineGalaxy(false)}} label="Refresh Galaxy dependencies for this run" />
+          <Checkbox checked={offlineGalaxy} onChange={v=>{setOfflineGalaxy(v);if(v)setRefreshGalaxy(false)}} label="Use only verified local Galaxy dependencies" />
+        </>}
         {preview.canRetry && <div className="space-y-2">
           <Checkbox checked={retry} onChange={v => { setPreview(undefined); setRetry(v); setUnreachable(v && !preview.failed); }}
             label={preview.failed ? `Retry failed hosts (${preview.failed} failed, ${preview.unreachable} unreachable)` : `Retry unreachable hosts (${preview.unreachable})`} />

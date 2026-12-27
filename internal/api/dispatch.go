@@ -116,6 +116,18 @@ func (s *Server) dispatchRun(run *model.Run, env launchEnvelope, url, id string)
 		return err
 	}
 	env.Spec.WindowEnd = end
+	if env.Spec.GalaxyInstall {
+		initial := env.Spec.GalaxyMode
+		if e := s.configureGalaxy(context.Background(), &env.Spec, initial == "offline"); e != nil {
+			return e
+		}
+		if initial != env.Spec.GalaxyMode {
+			return errNotReady("Galaxy policy changed; submit the run again")
+		}
+		if initial != "" {
+			s.recordActivity(context.Background(), run.TriggeredBy, "galaxy.dispatch", run.ProjectID, "Mode "+initial+" run "+run.ID)
+		}
+	}
 	env.Spec.QueuedAt = run.CreatedAt
 	s.manager.Start(run, env.Spec, url)
 	return nil
@@ -161,7 +173,7 @@ func (s *Server) drainQueue(ctx context.Context) {
 			s.failRun(run, "launch context was lost (the server restarted before dispatch)")
 			continue
 		}
-		url, id, queue, perr := s.pickRunner(ctx, env.Tag, load, env.GitBacked)
+		url, id, queue, perr := s.pickRunner(ctx, env.Tag, load, env.GitBacked, env.Spec.GalaxyMode)
 		if perr != nil || queue {
 			continue // no online runner for the tag, or the pool is full → stay queued
 		}
@@ -185,7 +197,7 @@ func (s *Server) drainQueue(ctx context.Context) {
 // pickRunner chooses a runner for a tag honouring per-runner concurrency, using
 // the supplied DB-derived load map. queue=true when every matching runner is at
 // capacity; err when no runner is online for the tag.
-func (s *Server) pickRunner(ctx context.Context, tag string, load map[string]int, git bool) (url, id string, queue bool, err error) {
+func (s *Server) pickRunner(ctx context.Context, tag string, load map[string]int, git bool, mode ...string) (url, id string, queue bool, err error) {
 	if tag == "" {
 		tag = "default"
 	}
@@ -199,6 +211,9 @@ func (s *Server) pickRunner(ctx context.Context, tag string, load map[string]int
 	var best *model.Runner
 	bestLoad := 0
 	for _, rn := range cands {
+		if len(mode) > 0 && mode[0] != "" && !rn.Health.GalaxyPolicy {
+			continue
+		}
 		if !git && (!rn.Builtin || rn.URL != s.cfg.RunnerURL) {
 			continue
 		}

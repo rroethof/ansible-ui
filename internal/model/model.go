@@ -234,11 +234,13 @@ type TargetGuard struct {
 
 // Run is one execution of a playbook.
 type Run struct {
+	GalaxyTask       string        `json:"-"`
 	ExpectedRevision string        `json:"-"`
 	Stage            *WorkflowRun  `json:"-"`
 	Approval         *Approval     `json:"-"`
 	InputStamp       string        `json:"-"`
 	QueueReason      string        `json:"queueReason,omitempty"`
+	OfflineGalaxy    bool          `json:"-"`
 	RefreshGalaxy    bool          `json:"-"`
 	Source           *LaunchSource `json:"source,omitempty"`
 	Guard            *TargetGuard  `json:"-"`
@@ -429,15 +431,20 @@ type RunArtifact struct {
 // dispatched to a runner advertising the template's RunnerTag; with no tag the
 // built-in runner handles it. Status is derived from the last heartbeat.
 type RunnerHealth struct {
-	Version      string   `json:"version,omitempty"`
-	Ansible      string   `json:"ansible"`
-	Free         int64    `json:"freeBytes"`
-	Capabilities []string `json:"capabilities"`
-	Prepared     int64    `json:"prepared"`
-	PrepMS       int64    `json:"prepMs"`
-	Hits         int64    `json:"hits"`
-	Misses       int64    `json:"misses"`
-	Bypass       int64    `json:"bypass"`
+	GalaxyPolicy   bool     `json:"galaxyPolicy,omitempty"`
+	OfflineUses    int64    `json:"offlineUses"`
+	GalaxyFailures int64    `json:"galaxyFailures"`
+	GalaxyRetries  int64    `json:"galaxyRetries"`
+	CacheBytes     int64    `json:"cacheBytes"`
+	Version        string   `json:"version,omitempty"`
+	Ansible        string   `json:"ansible"`
+	Free           int64    `json:"freeBytes"`
+	Capabilities   []string `json:"capabilities"`
+	Prepared       int64    `json:"prepared"`
+	PrepMS         int64    `json:"prepMs"`
+	Hits           int64    `json:"hits"`
+	Misses         int64    `json:"misses"`
+	Bypass         int64    `json:"bypass"`
 }
 type Runner struct {
 	Draining      bool         `json:"draining"`
@@ -465,6 +472,9 @@ const RunnerOnlineWindow = 45 * time.Second
 // ExecSpec is what the api sends the runner to start an execution. The runner
 // builds the ansible-playbook command line from it and runs it inside a PTY.
 type ExecSpec struct {
+	GalaxyTask       string     `json:"galaxyTask,omitempty"`
+	GalaxyMode       string     `json:"galaxyMode,omitempty"`
+	GalaxyKey        []byte     `json:"galaxyKey,omitempty"`
 	WindowEnd        *time.Time `json:"windowEnd,omitempty"`
 	ProjectID        string     `json:"projectId,omitempty"`
 	Revision         string     `json:"revision,omitempty"`
