@@ -201,6 +201,86 @@ zabbix_export:
         - '\0'
         error_handler: DISCARD_VALUE
     discovery_rules:
+    - uuid: 0119d396b8a947e58e1703eb1c2cae6b
+      name: Galaxy server discovery
+      type: DEPENDENT
+      key: aui.galaxy.discovery
+      delay: '0'
+      master_item:
+        key: aui.snapshot
+      preprocessing:
+      - type: JSONPATH
+        parameters:
+        - $.galaxy
+        error_handler: DISCARD_VALUE
+      lld_macro_paths:
+      - lld_macro: '{#SOURCE}'
+        path: $.name
+      item_prototypes:
+      - uuid: f5a26739d54045f891ddcc25ad8adf75
+        name: Galaxy {#SOURCE} · Available
+        key: aui.galaxy.available[{#SOURCE}]
+        type: DEPENDENT
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.galaxy[?(@.name == "{#SOURCE}")].available.first()
+          error_handler: DISCARD_VALUE
+        - type: BOOL_TO_DECIMAL
+      - uuid: 64a188fe5d15477b98e642a0315c665d
+        name: Galaxy {#SOURCE} · Last connection check
+        key: aui.galaxy.checked[{#SOURCE}]
+        type: DEPENDENT
+        delay: '0'
+        units: unixtime
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.galaxy[?(@.name == "{#SOURCE}")].checked.first()
+          error_handler: DISCARD_VALUE
+      - uuid: b0f66b4a07d441b7ab75da26455093d1
+        name: Galaxy {#SOURCE} · Collection count
+        key: aui.galaxy.count[{#SOURCE}]
+        type: DEPENDENT
+        delay: '0'
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.galaxy[?(@.name == "{#SOURCE}")].count.first()
+          error_handler: DISCARD_VALUE
+      - uuid: 159f96bd0077448db0c82714affbe57a
+        name: Galaxy {#SOURCE} · Last successful sync
+        key: aui.galaxy.lastSync[{#SOURCE}]
+        type: DEPENDENT
+        delay: '0'
+        units: unixtime
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.galaxy[?(@.name == "{#SOURCE}")].lastSync.first()
+          error_handler: DISCARD_VALUE
+      - uuid: ce7fa961a36f49b585aed89525f75587
+        name: Galaxy {#SOURCE} · Sync state
+        key: aui.galaxy.syncState[{#SOURCE}]
+        type: DEPENDENT
+        delay: '0'
+        value_type: CHAR
+        master_item:
+          key: aui.snapshot
+        preprocessing:
+        - type: JSONPATH
+          parameters:
+          - $.galaxy[?(@.name == "{#SOURCE}")].syncState.first()
+          error_handler: DISCARD_VALUE
     - uuid: 15780a51f0874808ba68cf9f70b3315c
       name: Host filesystem discovery
       type: DEPENDENT

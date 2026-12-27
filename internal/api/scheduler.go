@@ -24,6 +24,7 @@ func parseCron(expr string) (cron.Schedule, error) {
 // across any number of replicas (HA). A standby replica retries every 30s and
 // takes over when the leader's lock is released (graceful stop or crash).
 func (s *Server) StartScheduler(ctx context.Context) {
+	go s.monitorGalaxy(ctx)
 	s.log.Info("scheduler starting (leader election)")
 	announced := false
 	for ctx.Err() == nil {

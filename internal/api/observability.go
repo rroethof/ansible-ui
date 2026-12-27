@@ -58,7 +58,8 @@ type runnerSample struct {
 	Percent        float64 `json:"percent"`
 }
 type snapshot struct {
-	Storage storageSample `json:"storage"`
+	Galaxy  []galaxyReport `json:"galaxy,omitempty"`
+	Storage storageSample  `json:"storage"`
 	store.HealthStats
 	Version  string         `json:"version"`
 	DB       int            `json:"database"`
@@ -72,6 +73,11 @@ func (s *Server) snapshot(ctx context.Context) snapshot {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
 	v := snapshot{Storage: hostStorage(), Version: appVersion, Failures: s.monitor.failures.Load(), Runners: []runnerSample{}}
+	for _, r := range s.galaxySummary() {
+		r.Collections = nil
+		r.URL = ""
+		v.Galaxy = append(v.Galaxy, r)
+	}
 	h, e := s.store.HealthStats(ctx)
 	if e != nil {
 		return v

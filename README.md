@@ -43,8 +43,8 @@ Preferences stay in this browser, including an existing light or dark choice.
 Open **Administration → System** to check the release version. The
 **Ronny's Ansible UI** link under **Feature flags** opens the GitHub repository.
 
-Version **1.16.1** adds persistent Galaxy dependencies and offline execution.
-See the [release notes](CHANGELOG.md#1161---2026-12-27) and
+Version **1.16.2** adds private Galaxy and Pulp profiles, connection checks and sync monitoring.
+See the [release notes](CHANGELOG.md#1162---2026-12-27) and
 [image rebuild instructions](#build-container-images).
 
 ### Operations
@@ -308,6 +308,8 @@ and OpenTofu. See the [architecture](docs/ARCHITECTURE.md) for how the API,
 runner and PostgreSQL work together.
 
 ### Galaxy dependency cache
+
+Use [private Galaxy profiles](docs/GALAXY.md#private-galaxy-and-pulp) to select a Pulp repository per project. Test the HTTPS connection and inspect collection versions in **Settings → System → Galaxy**. Server credentials stay in an API-only file.
 
 See [Galaxy resilience and private Galaxy NG](docs/GALAXY.md) for managed online, prefer-cache and offline operation. Use **Settings → System → Galaxy → Dependency management** to warm and validate each runner without launching a playbook. Use `@warm` for one-time recovery after an outage. Managed bundles live on a dedicated persistent volume. Existing installations retain legacy behavior until you choose a mode.
 

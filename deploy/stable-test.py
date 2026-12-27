@@ -67,7 +67,7 @@ scratch = tempfile.TemporaryDirectory()
 root = Path(scratch.name)
 cert = root / "localhost.crt"
 subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-                "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1",
+                "-subj", "/CN=localhost", "-addext", "subjectAltName=IP:127.0.0.1,DNS:proxy",
                 "-keyout", str(root / "localhost.key"), "-out", str(cert)], check=True,
                stderr=subprocess.DEVNULL)
 (root / "default.conf").write_text("""
@@ -93,6 +93,9 @@ proxy.write_text(json.dumps({"services": {"proxy": {
 if os.getenv("VERIFY_RUNNERS") == "1":
     from verify_runners import configure
     configure(proxy, source)
+if os.getenv("VERIFY_PULP")=="1":
+    from verify_pulp import configure
+    configure(root,proxy,source)
 compose.extend(["-f", str(proxy)])
 tls = ssl.create_default_context(cafile=str(cert))
 jar = urllib.request.HTTPCookieProcessor()
@@ -154,6 +157,9 @@ try:
     result = wait(rid, "success")
     assert "PLAY RECAP" in result and "live-stream-confirmed" in result
     assert api("runs/" + rid)["run"]["stats"]["hosts"] == 1
+    if os.getenv("VERIFY_PULP")=="1":
+        from verify_pulp import verify
+        verify(api,wait,pid)
     if os.getenv("VERIFY_RESILIENCE") == "1":
         from verify_resilience import verify
         verify(api, wait, pid, dc)

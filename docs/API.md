@@ -50,6 +50,7 @@ REST and WebSocket reference. See the live API Explorer at /api for the current 
 | `PUT` | `/api/settings/auth-mapping` | **admin** | Set group→role mapping (applied on each LDAP/OIDC login; admin wins, else default role) + toggle ldapDebug (verbose LDAP login logging). Note: local accounts are always tried first, so a directory outage never locks them out. |
 | `GET` | `/api/settings/flags` | **admin** | Feature flags |
 | `PUT` | `/api/settings/flags` | **admin** | Set feature flags (e.g. allow non-admins to create projects) |
+| `POST` | `/api/settings/galaxy/test` | **admin** | Test a configured HTTPS profile by name and return the Galaxy v3 index summary. |
 | `POST` | `/api/settings/galaxy/tasks` | **admin** | Queue a [Galaxy maintenance job](GALAXY.md) without a playbook. |
 | `GET` | `/api/settings/galaxy` | **admin** | Private Ansible Galaxy / Automation Hub auth (injected as ANSIBLE_GALAXY_SERVER_* for ansible-galaxy install) |
 | `PUT` | `/api/settings/galaxy` | **admin** | Set private galaxy server URL + token + extra ansible-galaxy CLI args |
