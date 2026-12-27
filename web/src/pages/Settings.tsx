@@ -478,7 +478,9 @@ function GalaxyCard() {
               <p className="my-2 break-all font-mono text-ink-dim">{s.url}</p>
               <p className={result.available && result.count>0?"text-accent":"text-warn"}>{!result.checked?"Not checked":result.available?"API v3 reachable · "+(result.count?result.count+" collections":"Empty repository"):result.error}</p>
               {!!result.checked && <p>Checked {new Date(result.checked*1000).toLocaleString()}</p>}
-              {s.syncState && <p>Sync · {s.syncState} · Last success {s.lastSync?new Date(s.lastSync*1000).toLocaleString():"unknown"}</p>}
+              {s.fallbackAt && <p>Mirror seeded from {s.origin === "github" ? "GitHub" : "local archives"} · {new Date(s.fallbackAt*1000).toLocaleString()}</p>}
+              {s.stale && <p role="status" className="text-amber-500">No successful upstream sync in the last 48 hours. Check the mirror before upgrading dependencies.</p>}
+              {s.syncState && <p>Upstream sync · {s.syncState} · Last success {s.lastSync?new Date(s.lastSync*1000).toLocaleString():"unknown"}</p>}
               {!!result.collections?.length && <details className="mt-2"><summary className="cursor-pointer">Available versions ({result.collections.length} of {result.count})</summary>
                 {result.collections.map(c=><div key={c.namespace+"."+c.name} className="flex justify-between"><span>{c.namespace}.{c.name}</span><code>{c.highest_version?.version??"Unknown"}</code></div>)}
               </details>}

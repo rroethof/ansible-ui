@@ -89,3 +89,54 @@ services:
 With `monitor: true` the API checks the source every five minutes independently of job execution. For disconnected installations turn monitoring off. To supply sync evidence, atomically publish `/run/aui-galaxy/<profile>.json`, for example `{"state":"completed","success":1798358400}` with the last successful sync time in Unix seconds. A missing timestamp means no success has been reported. Collection metadata alone cannot verify local artifact availability.
 
 Run `VERIFY_PULP=1 python3 -B deploy/stable-test.py <tag>` with built images to test authentication, TLS, a project override and installation of a locally built collection against the disposable fixture.
+
+## Seed an empty Pulp mirror during a Galaxy outage
+
+The optional host helper targets the Pulp 3.123.2 all-in-one Docker image with
+pulp_ansible 0.30.4. It uses plugin internals. Retest before upgrading Pulp.
+Only the host operator needs Docker access. Do not mount the Docker socket in
+Ansible UI. Keep the runner pointed at Pulp. Projects never supply download URLs.
+
+The helper reads /opt/ansible-ui/galaxy/community.json from the host sync job.
+Only a failed sync with zero content and a fresh HTTP 500, 502, 503 or 504
+from the public Galaxy API enables automatic import. TLS, DNS and authentication
+errors stop the automatic path. Keep the original non-mirroring Galaxy sync
+enabled and serialize imports with that job. A populated mirror is left alone.
+
+1. Back up the database, Pulp storage and settings. Review deploy/pulp-lock.json.
+   Each entry pins an ansible-collections repository, commit, version and SHA-256
+   of its codeload archive. These are source builds, not signed Galaxy artifacts.
+   Review changes to the lock like executable code. A changed archive fails closed.
+2. Install pulp-fallback.py, pulp-build.py, pulp-import.py and pulp-lock.json from
+   deploy together in /usr/local/lib/ansible-ui, root owned, mode 0644. The build
+   runs in a locally available runner image without networking. Run a dry run first.
+
+       python3 -IB /usr/local/lib/ansible-ui/pulp-fallback.py --image ansible-ui/runner:v1.16.3
+
+3. For automatic operation add the following drop-in to the host sync service.
+   Use systemctl daemon-reload. The service must be able to write the state
+   directory. Allow time for Pulp validation and avoid concurrent writers.
+
+       [Service]
+       TimeoutStartSec=45min
+       ExecStartPost=/usr/bin/python3 -IB /usr/local/lib/ansible-ui/pulp-fallback.py --image ansible-ui/runner:v1.16.3 --publish
+
+4. For manual import stop the timer and wait until sync completes. Append
+   --offline /path/to/archives to the dry run, then repeat with --publish.
+   Supply one REPO.tgz per pin, for example community.general.tgz, from
+   https://codeload.github.com/ansible-collections/REPO/tar.gz/COMMIT.
+   Manual mode skips the live HTTP test. The digest and empty-mirror rules still apply.
+   Restart the timer. Remove the drop-in and reload systemd to disable fallback.
+
+The builder checks declared dependencies and installs the entire set offline.
+Pulp imports into a separate aui-bootstrap repository with no distribution.
+A single new community version exposes the complete set. If an import fails,
+inspect the task in Pulp before retrying. Never distribute the staging repository.
+Do not reuse its name for other content. Restoring the previous repository
+version removes the publication. Restore the matching Pulp backup for full rollback.
+
+Settings shows the last bootstrap separately from upstream success. Alert on
+ansibleui_galaxy_sync_failed or ansibleui_galaxy_mirror_stale (no successful
+upstream sync yet or older than 48 hours). The fallback timestamp gauge is zero
+after a subsequent successful upstream sync. Confirm the new index from the
+runner and validate the dependency cache before scheduling playbooks.
