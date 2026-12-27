@@ -23,18 +23,19 @@ import (
 
 // Server wires the store, run manager and HTTP routes together.
 type Server struct {
-	monitor   monitoringState
-	cfg       config.Config
-	store     *store.Store
-	log       *slog.Logger
-	events    *EventHub
-	manager   *Manager
-	cipher    *crypto.Cipher
-	oidc      *oidcAuth
-	saml      *samlSP
-	github    *oauthProvider
-	bitbucket *oauthProvider
-	upgrader  websocket.Upgrader
+	galaxyReports sync.Map
+	monitor       monitoringState
+	cfg           config.Config
+	store         *store.Store
+	log           *slog.Logger
+	events        *EventHub
+	manager       *Manager
+	cipher        *crypto.Cipher
+	oidc          *oidcAuth
+	saml          *samlSP
+	github        *oauthProvider
+	bitbucket     *oauthProvider
+	upgrader      websocket.Upgrader
 
 	// HA dispatch: no in-memory queue/load — the queue lives in Postgres (status
 	// queued + an encrypted launch envelope) and only the leader drains it.
@@ -179,6 +180,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/auth/2fa/email/disable", s.handleDisableEmailOTP)
 	mux.HandleFunc("GET /api/settings/smtp", s.handleGetSMTP)
 	mux.HandleFunc("PUT /api/settings/smtp", s.handleSetSMTP)
+	mux.HandleFunc("POST /api/settings/galaxy/test", s.handleGalaxyTest)
 	mux.HandleFunc("POST /api/settings/galaxy/tasks", s.handleGalaxyTask)
 	mux.HandleFunc("GET /api/settings/galaxy", s.handleGetGalaxy)
 	mux.HandleFunc("PUT /api/settings/galaxy", s.handleSetGalaxy)

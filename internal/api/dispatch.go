@@ -118,10 +118,11 @@ func (s *Server) dispatchRun(run *model.Run, env launchEnvelope, url, id string)
 	env.Spec.WindowEnd = end
 	if env.Spec.GalaxyInstall {
 		initial := env.Spec.GalaxyMode
+		initialURL := env.Spec.Env["ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_URL"]
 		if e := s.configureGalaxy(context.Background(), &env.Spec, initial == "offline"); e != nil {
 			return e
 		}
-		if initial != env.Spec.GalaxyMode {
+		if initial != env.Spec.GalaxyMode || initialURL != env.Spec.Env["ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_URL"] {
 			return errNotReady("Galaxy policy changed; submit the run again")
 		}
 		if initial != "" {

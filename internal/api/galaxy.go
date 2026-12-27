@@ -61,17 +61,20 @@ func (s *Server) handleSetNotifyProxy(w http.ResponseWriter, r *http.Request) {
 }
 
 type galaxyPolicy struct {
+	Server    string            `json:"server,omitempty"`
+	Sources   map[string]string `json:"sources,omitempty"`
 	Schedules map[string]string `json:"schedules,omitempty"`
 	Mode      string            `json:"mode"`
 	Projects  map[string]string `json:"projects"`
 }
 type galaxyConfig struct {
-	Policy    *galaxyPolicy `json:"policy,omitempty"`
-	ServerURL string        `json:"serverUrl"`
-	TokenSet  bool          `json:"tokenSet,omitempty"`
-	KeepToken bool          `json:"keepToken,omitempty"`
-	Token     string        `json:"token"`
-	CLIArgs   string        `json:"cliArgs"`
+	Servers   []galaxyReport `json:"servers,omitempty"`
+	Policy    *galaxyPolicy  `json:"policy,omitempty"`
+	ServerURL string         `json:"serverUrl"`
+	TokenSet  bool           `json:"tokenSet,omitempty"`
+	KeepToken bool           `json:"keepToken,omitempty"`
+	Token     string         `json:"token"`
+	CLIArgs   string         `json:"cliArgs"`
 }
 
 func (s *Server) handleGetGalaxy(w http.ResponseWriter, r *http.Request) {
@@ -84,7 +87,7 @@ func (s *Server) handleGetGalaxy(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, "Galaxy policy unavailable")
 		return
 	}
-	writeJSON(w, http.StatusOK, galaxyConfig{Policy: &policy,
+	writeJSON(w, http.StatusOK, galaxyConfig{Policy: &policy, Servers: s.galaxySummary(),
 		ServerURL: get(settingGalaxyURL), TokenSet: get(settingGalaxyToken) != "", CLIArgs: get(settingGalaxyCLIArgs),
 	})
 }
@@ -101,6 +104,20 @@ func (s *Server) handleSetGalaxy(w http.ResponseWriter, r *http.Request) {
 	if in.Policy != nil && !in.Policy.valid() {
 		writeErr(w, 400, "Invalid Galaxy policy or project ID")
 		return
+	}
+	in.Servers = nil
+	if in.Policy != nil && (in.Policy.Server != "" || len(in.Policy.Sources) > 0) {
+		entries, e := profiles()
+		if e != nil || in.Policy.Server != "" && (entries[in.Policy.Server].URL == "" || in.Policy.Mode == "") {
+			writeErr(w, 400, "Choose a configured profile and managed mode")
+			return
+		}
+		for id, source := range in.Policy.Sources {
+			if !galaxyProjectID.MatchString(id) || entries[source].URL == "" || in.Policy.Mode == "" && in.Policy.Projects[id] == "" {
+				writeErr(w, 400, "Invalid project profile or mode")
+				return
+			}
+		}
 	}
 	in.ServerURL = strings.TrimSpace(in.ServerURL)
 	if in.Policy != nil && (in.Policy.Mode != "" || len(in.Policy.Projects) > 0) && in.CLIArgs != "" {
@@ -201,7 +218,17 @@ func (s *Server) configureGalaxy(ctx context.Context, spec *model.ExecSpec, offl
 			delete(spec.Env, k)
 		}
 	}
-	if endpoint := strings.TrimSpace(values[settingGalaxyURL]); endpoint != "" {
+	source := p.Server
+	if override := p.Sources[spec.ProjectID]; override != "" {
+		source = override
+	}
+	if source != "" {
+		entries, e := profiles()
+		if e != nil || entries[source].URL == "" || mode == "" {
+			return invalidProfile
+		}
+		entries[source].apply(spec.Env)
+	} else if endpoint := strings.TrimSpace(values[settingGalaxyURL]); endpoint != "" {
 		spec.Env["ANSIBLE_GALAXY_SERVER_LIST"] = "ansible_ui"
 		spec.Env["ANSIBLE_GALAXY_SERVER_ANSIBLE_UI_URL"] = endpoint
 		if token := strings.TrimSpace(values[settingGalaxyToken]); token != "" {
@@ -273,6 +300,26 @@ func (s *Server) galaxySchedules(ctx context.Context, now time.Time) {
 		if expr == "@warm" {
 			if p.Projects[project] != "prefer-cache" && !(p.Projects[project] == "" && p.Mode == "prefer-cache") {
 				continue
+			}
+			source := p.Server
+			if p.Sources[project] != "" {
+				source = p.Sources[project]
+			}
+			if source != "" {
+				entries, e := profiles()
+				if e != nil || entries[source].URL == "" {
+					continue
+				}
+				if entries[source].Monitor {
+					v, ok := s.galaxyReports.Load(source)
+					if !ok {
+						continue
+					}
+					report := v.(galaxyReport)
+					if !report.Available || report.Count == 0 || report.URL != entries[source].URL || now.Unix()-report.Checked > 900 {
+						continue
+					}
+				}
 			}
 			s.warmOnce(ctx, project, at)
 			continue

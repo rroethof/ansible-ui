@@ -4,6 +4,15 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 
 ## Unreleased
 
+### Added
+
+- Private Galaxy v3 and Pulp profiles with Basic or token authentication, per-project source selection and a connection test.
+- Collection counts, latest available versions, sync status, Prometheus gauges and Zabbix discovery. The one-time warm-up waits for a monitored source to contain collections.
+
+### Upgrade notes
+
+- Update API and runners together. Existing Galaxy settings work without a profile file. Mount the approved profiles only into the API, install your CA on both services and test the private source before switching. Follow [Private Galaxy and Pulp](docs/GALAXY.md#private-galaxy-and-pulp). Reimport the Zabbix template to enable discovery.
+
 ## 1.16.1 - 2026-12-27
 
 ### Added

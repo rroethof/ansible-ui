@@ -87,10 +87,16 @@ export interface SMTPConfig {
   password: string;
 }
 
+export interface GalaxyReport {
+  name: string; url: string; kind: string; auth: string; checked: number; available: boolean;
+  count: number; error?: string; syncState?: string; lastSync?: number;
+  collections?: {namespace:string; name:string; highest_version:{version:string}}[];
+}
 export interface GalaxyConfig {
+  servers?: GalaxyReport[];
   tokenSet?: boolean;
   keepToken?: boolean;
-  policy?: {mode:string;projects:Record<string,string>|null;schedules?:Record<string,string>};
+  policy?: {server?:string;sources?:Record<string,string>;mode:string;projects:Record<string,string>|null;schedules?:Record<string,string>};
   serverUrl: string;
   token: string;
   cliArgs: string;
@@ -928,6 +934,7 @@ export const api = {
   getSMTP: () => http<SMTPConfig>("GET", "/api/settings/smtp"),
   setSMTP: (b: SMTPConfig) => http<SMTPConfig>("PUT", "/api/settings/smtp", b),
   galaxyTask: (projectId:string,action:string,runnerTag:string) => http<{id:string}>("POST","/api/settings/galaxy/tasks",{projectId,action,runnerTag}),
+  testGalaxy: (name:string) => http<GalaxyReport>("POST","/api/settings/galaxy/test",{name}),
   getGalaxy: () => http<GalaxyConfig>("GET", "/api/settings/galaxy"),
   setGalaxy: (b: GalaxyConfig) => http<GalaxyConfig>("PUT", "/api/settings/galaxy", b),
   getNotifyProxy: () => http<{ proxyUrl: string }>("GET", "/api/settings/notify-proxy"),
