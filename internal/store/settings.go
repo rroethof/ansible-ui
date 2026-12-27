@@ -60,7 +60,7 @@ func (s *Store) SaveGalaxySettings(ctx context.Context, values map[string]string
 func (s *Store) ClaimGalaxyRefresh(ctx context.Context, id, stamp string) bool {
 	result, err := s.pool.Exec(ctx, `INSERT INTO app_settings(key,value) VALUES ($1,$2)
  ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE app_settings.value<excluded.value
- AND NOT EXISTS (SELECT 1 FROM runs WHERE project_id=$3 AND name='Galaxy refresh' AND status IN ('queued','running'))`, "galaxy.refresh."+id, stamp, id)
+ AND NOT EXISTS (SELECT 1 FROM runs WHERE project_id=$3 AND name IN ('Galaxy refresh','Galaxy warm') AND status IN ('queued','running'))`, "galaxy.refresh."+id, stamp, id)
 	return err == nil && result.RowsAffected() == 1
 }
 
@@ -80,4 +80,20 @@ func (s *Store) GalaxySettings(ctx context.Context) (map[string]string, error) {
 		values[k] = v
 	}
 	return values, rows.Err()
+}
+
+// Remove only the completed one-shot schedule. Preserve concurrent edits.
+func (s *Store) CompleteGalaxyWarmup(ctx context.Context, id, run string) bool {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false
+	}
+	defer tx.Rollback(ctx)
+	result, err := tx.Exec(ctx, `UPDATE app_settings SET value=(value::jsonb #- ARRAY['schedules',$1::text])::text
+ WHERE key='galaxy.policy' AND (value::jsonb -> 'schedules' ->> $1::text)='@warm'`, id)
+	if err != nil || result.RowsAffected() != 1 {
+		return false
+	}
+	result, err = tx.Exec(ctx, "DELETE FROM app_settings WHERE key=$1 AND value=$2", "galaxy.warming."+id, run)
+	return err == nil && result.RowsAffected() == 1 && tx.Commit(ctx) == nil
 }

@@ -1,5 +1,7 @@
 """Disposable stack only. Replace the Galaxy CLI in the ephemeral test container."""
 
+import time
+
 MOCK = r"""#!/usr/local/bin/python3
 import hashlib,json,os,sys
 from pathlib import Path
@@ -56,8 +58,14 @@ def verify(api, wait, pid, dc):
     current=api("settings/galaxy")
     assert current["tokenSet"] and not current["token"]
     api("settings/galaxy",dict(private,keepToken=True),"PUT")
-    policy("prefer-cache")
-    run("Galaxy cache stored")
+    api("settings/galaxy",dict(policy=dict(mode="prefer-cache",projects={},schedules={pid:"@warm"})),"PUT")
+    for _ in range(90):
+        if not api("settings/galaxy")["policy"].get("schedules"):
+            break
+        time.sleep(1)
+    else:
+        raise AssertionError("One-shot warm-up did not complete")
+    run("Galaxy cache hit")
     def task(action):
         rid=api("settings/galaxy/tasks",dict(action=action,projectId=pid))["id"]
         output=wait(rid,"success")

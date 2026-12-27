@@ -481,7 +481,7 @@ function GalaxyCard() {
                   const next={...schedules};if(e.target.value)next[project]=e.target.value;else delete next[project];setSchedules(next)
                 }}/>
               </Field>
-              <p className="text-xs text-ink-dim">Save settings to apply the schedule. Manual tasks use saved settings and never launch a playbook.</p>
+              <p className="text-xs text-ink-dim">Use @warm in prefer-cache mode to retry every 15 minutes until the first success. Save settings to apply the schedule. Manual tasks use saved settings and never launch a playbook.</p>
               <Field label="Runner tag for manual task"><input className="input" placeholder="default" value={runnerTag} onChange={e=>setRunnerTag(e.target.value)}/></Field>
               <Field label="Manual task"><select className="input" value={action} onChange={e=>{setAction(e.target.value);task.reset()}}>
                 <option value="validate">Validate and list installed versions</option>

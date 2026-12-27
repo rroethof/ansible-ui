@@ -144,7 +144,7 @@ func (p galaxyPolicy) valid() bool {
 		return false
 	}
 	for id, expr := range p.Schedules {
-		if _, err := parseCron(expr); err != nil || !galaxyProjectID.MatchString(id) {
+		if _, err := parseCron(expr); (err != nil && expr != "@warm") || !galaxyProjectID.MatchString(id) {
 			return false
 		}
 	}
@@ -181,7 +181,10 @@ func (s *Server) configureGalaxy(ctx context.Context, spec *model.ExecSpec, offl
 	if spec.GalaxyTask != "" && mode == "" {
 		return errNotReady("Enable a managed dependency mode first")
 	}
-	if offline || spec.GalaxyTask != "" && spec.GalaxyTask != "refresh" {
+	if spec.GalaxyTask == "warm" && mode != "prefer-cache" {
+		return errNotReady("Warm-up requires prefer-cache")
+	}
+	if offline || spec.GalaxyTask != "" && spec.GalaxyTask != "refresh" && spec.GalaxyTask != "warm" {
 		mode = "offline"
 	}
 	if mode == "offline" && spec.RefreshGalaxy {
@@ -267,6 +270,13 @@ func (s *Server) galaxySchedules(ctx context.Context, now time.Time) {
 		if p.Mode == "offline" || p.Projects[project] == "offline" {
 			continue
 		}
+		if expr == "@warm" {
+			if p.Projects[project] != "prefer-cache" && !(p.Projects[project] == "" && p.Mode == "prefer-cache") {
+				continue
+			}
+			s.warmOnce(ctx, project, at)
+			continue
+		}
 		plan, err := parseCron(expr)
 		if err != nil || !plan.Next(at.Add(-time.Minute)).Equal(at) {
 			continue
@@ -275,5 +285,37 @@ func (s *Server) galaxySchedules(ctx context.Context, now time.Time) {
 			continue
 		}
 		_, _ = s.launchGalaxy(ctx, project, "refresh", "", "scheduler")
+	}
+}
+
+func (s *Server) warmOnce(ctx context.Context, id string, at time.Time) {
+	key := "galaxy.warming." + id
+	prev, exists, err := s.store.GetSetting(ctx, key)
+	if err != nil {
+		return
+	}
+	if exists {
+		run, err := s.store.GetRun(ctx, prev)
+		if err == nil {
+			switch run.Status {
+			case "success":
+				if s.store.CompleteGalaxyWarmup(ctx, id, prev) {
+					s.recordActivity(ctx, "scheduler", "galaxy.warmed", id, prev)
+				}
+				return
+			case "failed", "canceled", "cancelled":
+			default:
+				return
+			}
+		}
+	}
+	if !s.store.ClaimGalaxyRefresh(ctx, id, at.Truncate(15*time.Minute).Format(time.RFC3339)) {
+		return
+	}
+	run, err := s.launchGalaxy(ctx, id, "warm", "", "scheduler")
+	if err == nil {
+		if err = s.store.SetSetting(ctx, key, run.ID); err != nil {
+			s.log.Warn("Cannot track Galaxy warm-up", "project", id)
+		}
 	}
 }

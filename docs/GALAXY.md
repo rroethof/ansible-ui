@@ -22,6 +22,8 @@ Use **Settings → System → Galaxy**. Leave existing installations in legacy m
 
 Global offline takes precedence. The run dialog can require offline use, never relax it. Offline applies to dependency preparation. Project Git synchronization, inventory and the playbook itself can still require network access. The scheduler filters out runners without managed-cache support. It does not guarantee a cache hit on a given member of a pool. Use unique tags or warm all members.
 
+Enter `@warm` instead of a cron expression for a one-time default-pool warm-up in prefer-cache mode. It checks the local set first, retries in subsequent 15-minute slots on failure and clears its schedule after success. No playbook runs. Clear the schedule to stop future attempts.
+
 An optional five-field UTC cron expression in project settings schedules refresh in the default pool. Save to activate, clear to disable. The elected scheduler claims a due minute once. Paused dispatch and normal queue limits still apply. Explicit refresh failure is reported as failure and leaves the previous generation available. The runner retries recognized transient CLI failures twice with exponential delays and jitter, observes numeric Retry-After when present and stops retrying on longer waits. A failed series opens a one-minute cooldown for that source. Authentication and verification failures never trigger a source switch.
 
 ## Validation and recovery

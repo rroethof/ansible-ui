@@ -7,7 +7,7 @@ This changelog tracks changes made in Ronny Roethof’s Ansible UI repository.
 ### Added
 
 - Managed Galaxy dependency modes, encrypted runner-local bundles, validation of installed dependencies, bounded transient retries and offline launch review.
-- Administrative refresh, validation, pinning, rollback and import jobs, scheduled refreshes and runner statistics for Prometheus and Zabbix.
+- Administrative refresh, validation, pinning, rollback and import jobs, one-shot cache warming after outages, scheduled refreshes and runner statistics for Prometheus and Zabbix.
 
 ### Fixed
 
